@@ -1,0 +1,105 @@
+{
+  "timestamp": "2026-03-13T14:41:00.190244",
+  "config": {
+    "N_REFERENCE": 20000,
+    "MIN_RELIABLE_N": 10000,
+    "RANDOM_SEED": 42,
+    "BATCH_SIZE": 32,
+    "DEVICE": "cuda",
+    "feature_extractor": "InceptionV3_pool3_2048d",
+    "preprocessing": "Lanczos_299x299_RGB"
+  },
+  "fid_matrix": {
+    "PreSIL": {
+      "BDD100K": 243.4008,
+      "KITTI": 90.7585,
+      "Cityscapes": 75.4467,
+      "COCO-20k": 180.7418
+    },
+    "RealDriveSim": {
+      "BDD100K": 195.0369,
+      "KITTI": 70.3698,
+      "Cityscapes": 35.496,
+      "COCO-20k": 152.2096
+    },
+    "Synscapes": {
+      "BDD100K": 221.5212,
+      "KITTI": 71.7565,
+      "Cityscapes": 43.3106,
+      "COCO-20k": 163.1124
+    }
+  },
+  "n_per_comparison": {
+    "PreSIL": {
+      "BDD100K": {
+        "n_real": 20000,
+        "n_syn": 19998
+      },
+      "KITTI": {
+        "n_real": 7481,
+        "n_syn": 19998
+      },
+      "Cityscapes": {
+        "n_real": 5000,
+        "n_syn": 19998
+      },
+      "COCO-20k": {
+        "n_real": 20000,
+        "n_syn": 19998
+      }
+    },
+    "RealDriveSim": {
+      "BDD100K": {
+        "n_real": 20000,
+        "n_syn": 20000
+      },
+      "KITTI": {
+        "n_real": 7481,
+        "n_syn": 20000
+      },
+      "Cityscapes": {
+        "n_real": 5000,
+        "n_syn": 20000
+      },
+      "COCO-20k": {
+        "n_real": 20000,
+        "n_syn": 20000
+      }
+    },
+    "Synscapes": {
+      "BDD100K": {
+        "n_real": 20000,
+        "n_syn": 20000
+      },
+      "KITTI": {
+        "n_real": 7481,
+        "n_syn": 20000
+      },
+      "Cityscapes": {
+        "n_real": 5000,
+        "n_syn": 20000
+      },
+      "COCO-20k": {
+        "n_real": 20000,
+        "n_syn": 20000
+      }
+    }
+  },
+  "ranking": [
+    {
+      "rank": 1,
+      "dataset": "RealDriveSim",
+      "avg_fid": 113.2781
+    },
+    {
+      "rank": 2,
+      "dataset": "Synscapes",
+      "avg_fid": 124.9252
+    },
+    {
+      "rank": 3,
+      "dataset": "PreSIL",
+      "avg_fid": 147.587
+    }
+  ]
+}

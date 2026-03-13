@@ -1,0 +1,31 @@
+# credentials
+.env
+
+# python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# environments
+.venv/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# local datasets — too large for git
+Datasets/
+
+# upload state and temp files
+hf_upload_progress.json
+hf_push_progress.json
+hf_push_temp/
+temp_shards/
+hf_upload/
+phase0_data_prep/scripts/splits/
+phase0_data_prep/hf_upload_progress.json
+
+# logs
+upload_log*.txt

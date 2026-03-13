@@ -1,0 +1,4 @@
+Synthetic \ Reference,BDD100K,KITTI,Cityscapes,COCO-20k
+PreSIL,243.4,90.76,75.45,180.74
+RealDriveSim,195.04,70.37,35.5,152.21
+Synscapes,221.52,71.76,43.31,163.11
