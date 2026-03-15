@@ -1,0 +1,65 @@
+{
+  "yolov8_bdd100k": {
+    "mAP": null,
+    "AP50": null,
+    "AP_s": null,
+    "AP_m": null,
+    "AP_l": null
+  },
+  "yolov8_cityscapes": {
+    "mAP": null,
+    "AP50": null,
+    "AP_s": null,
+    "AP_m": null,
+    "AP_l": null
+  },
+  "yolov8_coco2017": {
+    "mAP": null,
+    "AP50": null,
+    "AP_s": null,
+    "AP_m": null,
+    "AP_l": null
+  },
+  "faster_rcnn_bdd100k": {
+    "mAP": null,
+    "AP50": null,
+    "AP_s": null,
+    "AP_m": null,
+    "AP_l": null
+  },
+  "faster_rcnn_cityscapes": {
+    "mAP": null,
+    "AP50": null,
+    "AP_s": null,
+    "AP_m": null,
+    "AP_l": null
+  },
+  "faster_rcnn_coco2017": {
+    "mAP": null,
+    "AP50": null,
+    "AP_s": null,
+    "AP_m": null,
+    "AP_l": null
+  },
+  "dino_bdd100k": {
+    "mAP": null,
+    "AP50": null,
+    "AP_s": null,
+    "AP_m": null,
+    "AP_l": null
+  },
+  "dino_cityscapes": {
+    "mAP": null,
+    "AP50": null,
+    "AP_s": null,
+    "AP_m": null,
+    "AP_l": null
+  },
+  "dino_coco2017": {
+    "mAP": null,
+    "AP50": null,
+    "AP_s": null,
+    "AP_m": null,
+    "AP_l": null
+  }
+}
