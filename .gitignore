@@ -1,6 +1,9 @@
 # credentials
 .env
 
+# editor / AI tooling
+.cursor/
+
 # python
 __pycache__/
 *.pyc
