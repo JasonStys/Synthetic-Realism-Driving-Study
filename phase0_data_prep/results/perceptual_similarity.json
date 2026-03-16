@@ -1,0 +1,18 @@
+{
+  "resnet50_cosine_sim_vs_coco": {
+    "PRESIL": 0.1906,
+    "REALDRIVESIM": 0.1937,
+    "SYNSCAPES": 0.2102
+  },
+  "fid_consistent": false,
+  "fid_order": [
+    "PRESIL",
+    "SYNSCAPES",
+    "REALDRIVESIM"
+  ],
+  "sim_order": [
+    "PRESIL",
+    "REALDRIVESIM",
+    "SYNSCAPES"
+  ]
+}

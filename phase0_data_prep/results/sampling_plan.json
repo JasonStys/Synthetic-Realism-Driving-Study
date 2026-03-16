@@ -1,31 +1,19 @@
 {
-  "recommended_n": 1000,
-  "feasible": true,
-  "stratification": "1D size-tier (Small/Medium/Large)",
-  "composite_score": 5.7169,
-  "size_imbalance": 0.0,
-  "class_imbalance": 4.2993,
-  "density_imbalance": 2.8351,
-  "target_pcts": {
-    "Small": 29.52,
-    "Medium": 60.2,
-    "Large": 10.28
+  "recommended_n": 2000,
+  "composite_score": 11.132,
+  "size_imbalance": 7.9339,
+  "class_imbalance": 2.4477,
+  "density_imbalance": 1.5008,
+  "strata_target_proportions": {
+    "('Small', 'Cars Only')": 0.039942,
+    "('Small', 'Both')": 0.253828,
+    "('Small', 'Peds Only')": 0.003918,
+    "('Medium', 'Cars Only')": 0.046453,
+    "('Medium', 'Both')": 0.54555,
+    "('Medium', 'Peds Only')": 0.010141,
+    "('Large', 'Cars Only')": 0.028759,
+    "('Large', 'Both')": 0.056451,
+    "('Large', 'Peds Only')": 0.014957
   },
-  "draws_per_dataset": {
-    "presil": {
-      "Small": 295,
-      "Medium": 602,
-      "Large": 102
-    },
-    "realdrivesim": {
-      "Small": 295,
-      "Medium": 602,
-      "Large": 102
-    },
-    "synscapes": {
-      "Small": 295,
-      "Medium": 602,
-      "Large": 102
-    }
-  }
+  "note_brightness": "Cannot be balanced by image selection. Document as study limitation."
 }
