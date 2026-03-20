@@ -25,6 +25,7 @@ Datasets/
 hf_upload_progress.json
 hf_push_progress.json
 hf_push_temp/
+wds_test_temp/
 temp_shards/
 hf_upload/
 phase0_data_prep/scripts/splits/

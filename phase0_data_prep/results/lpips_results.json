@@ -1,0 +1,18 @@
+{
+  "lpips_vs_coco_val": {
+    "PRESIL": 0.7024,
+    "REALDRIVESIM": 0.7165,
+    "SYNSCAPES": 0.7143
+  },
+  "fid_consistent": false,
+  "fid_order": [
+    "PRESIL",
+    "SYNSCAPES",
+    "REALDRIVESIM"
+  ],
+  "lpips_order": [
+    "REALDRIVESIM",
+    "SYNSCAPES",
+    "PRESIL"
+  ]
+}
