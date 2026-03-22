@@ -176,7 +176,8 @@ Synthetic_Realism_Study/
 +-- phase0_data_prep/         Dataset preparation and domain gap analysis (complete)
 +-- phase1_model_training/    BTL protocol, configs, and training utilities (in progress)
 +-- phase2_synthetic_splits/  Synthetic-real data proportionality analysis (upcoming)
-+-- requirements-phase1.txt   Optional deps for Phase 1 postprocess / logging
++-- requirements-phase1.txt   Postprocess / export scripts
++-- requirements-train.txt    torch + ultralytics for YOLO training
 +-- Datasets/                 Local datasets, gitignored
 +-- .env                      API credentials, never committed
 +-- .gitignore

@@ -11,8 +11,8 @@ Usage (repo root):
 
 Optional Mixup (protocol): pass --mixup 0.15 (Ultralytics supports mixup arg on train).
 
-FC reinit before real fine-tune is NOT automatic here — export a checkpoint then run a second
-script or manually re-init the detection head in your framework; see phase1 docs.
+After synthetic training: **`train/fc_reinit_yolo.py`** → **`train/finetune_real_yolo.py`**
+(see **`docs/BTL_TRAINING_RUNBOOK.md`**).
 """
 from __future__ import annotations
 

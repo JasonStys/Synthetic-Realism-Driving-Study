@@ -82,17 +82,22 @@ If **noisy Monte Carlo** and **denoised** renders are mixed without explicit con
 
 ```
 phase1_model_training/
-  docs/BTL_EXPERIMENT_PLAN.md    ← this file
+  docs/BTL_EXPERIMENT_PLAN.md
   configs/protocol_constants.yaml
   configs/levels/L1_synscapes.yaml
   configs/levels/L2_urbansyn.yaml
   configs/levels/L3_realdrivesim.yaml
+  docs/BTL_TRAINING_RUNBOOK.md   ← YOLO training command sequence
   scripts/
-    verify_btl_data.py           ← UrbanSyn pairing + median bbox area
-    export_urbansyn_yolo.py      ← UrbanSyn → YOLO
-    export_coco_yolo.py          ← Synscapes / RealDriveSim (COCO) → YOLO
+    verify_btl_data.py
+    export_urbansyn_yolo.py
+    export_coco_yolo.py
+    preflight_training.py
+    convert_kitti_to_yolo.py
   train/
-    pilot_yolo.py                ← Ultralytics 100-epoch pilot (optional)
+    pilot_yolo.py
+    fc_reinit_yolo.py
+    finetune_real_yolo.py
   src/
     class_mapping.py
     postprocess_pipeline.py

@@ -6,6 +6,7 @@ This phase implements the **Bridged Transfer Learning (BTL)** ablation aligned w
 
 | Item | Path |
 |------|------|
+| **Training runbook (step-by-step)** | **`docs/BTL_TRAINING_RUNBOOK.md`** |
 | Full protocol | `docs/BTL_EXPERIMENT_PLAN.md` |
 | Volume / scale constants | `configs/protocol_constants.yaml` |
 | L1 / L2 / L3 | `configs/levels/` |
@@ -26,7 +27,7 @@ python phase0_data_prep/scripts/sample_unified_volume.py --help
 
 ```bash
 pip install -r requirements-phase1.txt
-pip install ultralytics   # for pilot YOLO training only
+pip install -r requirements-train.txt   # torch + ultralytics (from repo root)
 ```
 
 Add `phase1_model_training` to `PYTHONPATH` when importing `src`:
@@ -104,10 +105,16 @@ python phase1_model_training/scripts/export_coco_yolo.py --preset synscapes --ma
 
 | Script | Role |
 |--------|------|
+| `scripts/preflight_training.py` | Torch/CUDA + `dataset.yaml` sanity check |
 | `scripts/verify_btl_data.py` | Sanity checks on UrbanSyn |
 | `scripts/export_urbansyn_yolo.py` | UrbanSyn → YOLO format |
 | `scripts/export_coco_yolo.py` | Synscapes / RealDriveSim (COCO JSON) → YOLO |
+| `scripts/convert_kitti_to_yolo.py` | KITTI `training/` → YOLO (real fine-tune) |
 | `src/yolo_export.py` | Shared bbox → YOLO line helpers |
-| `train/pilot_yolo.py` | Ultralytics YOLO pilot pretrain |
+| `train/pilot_yolo.py` | Synthetic pretrain (100 ep default) |
+| `train/fc_reinit_yolo.py` | Bridge: re-init Detect `cv3` (cls head) |
+| `train/finetune_real_yolo.py` | Real fine-tune after bridge |
 
-DINO / SegFormer entrypoints can mirror `pilot_yolo.py` once a dataset export exists for those frameworks.
+**End-to-end order:** see **`docs/BTL_TRAINING_RUNBOOK.md`**.
+
+DINO / SegFormer: use MMDet + `postprocess_pipeline.py` in the dataloader (not covered here).
