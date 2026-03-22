@@ -1,5 +1,7 @@
-# Phase 1 BTL — postprocess + logging + scale checks
+# Phase 1 BTL — postprocess + logging + scale checks + YOLO export/train
 numpy>=1.23
 opencv-python-headless>=4.8
 scikit-image>=0.21
 PyYAML>=6.0
+# Pilot training (optional):
+# ultralytics>=8.0

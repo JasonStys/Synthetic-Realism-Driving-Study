@@ -52,13 +52,19 @@ REALDRIVESIM_TO_UNIFIED: dict[str, UnifiedClass] = {
     "school_bus": UnifiedClass.TRUCK,
 }
 
-# UrbanSyn / HuggingFace JSON (typical dynamic classes — adjust to your extracted strings)
+# UrbanSyn / HuggingFace JSON (see urbansyn_summary.json: car, person, motorcycle, …)
 URBANSYN_TO_UNIFIED: dict[str, UnifiedClass] = {
     "car": UnifiedClass.CAR,
     "pedestrian": UnifiedClass.PEDESTRIAN,
     "person": UnifiedClass.PEDESTRIAN,
     "truck": UnifiedClass.TRUCK,
     "bus": UnifiedClass.TRUCK,
+    # Vulnerable road users → Pedestrian (3-class collapse)
+    "motorcycle": UnifiedClass.PEDESTRIAN,
+    "rider": UnifiedClass.PEDESTRIAN,
+    "bicycle": UnifiedClass.PEDESTRIAN,
+    # Large rigid vehicle → Truck anchor (rare class in UrbanSyn)
+    "train": UnifiedClass.TRUCK,
 }
 
 REGISTRY: dict[str, Mapping[str, UnifiedClass]] = {

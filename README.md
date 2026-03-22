@@ -127,10 +127,13 @@ Key analyses:
 phase1_model_training/
 +-- docs/             BTL_EXPERIMENT_PLAN.md (protocol SSOT)
 +-- configs/          protocol_constants.yaml, levels L1–L3
++-- scripts/          verify_btl_data.py, export_urbansyn_yolo.py
 +-- src/              class_mapping, postprocess, logging_metrics, bbox_stats
-+-- train/            training scripts (to be wired to detectors)
++-- train/            pilot_yolo.py (+ future DINO/MMDet entrypoints)
 +-- results/          per-experiment evaluation outputs
 ```
+
+**Pilot workflow:** see **`phase1_model_training/README.md`** (verify → YOLO export → `pilot_yolo.py`).
 
 ### Phase 2 - Synthetic-Real Data Proportionality Analysis (Upcoming)
 

@@ -33,3 +33,6 @@ phase0_data_prep/hf_upload_progress.json
 
 # logs
 upload_log*.txt
+
+# Phase 1 training runs (Ultralytics / local checkpoints)
+phase1_model_training/outputs/

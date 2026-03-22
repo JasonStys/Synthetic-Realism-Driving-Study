@@ -87,11 +87,23 @@ phase1_model_training/
   configs/levels/L1_synscapes.yaml
   configs/levels/L2_urbansyn.yaml
   configs/levels/L3_realdrivesim.yaml
+  scripts/
+    verify_btl_data.py           ← UrbanSyn pairing + median bbox area
+    export_urbansyn_yolo.py      ← 3-class YOLO export for pilot training
+  train/
+    pilot_yolo.py                ← Ultralytics 100-epoch pilot (optional)
   src/
     class_mapping.py
     postprocess_pipeline.py
     logging_metrics.py
     bbox_stats.py
-  README.md
+  README.md                      ← step-by-step “what to run now”
 requirements-phase1.txt
 ```
+
+## Operational steps (UrbanSyn pilot)
+
+1. `python phase0_data_prep/preprocessing/download_urbansyn.py`
+2. `python phase1_model_training/scripts/verify_btl_data.py`
+3. `python phase1_model_training/scripts/export_urbansyn_yolo.py --out Datasets/cache/btl/urbansyn_yolo`
+4. `pip install ultralytics` then `python phase1_model_training/train/pilot_yolo.py --data .../dataset.yaml`
