@@ -89,7 +89,8 @@ phase1_model_training/
   configs/levels/L3_realdrivesim.yaml
   scripts/
     verify_btl_data.py           ← UrbanSyn pairing + median bbox area
-    export_urbansyn_yolo.py      ← 3-class YOLO export for pilot training
+    export_urbansyn_yolo.py      ← UrbanSyn → YOLO
+    export_coco_yolo.py          ← Synscapes / RealDriveSim (COCO) → YOLO
   train/
     pilot_yolo.py                ← Ultralytics 100-epoch pilot (optional)
   src/

@@ -70,11 +70,35 @@ python phase1_model_training/train/pilot_yolo.py --data Datasets/cache/btl/urban
 
 Weights and logs go to **`phase1_model_training/outputs/runs/`** (gitignored).
 
-**5. Next steps**
+**5. Synscapes / RealDriveSim (COCO caches)**
+
+Needs `Datasets/cache/synscapes_train_coco.json` or `realdrivesim_train_coco.json` plus images under `Datasets/synthetic/Synscapes` or `RealDriveSim` (Phase 0 layout).
+
+**7539 + manifest** (match UrbanSyn volume):
+
+```powershell
+python phase0_data_prep/scripts/sample_unified_volume.py synscapes `
+  --images-dir Datasets/synthetic/Synscapes/images `
+  --out Datasets/cache/btl/manifests/synscapes_7539
+
+python phase1_model_training/scripts/export_coco_yolo.py --preset synscapes `
+  --manifest Datasets/cache/btl/manifests/synscapes_7539/manifest_synscapes_n7539_seed42.csv `
+  --out Datasets/cache/btl/synscapes_yolo
+```
+
+Use `--preset realdrivesim` and your RealDriveSim image directory + manifest for L3.
+
+**Without manifest** (random subset with valid boxes):
+
+```powershell
+python phase1_model_training/scripts/export_coco_yolo.py --preset synscapes --max-images 7539 `
+  --out Datasets/cache/btl/synscapes_yolo
+```
+
+**6. Next steps**
 
 - Real fine-tune (KITTI/Cityscapes) + **FC reinit** (manual step in Ultralytics or load weights and re-init head).
-- **L1/L3:** run `sample_unified_volume.py` for Synscapes / RealDriveSim, then add export scripts analogous to `export_urbansyn_yolo.py` or adapt labels.
-- **Transformer branch:** use MMDetection/DINO trainer + `postprocess_pipeline.py` in the dataloader.
+- **Transformer branch:** MMDetection/DINO + `postprocess_pipeline.py` in the dataloader.
 
 ## Training scripts
 
@@ -82,6 +106,8 @@ Weights and logs go to **`phase1_model_training/outputs/runs/`** (gitignored).
 |--------|------|
 | `scripts/verify_btl_data.py` | Sanity checks on UrbanSyn |
 | `scripts/export_urbansyn_yolo.py` | UrbanSyn → YOLO format |
+| `scripts/export_coco_yolo.py` | Synscapes / RealDriveSim (COCO JSON) → YOLO |
+| `src/yolo_export.py` | Shared bbox → YOLO line helpers |
 | `train/pilot_yolo.py` | Ultralytics YOLO pilot pretrain |
 
 DINO / SegFormer entrypoints can mirror `pilot_yolo.py` once a dataset export exists for those frameworks.
