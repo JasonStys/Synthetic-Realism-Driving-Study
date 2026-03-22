@@ -7,6 +7,7 @@ This phase implements the **Bridged Transfer Learning (BTL)** ablation aligned w
 | Item | Path |
 |------|------|
 | **Training runbook (step-by-step)** | **`docs/BTL_TRAINING_RUNBOOK.md`** |
+| **Where data lives / 7.5k & splits** | **`docs/DATASETS_AND_SPLITS.md`** |
 | Full protocol | `docs/BTL_EXPERIMENT_PLAN.md` |
 | Volume / scale constants | `configs/protocol_constants.yaml` |
 | L1 / L2 / L3 | `configs/levels/` |
