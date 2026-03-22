@@ -1,0 +1,5 @@
+# Phase 1 BTL — postprocess + logging + scale checks
+numpy>=1.23
+opencv-python-headless>=4.8
+scikit-image>=0.21
+PyYAML>=6.0
