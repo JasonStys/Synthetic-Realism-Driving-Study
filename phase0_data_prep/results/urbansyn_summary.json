@@ -1,0 +1,28 @@
+{
+  "dataset": "UrbanSyn",
+  "source": "https://huggingface.co/datasets/UrbanSyn/UrbanSyn",
+  "n_bbox_files": 7539,
+  "n_instances": 165669,
+  "class_counts": {
+    "car": 43430,
+    "person": 96005,
+    "motorcycle": 4447,
+    "rider": 9336,
+    "train": 508,
+    "bicycle": 6901,
+    "bus": 2295,
+    "truck": 2747
+  },
+  "class_entropy": 1.203729834710705,
+  "normalised_balance_entropy": 0.5788716877024086,
+  "majority_minority_ratio": 188.98622047244095,
+  "size_tier_counts": {
+    "Large": 33059,
+    "Medium": 82286,
+    "Small": 50299
+  },
+  "occlusion_mean": 31.822157917292916,
+  "occlusion_std": 31.74316264952791,
+  "mean_v_brightness_sample": 0.36918649319106456,
+  "std_v_brightness_sample": 0.1186335185711794
+}

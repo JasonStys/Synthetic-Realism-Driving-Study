@@ -1,0 +1,5 @@
+Dataset,Simulator,Scene,Resolution,Train images,Total bboxes (all classes),Car,Ped (person),Truck,Other instances,Car % (3-cls),Ped % (3-cls),Truck % (3-cls),Small %,Medium %,Large %,BBox area median (px²),Avg obj/img ± std
+UrbanSyn,UrbanSyn engine (HF),Urban,2048×1024,7539,165669,43430,96005,2747,23487,30.55,67.52,1.93,30.37,49.68,19.96,2072.0,22.0 ± 9.9
+PreSIL,—,—,1920×1080,20000,340047,157813,131687,40325,—,47.85,39.93,12.23,68.77,22.68,8.55,360.0,16.6 ± 12.2
+RealDriveSim,—,—,2048×1024,20000,471471,157813,131687,40325,—,47.85,39.93,12.23,18.59,53.4,28.0,3632.3,16.6 ± 9.3
+Synscapes,—,—,1440×720,20000,440518,157813,131687,40325,—,47.85,39.93,12.23,35.98,43.77,20.24,1854.0,16.5 ± 8.0

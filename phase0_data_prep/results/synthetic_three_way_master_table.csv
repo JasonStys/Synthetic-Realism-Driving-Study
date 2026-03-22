@@ -1,0 +1,21 @@
+,UrbanSyn,RealDriveSim,Synscapes
+Typical resolution,2048×1024,2048×1024,1440×720
+Images (loaded),3897,20000,20000
+Total bboxes (all classes),93239,471471,440518
+Car,25144,157813,157813
+Ped (person),51788,131687,131687
+Truck,2003,40325,40325
+Other instances,14304,—,—
+Car % (3-cls),31.85,47.85,47.85
+Ped % (3-cls),65.61,39.93,39.93
+Truck % (3-cls),2.54,12.23,12.23
+Small %,30.88,18.59,35.98
+Medium %,50.44,53.4,43.77
+Large %,18.68,28.0,20.24
+BBox area median (px²),1976.0,3632.3,1854.0
+Avg obj/img ± std,20.3 ± 7.7,16.6 ± 9.3,16.5 ± 8.0
+Occlusion % mean ± std,29.7 ± 31.6,— (N/A in COCO export),— (N/A in COCO export)
+Weather (metadata),No weather field — day/clear subset via HSV rule (cell 1),No weather field — COCO cache as provided (no extra notebook filter),No weather field — COCO cache as provided (no extra notebook filter)
+Lighting (mean HSV V ± std),0.4658 ± 0.0866 (n=200),0.3557 ± 0.1044 (n=200),0.4003 ± 0.0337 (n=200)
+Mean FID (from fid_results_20260313_144100.json),—,113.28,124.93
+Mean pairwise JSD (3-class),0.2437,0.1218,0.1218
