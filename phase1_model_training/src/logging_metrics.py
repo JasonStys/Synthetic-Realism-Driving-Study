@@ -14,9 +14,17 @@ def utc_now_iso() -> str:
 
 @dataclass
 class MapMetrics:
-    mAP: float = 0.0
+    """BTL detection metrics — report mAP50, mAP50-95, per-class AP, and F1 (not top-1 accuracy)."""
+
+    mAP50: float = 0.0
+    mAP50_95: float = 0.0
+    mAP: float = 0.0  # legacy: set to mAP50_95 for Ultralytics-compatible summaries
     mAP_car: float = 0.0
     mAP_ped: float = 0.0
+    macro_F1: float = 0.0
+    F1_car: float = 0.0
+    F1_ped: float = 0.0
+    F1_truck: float = 0.0
     delta_car_minus_ped: float = 0.0
 
     def __post_init__(self) -> None:

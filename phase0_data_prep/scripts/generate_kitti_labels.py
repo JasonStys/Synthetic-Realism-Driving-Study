@@ -4,8 +4,8 @@ import numpy as np
 from pathlib import Path
 from tqdm import tqdm
 
-RDS = Path('Datasets/RealDriveSim')
-RGB_DIR = RDS / "rgb"
+RDS = Path("Datasets/synthetic/RealDriveSim")
+RGB_DIR = RDS / "images__normal_weather_sampled"
 BB3D_DIR = RDS / "bounding_box_3d"
 OUT_LABEL = RDS / "label_2_rgb"
 OUT_CALIB = RDS / "calib_rgb"
@@ -138,11 +138,11 @@ for flat_idx, bb3d_path, rgb_path in tqdm(pairs, desc="bb3d → KITTI"):
     (OUT_CALIB / f"{stem}.txt").write_text(CALIB)
 
 # Train split
-train_path = RDS / "train_rgb.txt"
+train_path = RDS / "train_image_ids__normal_weather_sampled.txt"
 train_path.write_text("\n".join(train_indices) + "\n")
 
 print(f"\n[DONE] label_2_rgb: {written} files with qualifying objects, {empty} empty, {filtered} filtered")
 print(f"       Filter: bbox_h >= {MIN_BBOX_H}px, >= {MIN_OBJECTS} big obj/frame")
 print(f"       Total objects in training set: {total_objs} ({total_objs/(written or 1):.1f} avg/frame)")
 print(f"       calib_rgb: {written+empty+filtered} files")
-print(f"       train_rgb.txt: {len(train_indices)} entries")
+print(f"       train_image_ids__normal_weather_sampled.txt: {len(train_indices)} entries")

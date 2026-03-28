@@ -55,7 +55,8 @@ PRIVATE     = False                             # Gated (not private) — access
 # Root of your workspace (where Datasets/ folder lives)
 WORKSPACE_ROOT = Path(r"F:\vscode\Synthetic_Realism_Study")
 
-DATASETS = [
+# Phase 0 FID trio (PreSIL / Synscapes / RealDriveSim)
+DATASETS_PHASE0 = [
     {
         "name":            "PreSIL",
         "hf_folder":       "data/presil",
@@ -75,6 +76,33 @@ DATASETS = [
         "coco_json":       "phase0_data_prep/scripts/splits/synscapes/train_coco.json",
     },
 ]
+
+# BTL equal-volume (~UNIFIED_N from protocol_constants.yaml) — run
+#   python phase0_data_prep/scripts/btl_balance_hf_slice.py --workspace <root> --out-dir Datasets/cache/btl/hf_unified_7539
+# then push with:  set HF_PUSH_BTL_UNIFIED=1  (Windows) or  export HF_PUSH_BTL_UNIFIED=1
+DATASETS_BTL_UNIFIED = [
+    {
+        "name":            "UrbanSyn_BTL7539",
+        "hf_folder":       "data/btl_urbansyn_7539",
+        "image_paths_txt": "Datasets/cache/btl/hf_unified_7539/urbansyn/train_image_paths.txt",
+        "coco_json":       "Datasets/cache/btl/hf_unified_7539/urbansyn/train_coco.json",
+    },
+    {
+        "name":            "Synscapes_BTL7539",
+        "hf_folder":       "data/btl_synscapes_7539",
+        "image_paths_txt": "Datasets/cache/btl/hf_unified_7539/synscapes/train_image_paths.txt",
+        "coco_json":       "Datasets/cache/btl/hf_unified_7539/synscapes/train_coco.json",
+    },
+    {
+        "name":            "RealDriveSim_BTL7539",
+        "hf_folder":       "data/btl_realdrivesim_7539",
+        "image_paths_txt": "Datasets/cache/btl/hf_unified_7539/realdrivesim/train_image_paths.txt",
+        "coco_json":       "Datasets/cache/btl/hf_unified_7539/realdrivesim/train_coco.json",
+    },
+]
+
+USE_BTL_UNIFIED = os.getenv("HF_PUSH_BTL_UNIFIED", "").lower() in ("1", "true", "yes")
+DATASETS = DATASETS_BTL_UNIFIED if USE_BTL_UNIFIED else DATASETS_PHASE0
 
 CHUNK_SIZE       = 100    # images per Parquet shard (~250MB each, less likely to timeout)
 ROW_GROUP_SIZE   = 50
@@ -398,7 +426,8 @@ def main():
     try:
         api.create_repo(repo_id=REPO_ID, repo_type="dataset",
                         private=PRIVATE, exist_ok=True)
-        print(f"Repo ready (private): https://huggingface.co/datasets/{REPO_ID}")
+        vis = "private" if PRIVATE else "gated/public"
+        print(f"Repo ready ({vis}): https://huggingface.co/datasets/{REPO_ID}")
         print(f"Add teammates: https://huggingface.co/{REPO_ID}/settings\n")
     except Exception as e:
         print(f"Could not create/access repo: {e}")
@@ -408,7 +437,7 @@ def main():
         push_dataset(ds_cfg, api, progress)
 
     print(f"\n{'=' * 60}")
-    print("All datasets pushed to one private repo.")
+    print("All datasets pushed to one repo.")
     print(f"  {REPO_ID}")
     print("Teammates: add them as collaborators in repo settings.")
     print("Download:  snapshot_download(REPO_ID, repo_type='dataset')")

@@ -1,0 +1,9 @@
+,0
+class_urbansyn_self,0.0
+JSD_class_Synscapes_vs_UrbanSyn,0.08471924712497145
+JSD_class_RDS_vs_UrbanSyn,0.09329103351054241
+JSD_class_Synscapes_vs_RDS,0.0003495674769160653
+note_bbox_kde,0.0
+edge_canny_cell,0.0
+tonemap_cell,0.0
+roadmap_cell,0.0

@@ -15,6 +15,7 @@ For **10% real increments**, train multiple runs with different `data` yaml or s
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -31,6 +32,11 @@ def main() -> int:
     ap.add_argument("--project", type=Path, default=Path("phase1_model_training/outputs/runs"))
     ap.add_argument("--name", type=str, default="btl_real_finetune")
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument(
+        "--btl-require-fc-reinit",
+        action="store_true",
+        help="BTL++: refuse to fine-tune unless a bridge manifest from fc_reinit_yolo exists beside --weights",
+    )
     args = ap.parse_args()
 
     if not args.weights.is_file():
@@ -40,6 +46,30 @@ def main() -> int:
         print(f"ERROR: dataset yaml not found: {args.data}", file=sys.stderr)
         return 1
 
+    w = args.weights.resolve()
+    if args.btl_require_fc_reinit:
+        manifest = w.with_suffix(w.suffix + ".btl_fc_reinit.json")
+        if not manifest.is_file():
+            print(
+                f"ERROR: --btl-require-fc-reinit but no manifest at {manifest}\n"
+                "Run fc_reinit_yolo.py on synthetic best.pt or pilot_yolo.py --btl-auto-fc-reinit first.",
+                file=sys.stderr,
+            )
+            return 1
+        try:
+            meta = json.loads(manifest.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as e:
+            print(f"ERROR: invalid bridge manifest JSON: {manifest}: {e}", file=sys.stderr)
+            return 1
+        if not meta.get("btl_fc_reinit"):
+            print(f"ERROR: manifest missing btl_fc_reinit flag: {manifest}", file=sys.stderr)
+            return 1
+        if Path(meta.get("output_weights", "")).resolve() != w:
+            print(
+                "WARNING: manifest output_weights does not match --weights; continuing anyway.",
+                file=sys.stderr,
+            )
+
     try:
         from ultralytics import YOLO
     except ImportError:
@@ -47,7 +77,7 @@ def main() -> int:
         return 1
 
     args.project.mkdir(parents=True, exist_ok=True)
-    model = YOLO(str(args.weights.resolve()))
+    model = YOLO(str(w))
 
     train_kw: dict = dict(
         data=str(args.data.resolve()),

@@ -10,6 +10,53 @@ scale:
   median_bbox_area_px2_target: 3632
   # Acceptable band for reporting (tune after empirical check on your labels)
   median_bbox_area_px2_tolerance_pct: 15.0
+  # Hard gate for btl_balance_hf_slice.py: subset median must fall within this band of target
+  # (reduces anchor / RPN scale mismatch vs YOLOv8 & Faster R-CNN).
+  balance_slice_median_tolerance_pct: 5.0
+
+scale_normalization:
+  # Preprocessing step applied BEFORE btl_balance_hf_slice.py (run btl_scale_normalize.py first).
+  # Method: upscale image by s = sqrt(target / current_median), then center-crop back to native res.
+  # Bbox coords transformed: x' = x*s - (s*W - W)/2; boxes outside crop or < 4 px² are dropped.
+  method: upscale_center_crop
+  interpolation: LANCZOS4
+  script: phase0_data_prep/scripts/btl_scale_normalize.py
+  per_dataset:
+    synscapes_l1:
+      current_median_px2: 2204.0   # measured from COCO annotations (HF slice)
+      scale_factor: 1.2837         # sqrt(3632 / 2204)
+      native_resolution: [1440, 720]
+    urbansyn_l2:
+      current_median_px2: 2072.0   # measured from COCO annotations (HF slice)
+      scale_factor: 1.3240         # sqrt(3632 / 2072)
+      native_resolution: [2048, 1024]
+    realdrivesim_l3:
+      current_median_px2: 1809.0   # confirmed by clean notebook re-run 2026-03-27
+      scale_factor: 1.4175         # sqrt(3632 / 1809)
+      native_resolution: [1920, 1080]
+
+realdrivesim_l3:
+  # Weather reporting / optional stratified audits — NOT equal split across conditions.
+  # Clear/day driving dominates real-world mileage; adverse weather is a long tail.
+  weather_reporting:
+    reference_mix_fractions:
+      normal_weather_sampled: 0.78
+      adverse_weather_batch_1: 0.15
+      adverse_weather_batch_2: 0.07
+    note: >
+      Majority normal/clear pool; adverse batches are minority tails for rare-condition
+      robustness — do not subsample 50/50 clear vs adverse for "balance".
+
+urbansyn_l2:
+  # Native UrbanSyn bbox JSON does not include weather strings. For "participating media"
+  # (Clear / Fog / Haze) we use a reproducible global-mean-HSV proxy (see script docstring).
+  environment_proxy:
+    # Mean saturation S in [0,1] after OpenCV BGR->HSV; partition is mutually exclusive:
+    #   Fog  if S < fog_haze_boundary
+    #   Haze if fog_haze_boundary <= S < haze_clear_boundary
+    #   Clear if S >= haze_clear_boundary
+    fog_haze_boundary: 0.08
+    haze_clear_boundary: 0.14
 
 classes:
   unified:
@@ -45,6 +92,19 @@ postprocess:
       exposure_scale: 1.0
       clamp_max: 1.0
     color_transfer: lee_random
+
+evaluation:
+  # Level-2 UrbanSyn is pedestrian-heavy (~70% Ped) — use detection metrics that are
+  # robust to class imbalance; do not report single-number accuracy as a primary outcome.
+  primary_metrics:
+    - mAP50
+    - mAP50_95
+    - per_class_AP50
+    - per_class_AP50_95
+    - macro_F1
+    - per_class_F1
+  secondary_for_ablations_only:
+    - top1_image_accuracy
 
 logging:
   fusion_recovery:

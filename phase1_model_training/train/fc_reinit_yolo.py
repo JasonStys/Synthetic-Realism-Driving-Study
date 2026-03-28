@@ -16,7 +16,9 @@ Then fine-tune on real data:
 from __future__ import annotations
 
 import argparse
+import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import torch
@@ -85,10 +87,28 @@ def main() -> int:
     yolo = YOLO(str(w))
     n, head_name = reinit_detect_cv3(yolo.model)
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    yolo.save(str(args.out.resolve()))
+    out_path = args.out.resolve()
+    yolo.save(str(out_path))
+
+    manifest = out_path.with_suffix(out_path.suffix + ".btl_fc_reinit.json")
+    manifest.write_text(
+        json.dumps(
+            {
+                "btl_fc_reinit": True,
+                "detect_head": head_name,
+                "source_weights": str(w),
+                "output_weights": str(out_path),
+                "cv3_ops_reinitialized": n,
+                "utc": datetime.now(timezone.utc).isoformat(),
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
 
     print(f"Detect head: {head_name} | re-inited cv3 submodules (Conv/BN ops counted): ~{n}")
-    print(f"Saved: {args.out.resolve()}")
+    print(f"Saved: {out_path}")
+    print(f"BTL bridge manifest: {manifest}")
     print("Next: finetune_real_yolo.py --weights", args.out)
     return 0
 
