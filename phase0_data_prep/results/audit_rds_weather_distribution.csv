@@ -1,0 +1,5 @@
+split,n_rgb_effective,empirical_fraction,empirical_pct,reference_fraction,reference_pct,note
+normal_weather_sampled,25372,0.7847,78.47,0.78,78.0,
+adverse_weather_batch_1,5160,0.1596,15.96,0.15,15.0,
+adverse_weather_batch_2,1800,0.0557,5.57,0.07,7.0,
+coco_annotated_train_pool,20000,,,,,BTL detection stats use this COCO subset (normal sampled paths); raw RGB inventory can be larger

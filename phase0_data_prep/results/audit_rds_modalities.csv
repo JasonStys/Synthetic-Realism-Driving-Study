@@ -1,0 +1,4 @@
+split,images_dir,images_zip,n_rgb_files_folder,n_rgb_files_effective,lidar_dir,n_lidar_files,labels_2d_dir,labels_2d_zip,n_label_files_folder,n_label_files_effective,calibration_dirs,n_calib_files
+normal_weather_sampled,True,False,25372,25372,True,50744,False,True,0,25372,"calibration__normal_weather_sampled,calib__normal_weather_sampled,calib_rgb__normal_weather_sampled",82790
+adverse_weather_batch_1,False,True,0,5160,True,10320,True,True,5160,5160,calibration__adverse_weather_batch_1,258
+adverse_weather_batch_2,True,False,1800,1800,True,3600,True,True,1800,1800,calibration__adverse_weather_batch_2,90

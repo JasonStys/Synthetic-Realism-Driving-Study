@@ -1,0 +1,3 @@
+dataset,n_boxes,median_area
+Synscapes,329825,1854.0200000000002
+RealDriveSim,329825,3632.2587999999996

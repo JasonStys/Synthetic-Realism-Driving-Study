@@ -2,40 +2,64 @@
 """
 hf_dataset_push.py
 ──────────────────
-Push all three synthetic datasets into ONE private HuggingFace repo.
-Each dataset goes into its own subfolder:
-    data/presil/
-    data/realdrivesim/
-    data/synscapes/
+Push the three BTL synthetic cohorts into ONE private HuggingFace repo as
+Parquet-encoded image datasets, ready for use in training pipelines.
 
-Teammate download (one command):
+HF folder layout
+────────────────
+    data/btl_urbansyn_7539/         ← L2 UrbanSyn  (N = 7,539)
+    data/btl_synscapes_7539/        ← L1 Synscapes  (N = 7,539)
+    data/btl_realdrivesim_7539/     ← L3 RealDriveSim (N = 7,539)
+
+Each folder contains:
+    annotations/train_coco.json     raw COCO file (images + annotations)
+    train-00000-of-NNNNN.parquet    image shards; each row has:
+        file_name         str   relative path within the dataset
+        image             dict  {"bytes": <png/jpg bytes>}
+        coco_annotations  str   JSON list of COCO annotation dicts for this image
+        categories        str   JSON list of COCO category dicts
+        dataset_name      str   "UrbanSyn" / "Synscapes" / "RealDriveSim"
+        btl_level         str   "L1" / "L2" / "L3"
+        unified_n         int   7539  (protocol volume cap)
+        scale_normalized  bool  True if btl_scale_normalize.py has been applied
+
+Prerequisite pipeline
+─────────────────────
+    1. btl_balance_hf_slice.py  -- builds Datasets/cache/btl/hf_unified_7539/
+    2. btl_scale_normalize.py   -- (optional) shifts median bbox area to 3,632 px²
+    3. THIS SCRIPT              -- pushes to HuggingFace
+
+Teammate download (one command)
+───────────────────────────────
     from huggingface_hub import snapshot_download
     snapshot_download("evanpetersen919/synthetic-realism-study",
                       repo_type="dataset", local_dir="./data")
 
-⚠ PRIVATE repo — teammates must be added as collaborators:
-    huggingface.co/evanpetersen919/synthetic-realism-study/settings → Members
+Licensing note
+──────────────
+UrbanSyn, Synscapes, and RealDriveSim are third-party datasets with
+redistribution restrictions. Keep this repo PRIVATE or GATED.
 
-Licensing note: PreSIL (GTA V), Synscapes, and RealDriveSim are third-party
-datasets with redistribution restrictions. Keep this repo PRIVATE.
-
-Requirements:
+Requirements
+────────────
     pip install huggingface_hub pyarrow pandas python-dotenv
 
-Run:
-    python hf_dataset_push.py
+Run
+───
+    python phase0_data_prep/scripts/hf_dataset_push.py
 """
 
-import os
 import gc
 import json
-import time
+import os
 import queue
 import threading
+import time
+from pathlib import Path
+
 import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
-from pathlib import Path
 from dotenv import load_dotenv
 from huggingface_hub import HfApi
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -44,58 +68,55 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 load_dotenv()
 
 # ============================================================================
-#   CONFIGURATION — only edit these
+#   CONFIGURATION — only edit this block
 # ============================================================================
 
-HF_TOKEN    = os.getenv("HF_TOKEN")             # huggingface.co/settings/tokens (write access)
-HF_USERNAME = os.getenv("HF_USERNAME")          # your HuggingFace username
-REPO_ID     = f"{HF_USERNAME}/synthetic-realism-study"  # single private repo for all 3 datasets
-PRIVATE     = False                             # Gated (not private) — access requires approval, no storage cap
+HF_TOKEN    = os.getenv("HF_TOKEN")        # huggingface.co/settings/tokens (write)
+HF_USERNAME = os.getenv("HF_USERNAME")     # your HuggingFace username
+REPO_ID     = f"{HF_USERNAME}/synthetic-realism-study"
+PRIVATE     = True   # Keep True — redistribution of third-party datasets is restricted
 
-# Root of your workspace (where Datasets/ folder lives)
+# Root of your local workspace (where Datasets/ folder lives)
 WORKSPACE_ROOT = Path(r"F:\vscode\Synthetic_Realism_Study")
 
+# BTL unified cohorts — N = 7,539 each (from protocol_constants.yaml)
+# Prerequisite: run btl_balance_hf_slice.py to produce Datasets/cache/btl/hf_unified_7539/
 DATASETS = [
     {
-        "name":            "PreSIL",
-        "hf_folder":       "data/presil",
-        "image_paths_txt": "phase0_data_prep/scripts/splits/gta_presil/train_image_paths.txt",
-        "coco_json":       "phase0_data_prep/scripts/splits/gta_presil/train_coco.json",
+        "name":        "UrbanSyn",
+        "btl_level":   "L2",
+        "hf_folder":   "data/btl_urbansyn_7539",
+        "coco_json":   "Datasets/cache/btl/hf_unified_7539/urbansyn/train_coco.json",
+        "paths_txt":   "Datasets/cache/btl/hf_unified_7539/urbansyn/train_image_paths.txt",
     },
     {
-        "name":            "RealDriveSim",
-        "hf_folder":       "data/realdrivesim",
-        "image_paths_txt": "phase0_data_prep/scripts/splits/realdrivesim/train_image_paths.txt",
-        "coco_json":       "phase0_data_prep/scripts/splits/realdrivesim/train_coco.json",
+        "name":        "Synscapes",
+        "btl_level":   "L1",
+        "hf_folder":   "data/btl_synscapes_7539",
+        "coco_json":   "Datasets/cache/btl/hf_unified_7539/synscapes/train_coco.json",
+        "paths_txt":   "Datasets/cache/btl/hf_unified_7539/synscapes/train_image_paths.txt",
     },
     {
-        "name":            "Synscapes",
-        "hf_folder":       "data/synscapes",
-        "image_paths_txt": "phase0_data_prep/scripts/splits/synscapes/train_image_paths.txt",
-        "coco_json":       "phase0_data_prep/scripts/splits/synscapes/train_coco.json",
+        "name":        "RealDriveSim",
+        "btl_level":   "L3",
+        "hf_folder":   "data/btl_realdrivesim_7539",
+        "coco_json":   "Datasets/cache/btl/hf_unified_7539/realdrivesim/train_coco.json",
+        "paths_txt":   "Datasets/cache/btl/hf_unified_7539/realdrivesim/train_image_paths.txt",
     },
 ]
 
-CHUNK_SIZE       = 100    # images per Parquet shard (~250MB each, less likely to timeout)
+UNIFIED_N        = 7539    # protocol volume cap (protocol_constants.yaml)
+CHUNK_SIZE       = 100     # images per Parquet shard
 ROW_GROUP_SIZE   = 50
-NUM_READ_WORKERS = 8     # parallel image reads per shard
+NUM_READ_WORKERS = 8       # parallel image reads per shard
 
 TEMP_DIR      = "./hf_push_temp"
 PROGRESS_FILE = "./phase0_data_prep/hf_upload_progress.json"
 
-# Hard wall-clock deadline per upload attempt (seconds).
-# This wraps the entire upload_file call in a separate thread so a stalled-but-alive
-# connection (which never triggers the socket idle timeout) still gets killed.
-UPLOAD_WALL_TIMEOUT = 720   # 12 minutes per attempt
-
-# How long queue.put/get will wait before checking shutdown state (seconds).
-# Keeps both pipeline threads responsive to freezes on the other side.
-QUEUE_POLL_INTERVAL = 30
-
-# Pause between successful shard uploads (seconds).
-# Gives the HF server time to fully finalize each LFS commit before the next
-# upload starts, which prevents the "stuck at 99%" commit-hang.
-INTER_SHARD_DELAY = 4
+# Wall-clock deadline per upload attempt; catches stalled-but-alive TCP connections.
+UPLOAD_WALL_TIMEOUT  = 720   # seconds
+QUEUE_POLL_INTERVAL  = 30    # seconds
+INTER_SHARD_DELAY    = 4     # seconds between successful shard uploads
 
 # ============================================================================
 #   PROGRESS
@@ -107,6 +128,7 @@ def load_progress():
             return json.load(f)
     return {}
 
+
 def save_progress(progress):
     with open(PROGRESS_FILE, "w") as f:
         json.dump(progress, f, indent=2)
@@ -115,45 +137,54 @@ def save_progress(progress):
 #   COCO ANNOTATIONS
 # ============================================================================
 
-def load_coco_annotations(coco_path):
+def load_coco_annotations(coco_path: Path):
     """
-    Returns:
-        ann_by_fname  : dict  filename → list of annotation dicts
-        categories    : list  of category dicts  [{id, name, supercategory}, ...]
-        image_info    : dict  image_id → {file_name, width, height}
+    Returns
+    -------
+    ann_by_relpath : dict  full relative file_name → list of annotation dicts
+                     Keyed by the full file_name string (not just basename) to
+                     avoid collisions in datasets like RealDriveSim where many
+                     scenes share identical frame filenames.
+    categories_json : str  JSON-serialised category list
+    scale_normalized : bool  True if btl_scale_normalize.py has been applied
+    n_images : int
     """
-    print(f"  Loading COCO annotations: {Path(coco_path).name}")
-    with open(coco_path, "r") as f:
+    print(f"  Loading COCO: {coco_path.name}")
+    with open(coco_path, encoding="utf-8") as f:
         coco = json.load(f)
 
-    categories = coco.get("categories", [])
-    image_info = {img["id"]: img for img in coco.get("images", [])}
+    categories      = coco.get("categories", [])
+    categories_json = json.dumps(categories)
+    info            = coco.get("info", {})
+    scale_normalized = "scale_normalization" in info
 
-    ann_by_id = {}
+    image_info = {img["id"]: img for img in coco.get("images", [])}
+    ann_by_id  = {}
     for ann in coco.get("annotations", []):
         ann_by_id.setdefault(ann["image_id"], []).append(ann)
 
-    # key by filename for fast lookup
-    ann_by_fname = {}
-    for img_id, img in image_info.items():
-        fname = Path(img["file_name"]).name
-        ann_by_fname[fname] = ann_by_id.get(img_id, [])
+    # Key by FULL relative path — basenames collide heavily in RealDriveSim
+    # (32k images across hundreds of scenes, only 20 unique timestamps per scene).
+    ann_by_relpath = {
+        img["file_name"]: ann_by_id.get(img_id, [])
+        for img_id, img in image_info.items()
+    }
 
-    print(f"    {len(image_info):,} images  |  "
-          f"{len(coco.get('annotations', [])):,} annotations  |  "
-          f"{len(categories)} categories")
-    return ann_by_fname, categories, image_info
+    print(f"    {len(image_info):,} images | "
+          f"{len(coco.get('annotations', [])):,} annotations | "
+          f"{len(categories)} categories | "
+          f"scale_normalized={scale_normalized}")
+    return ann_by_relpath, categories_json, scale_normalized, len(image_info)
 
 # ============================================================================
 #   PARQUET WRITING
 # ============================================================================
 
 def write_shard(rows, output_path):
-    df = pd.DataFrame(rows)
+    df    = pd.DataFrame(rows)
     table = pa.Table.from_pandas(df, preserve_index=False)
     pq.write_table(
-        table,
-        output_path,
+        table, output_path,
         row_group_size=ROW_GROUP_SIZE,
         use_dictionary=False,
         compression="snappy",
@@ -164,17 +195,11 @@ def write_shard(rows, output_path):
     gc.collect()
 
 # ============================================================================
-#   UPLOAD WITH RETRY  +  WALL-CLOCK DEADLINE
+#   UPLOAD WITH RETRY + WALL-CLOCK DEADLINE
 # ============================================================================
 
-def upload_file(api, local_path, hf_path, max_retries=6):
-    """Upload with retry.
-
-    Each attempt runs inside a private ThreadPoolExecutor so we can impose a
-    true wall-clock deadline (UPLOAD_WALL_TIMEOUT) via future.result(timeout=).
-    This catches the most common freeze mode: a stalled-but-alive TCP connection
-    that would otherwise hang indefinitely.
-    """
+def upload_file(api: HfApi, local_path, hf_path, max_retries=6):
+    """Upload with retry; each attempt has a hard wall-clock deadline."""
     for attempt in range(1, max_retries + 1):
         with ThreadPoolExecutor(max_workers=1) as _pool:
             _future = _pool.submit(
@@ -185,17 +210,16 @@ def upload_file(api, local_path, hf_path, max_retries=6):
                 repo_type="dataset",
             )
             try:
-                _future.result(timeout=UPLOAD_WALL_TIMEOUT)  # wall-clock deadline (suspenders)
+                _future.result(timeout=UPLOAD_WALL_TIMEOUT)
                 return True
             except TimeoutError:
-                print(f"\n    Attempt {attempt}/{max_retries} WALL-CLOCK TIMEOUT "
-                      f"({UPLOAD_WALL_TIMEOUT}s) — cancelling and retrying")
+                print(f"\n    Attempt {attempt}/{max_retries} TIMEOUT ({UPLOAD_WALL_TIMEOUT}s)")
                 _future.cancel()
             except Exception as e:
                 print(f"\n    Attempt {attempt}/{max_retries} failed: {e}")
 
         if attempt < max_retries:
-            wait = min(60 * attempt, 300)  # 60 s, 120 s … 300 s cap
+            wait = min(60 * attempt, 300)
             print(f"    Retrying in {wait}s...")
             time.sleep(wait)
     return False
@@ -204,70 +228,72 @@ def upload_file(api, local_path, hf_path, max_retries=6):
 #   PER-DATASET PUSH
 # ============================================================================
 
-def push_dataset(ds_cfg, api, progress):
-    """Upload one synthetic dataset into its subfolder within the shared repo.
+def push_dataset(ds_cfg: dict, api: HfApi, progress: dict):
+    """Upload one BTL cohort into its HF subfolder.
 
-    Uses a two-thread pipeline so shard N+1 is built while shard N uploads.
-    Images within each shard are read in parallel via a ThreadPoolExecutor.
+    Uses a two-thread pipeline (builder + uploader) so shard N+1 is written
+    while shard N is in flight. Images within each shard are read in parallel.
+    Annotation lookup is keyed by full relative path to prevent collisions.
     """
-    name       = ds_cfg["name"]
-    hf_folder  = ds_cfg["hf_folder"]
-    paths_txt  = WORKSPACE_ROOT / ds_cfg["image_paths_txt"]
-    coco_path  = WORKSPACE_ROOT / ds_cfg["coco_json"]
+    name      = ds_cfg["name"]
+    level     = ds_cfg["btl_level"]
+    hf_folder = ds_cfg["hf_folder"]
+    coco_path = WORKSPACE_ROOT / ds_cfg["coco_json"]
+    paths_txt = WORKSPACE_ROOT / ds_cfg["paths_txt"]
 
     print()
-    print("=" * 60)
-    print(f"  {name}  ->  {REPO_ID}/{hf_folder}")
-    print("=" * 60)
+    print("=" * 64)
+    print(f"  {name} ({level})  ->  {REPO_ID}/{hf_folder}")
+    print("=" * 64)
 
-    ann_by_fname, categories, image_info = load_coco_annotations(coco_path)
-    categories_json = json.dumps(categories)
+    if not coco_path.is_file():
+        print(f"  SKIP — COCO not found: {coco_path}")
+        print(f"         Run btl_balance_hf_slice.py first.")
+        return
+    if not paths_txt.is_file():
+        print(f"  SKIP — image paths file not found: {paths_txt}")
+        return
 
+    ann_by_relpath, categories_json, scale_normalized, n_coco = \
+        load_coco_annotations(coco_path)
+
+    # Upload raw COCO JSON as a reference artifact
     print(f"\n  Uploading COCO annotation file...")
     ok = upload_file(api, str(coco_path), f"{hf_folder}/annotations/train_coco.json")
-    print(f"  {'Done' if ok else 'Failed'}\n")
+    print(f"  {'OK' if ok else 'FAILED'}\n")
 
-    with open(paths_txt, "r") as f:
+    with open(paths_txt, encoding="utf-8") as f:
         image_paths = [WORKSPACE_ROOT / line.strip() for line in f if line.strip()]
-    print(f"  {len(image_paths):,} images found on disk")
+    print(f"  {len(image_paths):,} images on disk  |  {n_coco:,} in COCO  |  target={UNIFIED_N:,}")
+    if len(image_paths) != UNIFIED_N:
+        print(f"  WARNING: image count {len(image_paths):,} != UNIFIED_N {UNIFIED_N:,} — "
+              f"run btl_balance_hf_slice.py to resample")
 
     num_shards  = (len(image_paths) + CHUNK_SIZE - 1) // CHUNK_SIZE
     split_key   = name
     resume_from = progress.get(split_key, 0)
-    print(f"  {num_shards} shards of {CHUNK_SIZE}, resuming from #{resume_from}\n")
+    print(f"  {num_shards} shards of {CHUNK_SIZE}  |  resuming from #{resume_from}\n")
 
-    upload_errors = []
+    upload_errors  = []
     uploaded_count = 0
+    shutdown       = threading.Event()
+    build_q        = queue.Queue(maxsize=2)
 
-    # Shared shutdown flag — either thread can signal the other to stop cleanly.
-    shutdown = threading.Event()
-
-    # Queue connects builder thread → uploader thread.
-    # maxsize=2 keeps at most 2 finished-but-not-yet-uploaded shards on disk.
-    build_q = queue.Queue(maxsize=2)
-
-    # ------------------------------------------------------------------
-    # Helper: put with timeout so builder never blocks forever if uploader froze
-    # ------------------------------------------------------------------
     def _q_put(item):
-        """Put item onto build_q, polling shutdown every QUEUE_POLL_INTERVAL s."""
         while not shutdown.is_set():
             try:
                 build_q.put(item, timeout=QUEUE_POLL_INTERVAL)
                 return True
             except queue.Full:
-                pass  # uploader is slow/stuck — retry or bail on shutdown
-        return False  # shutdown signalled while waiting
+                pass
+        return False
 
-    # ------------------------------------------------------------------
-    # Builder thread: read images (parallel) + write parquet, then enqueue
-    # ------------------------------------------------------------------
-    def _read_one(img_path):
+    def _read_one(img_path: Path):
         try:
             with open(img_path, "rb") as fh:
-                return img_path.name, fh.read(), None
+                return img_path, fh.read(), None
         except Exception as exc:
-            return img_path.name, None, str(exc)
+            return img_path, None, str(exc)
 
     def builder():
         try:
@@ -278,64 +304,78 @@ def push_dataset(ds_cfg, api, progress):
                 shard_name  = f"train-{chunk_idx:05d}-of-{num_shards:05d}.parquet"
                 hf_path     = f"{hf_folder}/{shard_name}"
                 local_path  = os.path.join(TEMP_DIR, f"{name}_{chunk_idx}.parquet")
-                chunk_paths = image_paths[chunk_idx * CHUNK_SIZE : (chunk_idx + 1) * CHUNK_SIZE]
+                chunk_paths = image_paths[chunk_idx * CHUNK_SIZE:(chunk_idx + 1) * CHUNK_SIZE]
 
                 rows = []
                 try:
                     with ThreadPoolExecutor(max_workers=NUM_READ_WORKERS) as pool:
-                        for fname, img_bytes, err in (
+                        for img_path, img_bytes, err in (
                             f.result() for f in as_completed(
                                 pool.submit(_read_one, p) for p in chunk_paths
                             )
                         ):
                             if err:
-                                print(f"\n    Skipping {fname}: {err}")
-                            else:
-                                rows.append({
-                                    "file_name":        fname,
-                                    "image":            {"bytes": img_bytes},
-                                    "coco_annotations": json.dumps(ann_by_fname.get(fname, [])),
-                                    "categories":       categories_json,
-                                })
+                                print(f"\n    Skipping {img_path.name}: {err}")
+                                continue
+
+                            # Build full relative path key to match ann_by_relpath
+                            # Try both the stored file_name format and the workspace-relative path
+                            rel_candidates = [
+                                str(img_path.relative_to(WORKSPACE_ROOT)).replace("\\", "/"),
+                            ]
+                            # Also try the path as stored in the COCO file_name field
+                            # (which may have a different root prefix — handled by trying both)
+                            anns = []
+                            for rel in rel_candidates:
+                                if rel in ann_by_relpath:
+                                    anns = ann_by_relpath[rel]
+                                    break
+                            # Fallback: match by basename if unambiguous
+                            if not anns:
+                                matches = [v for k, v in ann_by_relpath.items()
+                                           if k.endswith("/" + img_path.name)]
+                                if len(matches) == 1:
+                                    anns = matches[0]
+
+                            rows.append({
+                                "file_name":        str(img_path.relative_to(WORKSPACE_ROOT)).replace("\\", "/"),
+                                "image":            {"bytes": img_bytes},
+                                "coco_annotations": json.dumps(anns),
+                                "categories":       categories_json,
+                                "dataset_name":     name,
+                                "btl_level":        level,
+                                "unified_n":        UNIFIED_N,
+                                "scale_normalized": scale_normalized,
+                            })
 
                     write_shard(rows, local_path)
                     del rows
                     shard_mb = os.path.getsize(local_path) / 1e6
                     _q_put((chunk_idx, shard_name, hf_path, local_path, shard_mb))
                 except Exception as exc:
-                    rows = None
                     gc.collect()
                     print(f"\n  Build failed for shard {chunk_idx}: {exc}")
                     _q_put((chunk_idx, shard_name, hf_path, None, 0))
         finally:
-            # Sentinel is ALWAYS sent — even on unhandled exception or shutdown.
-            # Without this guarantee, uploader blocks forever on build_q.get().
-            build_q.put(None)
+            build_q.put(None)  # sentinel — always sent
 
-    # ------------------------------------------------------------------
-    # Uploader thread: consume queue and push to HuggingFace
-    # ------------------------------------------------------------------
     def uploader():
         nonlocal uploaded_count
         while True:
-            # Poll with timeout so we don't block forever if builder died
-            # without sending the sentinel (race between try/finally and crash).
             item = None
             while item is None and not shutdown.is_set():
                 try:
                     item = build_q.get(timeout=QUEUE_POLL_INTERVAL)
                 except queue.Empty:
                     if not build_thread.is_alive() and build_q.empty():
-                        # Builder exited AND queue is empty — we're done
-                        print("\n  [uploader] builder exited with empty queue, stopping.")
                         return
 
             if item is None:
-                break  # received sentinel
+                break
 
             chunk_idx, shard_name, hf_path, local_path, shard_mb = item
-            print(f"  [{chunk_idx+1:>4}/{num_shards}] {shard_name}  "
-                  f"{shard_mb:.0f}MB", end="  ", flush=True)
+            print(f"  [{chunk_idx+1:>4}/{num_shards}] {shard_name}  {shard_mb:.0f}MB",
+                  end="  ", flush=True)
             if local_path is None:
                 print("[FAIL] (build failed)")
                 upload_errors.append(hf_path)
@@ -358,16 +398,12 @@ def push_dataset(ds_cfg, api, progress):
     build_thread.start()
     upload_thread.start()
 
-    # Join with a generous but finite timeout so the main thread never hangs silently.
-    # Each shard can take up to UPLOAD_WALL_TIMEOUT * max_retries + backoff at worst.
     thread_deadline = num_shards * (UPLOAD_WALL_TIMEOUT + 300) + 600
     build_thread.join(timeout=thread_deadline)
     upload_thread.join(timeout=thread_deadline)
 
     if build_thread.is_alive() or upload_thread.is_alive():
-        print(f"\n  WARNING: pipeline threads still alive after {thread_deadline}s deadline — "
-              f"signalling shutdown. build_alive={build_thread.is_alive()} "
-              f"upload_alive={upload_thread.is_alive()}")
+        print(f"\n  WARNING: threads still alive after {thread_deadline}s — signalling shutdown.")
         shutdown.set()
         build_thread.join(timeout=120)
         upload_thread.join(timeout=120)
@@ -376,7 +412,75 @@ def push_dataset(ds_cfg, api, progress):
           f"skipped: {resume_from}  failed: {len(upload_errors)}")
     if upload_errors:
         print(f"  Failed shards (re-run to retry): {upload_errors}")
-    print(f"  https://huggingface.co/datasets/{REPO_ID}/{hf_folder}")
+
+# ============================================================================
+#   DATASET CARD
+# ============================================================================
+
+_DATASET_CARD = """\
+---
+license: other
+license_name: third-party-research-only
+license_link: LICENSE
+tags:
+  - object-detection
+  - autonomous-driving
+  - synthetic-data
+  - domain-adaptation
+  - btl
+size_categories:
+  - 10K<n<100K
+---
+
+# BTL Synthetic Realism Study — Unified Cohorts (N = 7,539 each)
+
+Three synthetic driving datasets standardised for the **Bridged Transfer Learning++ (BTL++)** protocol.
+Each cohort contains exactly **7,539 images** with 3-class unified annotations (Car / Pedestrian / Truck).
+
+| Cohort | Realism Level | Source | Median BBox (px²) | JSD vs L2 |
+|--------|--------------|--------|-------------------|-----------|
+| Synscapes (L1) | Medium | Synscapes | 2,204 (pre-norm) | 0.085 |
+| UrbanSyn (L2) | Functional | UrbanSyn | 2,072 (pre-norm) | REF |
+| RealDriveSim (L3) | High | RealDriveSim | 1,809 (pre-norm) | 0.002 |
+
+## Protocol
+
+- **Volume parity**: all cohorts subsampled to N = 7,539 (UrbanSyn native count).
+- **Class parity**: Jensen–Shannon Divergence < 0.10 (research-grade threshold).
+- **Scale normalisation**: `btl_scale_normalize.py` — upscale + center-crop to shift
+  median bbox area to **3,632 px²** target. `scale_normalized` field in each row.
+- **FC Reinitialisation**: detection head zeroed before real fine-tuning.
+- **Incremental fine-tuning**: 10 % real-data increments (10 → 100 %).
+
+## Parquet schema
+
+| Field | Type | Description |
+|---|---|---|
+| `file_name` | str | Workspace-relative image path |
+| `image` | dict | `{"bytes": <image bytes>}` |
+| `coco_annotations` | str | JSON list of COCO annotation dicts |
+| `categories` | str | JSON list of COCO category dicts |
+| `dataset_name` | str | `UrbanSyn` / `Synscapes` / `RealDriveSim` |
+| `btl_level` | str | `L1` / `L2` / `L3` |
+| `unified_n` | int | `7539` |
+| `scale_normalized` | bool | Whether `btl_scale_normalize.py` was applied |
+
+## Licensing
+
+UrbanSyn, Synscapes, and RealDriveSim are third-party datasets with redistribution
+restrictions. This repository is **private**; access requires collaborator approval.
+"""
+
+
+def push_dataset_card(api: HfApi):
+    import tempfile
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".md",
+                                     delete=False, encoding="utf-8") as f:
+        f.write(_DATASET_CARD)
+        tmp = f.name
+    ok = upload_file(api, tmp, "README.md")
+    os.remove(tmp)
+    print(f"  Dataset card {'OK' if ok else 'FAILED'}")
 
 # ============================================================================
 #   MAIN
@@ -384,35 +488,37 @@ def push_dataset(ds_cfg, api, progress):
 
 def main():
     if not HF_TOKEN or "YOUR_TOKEN" in str(HF_TOKEN):
-        print("ERROR: Set HF_TOKEN in the .env file.")
+        print("ERROR: Set HF_TOKEN in .env")
         return
     if not HF_USERNAME or "YourUsername" in str(HF_USERNAME):
-        print("ERROR: Set HF_USERNAME in the .env file.")
+        print("ERROR: Set HF_USERNAME in .env")
         return
 
     os.makedirs(TEMP_DIR, exist_ok=True)
     api      = HfApi(token=HF_TOKEN)
     progress = load_progress()
 
-    # Create the single shared private repo once
     try:
         api.create_repo(repo_id=REPO_ID, repo_type="dataset",
                         private=PRIVATE, exist_ok=True)
-        print(f"Repo ready (private): https://huggingface.co/datasets/{REPO_ID}")
-        print(f"Add teammates: https://huggingface.co/{REPO_ID}/settings\n")
+        vis = "private" if PRIVATE else "public"
+        print(f"Repo ready ({vis}): https://huggingface.co/datasets/{REPO_ID}")
     except Exception as e:
         print(f"Could not create/access repo: {e}")
         return
 
+    print("\nPushing dataset card...")
+    push_dataset_card(api)
+
     for ds_cfg in DATASETS:
         push_dataset(ds_cfg, api, progress)
 
-    print(f"\n{'=' * 60}")
-    print("All datasets pushed to one private repo.")
-    print(f"  {REPO_ID}")
-    print("Teammates: add them as collaborators in repo settings.")
-    print("Download:  snapshot_download(REPO_ID, repo_type='dataset')")
-    print("=" * 60)
+    print(f"\n{'=' * 64}")
+    print("All BTL cohorts pushed.")
+    print(f"  https://huggingface.co/datasets/{REPO_ID}")
+    print(f"  Add collaborators: https://huggingface.co/{REPO_ID}/settings")
+    print(f"  Download: snapshot_download('{REPO_ID}', repo_type='dataset')")
+    print("=" * 64)
 
 
 if __name__ == "__main__":

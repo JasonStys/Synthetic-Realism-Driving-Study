@@ -1,0 +1,4 @@
+Dataset,Realism Level,Native Count,Sampled Count,Resolution,Parity Check
+Synscapes (L1),MEDIUM,20000,7539,N/A,PASS
+UrbanSyn (L2),L2-Functional,7539,7539,2048x1024,PASS
+RealDriveSim (L3),HIGH,32046,7539,N/A,PASS

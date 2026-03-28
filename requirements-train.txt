@@ -1,0 +1,4 @@
+# YOLO BTL training stack (install after requirements-phase1.txt)
+torch>=2.0
+ultralytics>=8.0.200
+PyYAML>=6.0
