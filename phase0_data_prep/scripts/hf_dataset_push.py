@@ -243,7 +243,7 @@ def push_dataset(ds_cfg: dict, api: HfApi, progress: dict):
 
     print()
     print("=" * 64)
-    print(f"  {name} ({level})  →  {REPO_ID}/{hf_folder}")
+    print(f"  {name} ({level})  ->  {REPO_ID}/{hf_folder}")
     print("=" * 64)
 
     if not coco_path.is_file():
