@@ -106,8 +106,8 @@ DATASETS = [
 ]
 
 UNIFIED_N        = 7539    # protocol volume cap (protocol_constants.yaml)
-CHUNK_SIZE       = 100     # images per Parquet shard
-ROW_GROUP_SIZE   = 50
+CHUNK_SIZE       = 25      # images per Parquet shard (~75 MB); keep small to avoid HF LFS stall
+ROW_GROUP_SIZE   = 25
 NUM_READ_WORKERS = 8       # parallel image reads per shard
 
 TEMP_DIR      = "./hf_push_temp"
@@ -288,6 +288,37 @@ def push_dataset(ds_cfg: dict, api: HfApi, progress: dict):
                 pass
         return False
 
+    def _resolve_lidar(img_path: Path) -> bytes | None:
+        """
+        For RealDriveSim only: resolve the corresponding LiDAR .npz from the image path.
+        Three source layouts:
+          images__normal_weather_sampled/scene_XXXXXX/CS_FRONT/TIMESTAMP.png
+          images__adverse_weather_batch_1/rgb/scene_XXXXXX/CS_FRONT/TIMESTAMP.png
+          images__adverse_weather_batch_2/rgb/scene_XXXXXX/CS_FRONT/TIMESTAMP.png
+        All map to: lidar__<weather>/point_cloud/scene_XXXXXX/HDL_32E/TIMESTAMP.npz
+        """
+        if name != "RealDriveSim":
+            return None
+        try:
+            parts = img_path.parts
+            rds_root = WORKSPACE_ROOT / "Datasets" / "synthetic" / "RealDriveSim"
+            for i, p in enumerate(parts):
+                if p.startswith("images__"):
+                    lidar_folder = p.replace("images__", "lidar__")
+                    lidar_base = rds_root / lidar_folder / "point_cloud"
+                    # Skip optional 'rgb' intermediate dir present in adverse batches
+                    offset = 1 if parts[i + 1] == "rgb" else 0
+                    scene_id  = parts[i + 1 + offset]
+                    timestamp = Path(parts[i + 3 + offset]).stem
+                    lidar_path = lidar_base / scene_id / "HDL_32E" / f"{timestamp}.npz"
+                    if lidar_path.is_file():
+                        with open(lidar_path, "rb") as fh:
+                            return fh.read()
+                    break
+        except Exception:
+            pass
+        return None
+
     def _read_one(img_path: Path):
         try:
             with open(img_path, "rb") as fh:
@@ -337,7 +368,7 @@ def push_dataset(ds_cfg: dict, api: HfApi, progress: dict):
                                 if len(matches) == 1:
                                     anns = matches[0]
 
-                            rows.append({
+                            row = {
                                 "file_name":        str(img_path.relative_to(WORKSPACE_ROOT)).replace("\\", "/"),
                                 "image":            {"bytes": img_bytes},
                                 "coco_annotations": json.dumps(anns),
@@ -346,7 +377,11 @@ def push_dataset(ds_cfg: dict, api: HfApi, progress: dict):
                                 "btl_level":        level,
                                 "unified_n":        UNIFIED_N,
                                 "scale_normalized": scale_normalized,
-                            })
+                            }
+                            lidar_bytes = _resolve_lidar(img_path)
+                            if lidar_bytes is not None:
+                                row["lidar_point_cloud"] = {"bytes": lidar_bytes}
+                            rows.append(row)
 
                     write_shard(rows, local_path)
                     del rows
@@ -464,6 +499,7 @@ Each cohort contains exactly **7,539 images** with 3-class unified annotations (
 | `btl_level` | str | `L1` / `L2` / `L3` |
 | `unified_n` | int | `7539` |
 | `scale_normalized` | bool | Whether `btl_scale_normalize.py` was applied |
+| `lidar_point_cloud` | dict | `{"bytes": <.npz bytes>}` — RealDriveSim only (HDL-32E) |
 
 ## Licensing
 

@@ -3,6 +3,10 @@
 
 # editor / AI tooling
 .cursor/
+.claude/
+
+# local scratch / exports (not versioned)
+organized/
 
 # python
 __pycache__/
@@ -30,6 +34,7 @@ temp_shards/
 hf_upload/
 phase0_data_prep/scripts/splits/
 phase0_data_prep/hf_upload_progress.json
+phase0_data_prep/hf_phase0_progress.json
 
 # logs
 upload_log*.txt

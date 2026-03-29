@@ -525,7 +525,7 @@ def main() -> int:
     ap.add_argument("--urbansyn-root", type=Path, default=Path("Datasets/synthetic/UrbanSyn"))
     ap.add_argument("--synscapes-coco", type=Path, default=Path("Datasets/cache/synscapes_train_coco.json"))
     ap.add_argument("--synscapes-img-root", type=Path, default=Path("Datasets/synthetic/Synscapes"))
-    ap.add_argument("--rds-coco", type=Path, default=Path("Datasets/cache/realdrivesim_train_coco.json"))
+    ap.add_argument("--rds-coco", type=Path, default=Path("Datasets/cache/realdrivesim_train_coco_full.json"))
     ap.add_argument("--rds-img-root", type=Path, default=Path("Datasets/synthetic/RealDriveSim"))
     ap.add_argument("--out-dir", type=Path, required=True)
     ap.add_argument("--balance-trials", type=int, default=1000,
@@ -631,20 +631,49 @@ def main() -> int:
         lambda_median=lam_m,
         median_hard_max_rel=median_hard_max_rel,
     )
-    sel_r, comp_r, jsd_cls_r, jsd_scl_r, jmed_r, trial_r = best_random_subset(
-        pool_r,
-        ann_r,
-        cm_r,
-        target_p,
-        target_q,
-        n,
-        args.balance_trials,
-        args.seed + 10_000,
-        lam,
-        target_median_px2=med_t,
-        lambda_median=lam_m,
-        median_hard_max_rel=median_hard_max_rel,
-    )
+
+    # RDS: adverse-priority sampling — protocol requires prioritising all available
+    # adverse weather frames (batch_1 + batch_2) and supplementing with normal weather.
+    _adverse_keywords = ("adverse_weather_batch_1", "adverse_weather_batch_2")
+    pool_r_adverse = [im for im in pool_r if any(k in im.get("file_name", "") for k in _adverse_keywords)]
+    pool_r_normal  = [im for im in pool_r if not any(k in im.get("file_name", "") for k in _adverse_keywords)]
+    n_adverse = len(pool_r_adverse)
+    n_normal_needed = max(0, n - n_adverse)
+    print(f"  RDS adverse-priority: {n_adverse} adverse locked + {n_normal_needed} normal to sample "
+          f"(pool_normal={len(pool_r_normal)}, target={n})")
+
+    if n_normal_needed > 0:
+        sel_r_normal, comp_r, jsd_cls_r, jsd_scl_r, jmed_r, trial_r = best_random_subset(
+            pool_r_normal,
+            ann_r,
+            cm_r,
+            target_p,
+            target_q,
+            n_normal_needed,
+            args.balance_trials,
+            args.seed + 10_000,
+            lam,
+            target_median_px2=med_t,
+            lambda_median=lam_m,
+            median_hard_max_rel=median_hard_max_rel,
+        )
+        sel_r = pool_r_adverse + sel_r_normal
+    else:
+        # Adverse pool alone meets or exceeds n — subsample to exactly n
+        sel_r, comp_r, jsd_cls_r, jsd_scl_r, jmed_r, trial_r = best_random_subset(
+            pool_r_adverse,
+            ann_r,
+            cm_r,
+            target_p,
+            target_q,
+            n,
+            args.balance_trials,
+            args.seed + 10_000,
+            lam,
+            target_median_px2=med_t,
+            lambda_median=lam_m,
+            median_hard_max_rel=median_hard_max_rel,
+        )
 
     # Baseline: first shuffle only (for reporting improvement over random)
     rng0 = random.Random(args.seed)
