@@ -1,0 +1,4 @@
+cohort,N_images,N_classified,N_read_fail,condition,count,percent_of_classified,fog_haze_boundary_S,haze_clear_boundary_S,note
+UrbanSyn_L2_first_7539_pairs,7539,7539,0,Clear,5682,75.3681,0.08,0.14,HSV proxy; native weather labels not in bbox JSON
+UrbanSyn_L2_first_7539_pairs,7539,7539,0,Fog,88,1.1673,0.08,0.14,HSV proxy; native weather labels not in bbox JSON
+UrbanSyn_L2_first_7539_pairs,7539,7539,0,Haze,1769,23.4647,0.08,0.14,HSV proxy; native weather labels not in bbox JSON

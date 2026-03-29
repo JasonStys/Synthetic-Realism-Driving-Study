@@ -84,7 +84,7 @@ def _coco_file_name(split_key: str, scene_cs: str, ts: str) -> str:
     if split_key == "normal_weather_sampled":
         rel = f"images__normal_weather_sampled/{scene_cs}/{ts}.png"
     elif split_key == "adverse_weather_batch_1":
-        rel = f"rgb/{scene_cs}/{ts}.png"
+        rel = f"images__adverse_weather_batch_1/rgb/{scene_cs}/{ts}.png"
     elif split_key == "adverse_weather_batch_2":
         rel = f"images__adverse_weather_batch_2/rgb/{scene_cs}/{ts}.png"
     else:
@@ -123,7 +123,7 @@ def _resolve_wh(
             if wh:
                 return wh
     elif split_key == "adverse_weather_batch_1":
-        disk = rds / "rgb" / scene_cs / f"{ts}.png"
+        disk = rds / "images__adverse_weather_batch_1" / "rgb" / scene_cs / f"{ts}.png"
         if disk.is_file():
             wh = _png_size(disk)
             if wh:

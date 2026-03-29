@@ -1,0 +1,4 @@
+dataset,btl_level,n_images,volume_pass,n_annotations,car_pct,ped_pct,truck_pct,jsd_vs_l2,jsd_pass,median_bbox_px2_pre,scale_factor,median_bbox_px2_post,scale_pass,n_lidar,lidar_format,bbox_3d,calib,modality_pass
+urbansyn,L2,7539,PASS,142160,30.6,67.5,1.9,-0.0,PASS,2010.0,1.3442,3632.0,PASS,N/A,N/A,N/A,N/A,PASS
+synscapes,L1,7539,PASS,123898,47.6,40.1,12.3,0.04811,PASS,1894.3,1.3847,3632.0,PASS,N/A,N/A,N/A,N/A,PASS
+realdrivesim,L3,7539,PASS,180423,32.1,60.8,7.1,0.00883,PASS,1813.0,1.4154,3632.0,PASS,7539,".npz (X,Y,Z,I,R,G,B,RING)",embedded in ann.json (pivot_rotation/scale/translation),intrinsics+extrinsics+P_proj JSON,PASS
