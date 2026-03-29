@@ -1,6 +1,6 @@
 # Bridged Transfer Learning (BTL) — Critical Realism Threshold Study
 
-**Status:** Active protocol (replaces the older “3×20k PreSIL/Synscapes/RealDriveSim” volume assumption for this ablation).  
+**Status:** Active protocol (replaces older **3×20k** fairness-volume assumptions for this ablation).  
 **References:** Li et al. 2024; Silva et al. 2025 (methodological grounding in project configs).
 
 This document is the **single source of truth** for the ablative study on **informational richness**, **bridged transfer**, and the **critical realism threshold** for AV perception.
@@ -12,7 +12,7 @@ This document is the **single source of truth** for the ablative study on **info
 | Control | Rule |
 |--------|------|
 | **Dataset volume** | Randomly sample **Synscapes** and **RealDriveSim** to match **UrbanSyn’s image count** (**7,539**). No level may exceed this count. |
-| **Scale alignment** | Verify **median bounding-box area (px²)** across sets aligns with **RealDriveSim baseline ≈ 3,632 px²** to mitigate the “scale gap” seen in older sets (e.g. PreSIL). |
+| **Scale alignment** | Verify **median bounding-box area (px²)** across sets aligns with **RealDriveSim baseline ≈ 3,632 px²** to mitigate the simulation-to-reality **scale gap**. |
 | **Class system** | Unified **3 classes:** **Car** (robust), **Pedestrian** (challenging), **Truck** (diversity anchor). All dataset-specific labels map into these IDs (see `src/class_mapping.py`). |
 
 **Sampling script:** `phase0_data_prep/scripts/sample_unified_volume.py`

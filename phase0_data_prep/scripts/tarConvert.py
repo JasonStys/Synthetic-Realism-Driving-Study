@@ -34,8 +34,12 @@ from huggingface_hub import HfApi, hf_hub_download, create_repo
 SOURCE_REPO_ID = "evanpetersen919/synthetic-realism-study"  # Where the parquets live (assuming its currently public)
 TARGET_REPO_ID = "MalcolmXYZ/my-test-repo"       # Where the .tar goes - can change to wherever 
 
-# Input/Output paths within the Repos
-SOURCE_DIRS = ["data/presil", "data/realdrivesim", "data/synscapes"]
+# Input/Output paths within the Repos (BTL Parquet layout — see hf_dataset_push.py)
+SOURCE_DIRS = [
+    "data/btl_urbansyn_7539",
+    "data/btl_synscapes_7539",
+    "data/btl_realdrivesim_7539",
+]
 TARGET_ROOT = "tar_data"
 
 # Sharding & Testing configuration
@@ -50,14 +54,14 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 TEMP_DIR = Path("./wds_test_temp")
 LOCAL_TAR_OUTPUT = PROJECT_ROOT / "Datasets/tar"  # Full conversion output
 LOCAL_COCO = {
-    "presil": PROJECT_ROOT / "Datasets/cache/presil_train_coco.json",
-    "realdrivesim": PROJECT_ROOT / "Datasets/cache/realdrivesim_train_coco.json",
-    "synscapes": PROJECT_ROOT / "Datasets/cache/synscapes_train_coco.json",
+    "urbansyn": PROJECT_ROOT / "Datasets/cache/btl/hf_unified_7539/urbansyn/train_coco.json",
+    "synscapes": PROJECT_ROOT / "Datasets/cache/btl/hf_unified_7539/synscapes/train_coco.json",
+    "realdrivesim": PROJECT_ROOT / "Datasets/cache/btl/hf_unified_7539/realdrivesim/train_coco.json",
 }
 LOCAL_IMG_ROOTS = {
-    "presil": PROJECT_ROOT / "Datasets/synthetic/GTA",
-    "realdrivesim": PROJECT_ROOT / "Datasets/synthetic/RealDriveSim",
+    "urbansyn": PROJECT_ROOT / "Datasets/synthetic/UrbanSyn",
     "synscapes": PROJECT_ROOT / "Datasets/synthetic/Synscapes",
+    "realdrivesim": PROJECT_ROOT / "Datasets/synthetic/RealDriveSim",
 }
 
 # ============================================================================
@@ -339,7 +343,7 @@ def main():
         print(f"Output: {LOCAL_TAR_OUTPUT}")
         print("=" * 60)
         total = 0
-        for ds_name in ["presil", "realdrivesim", "synscapes"]:
+        for ds_name in ["synscapes", "urbansyn", "realdrivesim"]:
             print(f"\n{ds_name}:")
             total += convert_local_full(ds_name)
         print("\n" + "=" * 60)
@@ -349,7 +353,7 @@ def main():
     if LOCAL_TEST:
         print("LOCAL_TEST mode: converting 20 samples per dataset (quick test)")
         print("=" * 60)
-        for ds_name in ["presil", "realdrivesim", "synscapes"]:
+        for ds_name in ["synscapes", "urbansyn", "realdrivesim"]:
             print(f"\n{ds_name}:")
             out = convert_local_to_tar(ds_name, n_samples=20)
             if out and out.exists():
