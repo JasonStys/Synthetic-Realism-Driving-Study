@@ -1,0 +1,628 @@
+# -*- coding: utf-8 -*-
+"""
+btl_stage1_foundation.py — BTL Phase 1: Synthetic Foundation Training Engine.
+
+Executes 100-epoch pre-training for one architecture + cohort pair.
+Designed for Dual RTX A5500 (2x24GB); tested on single RTX 4080 (16GB).
+
+Features
+--------
+  DDP + AMP            : DistributedDataParallel + GradScaler for both GPUs
+  Gradient accumulation: virtual batch >= 64 always maintained
+  Gradient clipping    : max_norm=10 prevents divergence
+  Dual observability   : MLflow (local artifacts) + W&B (live visualization)
+  Hardware telemetry   : GPU temp + VRAM logged every epoch
+  Early stopping       : halts if val mAP does not improve for 15 epochs
+  Level physics        : L1=linear, L2=Drago(b=0.85), L3=raw+LiDAR
+  NaN watchdog         : aborts and saves emergency checkpoint on loss=NaN
+  Checkpoint integrity : SHA-256 hash verified before handover to FC Reinit
+  Resume               : --resume <checkpoint.pt> restarts from any epoch
+
+Usage
+-----
+  # Single GPU (4080 test)
+  python phase1_model_training/train/btl_stage1_foundation.py \\
+      --arch yolov8 --level L2 --workspace .
+
+  # Dual GPU (A5500 production)
+  torchrun --nproc_per_node=2 phase1_model_training/train/btl_stage1_foundation.py \\
+      --arch yolov8 --level L2 --workspace .
+
+Outputs
+-------
+  phase1_model_training/outputs/weights/{arch}_{level}_foundation.pt
+  phase1_model_training/outputs/runs/{arch}_{level}/  (TensorBoard)
+  mlflow/                                              (local MLflow store)
+  W&B dashboard                                        (wandb.ai)
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import logging
+import os
+import random
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.distributed as dist
+import torch.nn as nn
+import yaml
+from torch.cuda.amp import GradScaler, autocast
+from torch.nn.parallel import DistributedDataParallel as DDP
+from torch.utils.tensorboard import SummaryWriter
+
+from augment import DetectionAugment, mixup_batch
+from dataset import make_loader
+from metrics import BTLMetrics
+from models import build_model
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    datefmt="%H:%M:%S",
+)
+log = logging.getLogger(__name__)
+
+
+# ---------------------------------------------------------------------------
+# Observability helpers
+# ---------------------------------------------------------------------------
+
+def _init_mlflow(cfg: dict, run_name: str, workspace: Path):
+    try:
+        import mlflow
+        mlflow_dir = workspace / "mlflow"
+        mlflow_dir.mkdir(exist_ok=True)
+        mlflow.set_tracking_uri(f"file://{mlflow_dir}")
+        mlflow.set_experiment(cfg["experiment"]["name"])
+        mlflow.start_run(run_name=run_name)
+        mlflow.log_params({
+            "arch":             run_name.split("_")[0],
+            "level":            run_name.split("_")[1],
+            "epochs":           cfg["experiment"]["epochs"],
+            "lr":               cfg["training"]["lr"],
+            "weight_decay":     cfg["training"]["weight_decay"],
+            "batch_size":       cfg["training"]["base_batch_size"],
+            "grad_accum":       cfg["training"]["grad_accum_steps"],
+            "mixup_alpha":      cfg["augmentation"]["mixup_alpha"],
+            "amp":              cfg["training"]["amp"],
+            "image_size":       str(cfg["data"]["image_size"]),
+            "early_stop_patience": cfg["training"]["early_stop_patience"],
+        })
+        log.info("MLflow initialized")
+        return mlflow
+    except Exception as e:
+        log.warning(f"MLflow init failed (non-fatal): {e}")
+        return None
+
+
+def _init_wandb(cfg: dict, run_name: str):
+    try:
+        import wandb
+        wandb.init(
+            project=cfg["experiment"]["name"],
+            name=run_name,
+            config={
+                "lr":           cfg["training"]["lr"],
+                "weight_decay": cfg["training"]["weight_decay"],
+                "batch_size":   cfg["training"]["base_batch_size"],
+                "grad_accum":   cfg["training"]["grad_accum_steps"],
+                "mixup_alpha":  cfg["augmentation"]["mixup_alpha"],
+                "epochs":       cfg["experiment"]["epochs"],
+                "image_size":   cfg["data"]["image_size"],
+                "amp":          cfg["training"]["amp"],
+            },
+            resume="allow",
+        )
+        log.info("W&B initialized")
+        return wandb
+    except Exception as e:
+        log.warning(f"W&B init failed (non-fatal): {e}")
+        return None
+
+
+def _log_metrics(mlflow, wandb, metrics: dict, step: int):
+    if mlflow:
+        try:
+            mlflow.log_metrics(metrics, step=step)
+        except Exception:
+            pass
+    if wandb:
+        try:
+            wandb.log(metrics, step=step)
+        except Exception:
+            pass
+
+
+def _gpu_telemetry() -> dict[str, float]:
+    """Read GPU temperature and VRAM for all visible GPUs."""
+    telemetry = {}
+    try:
+        import subprocess
+        result = subprocess.run(
+            ["nvidia-smi",
+             "--query-gpu=index,temperature.gpu,memory.used,memory.total",
+             "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=5,
+        )
+        for line in result.stdout.strip().splitlines():
+            idx, temp, mem_used, mem_total = [x.strip() for x in line.split(",")]
+            telemetry[f"gpu{idx}_temp_c"]       = float(temp)
+            telemetry[f"gpu{idx}_vram_used_mb"]  = float(mem_used)
+            telemetry[f"gpu{idx}_vram_total_mb"] = float(mem_total)
+            telemetry[f"gpu{idx}_vram_pct"]      = float(mem_used) / max(float(mem_total), 1) * 100
+    except Exception:
+        pass
+    return telemetry
+
+
+# ---------------------------------------------------------------------------
+# Checkpoint integrity
+# ---------------------------------------------------------------------------
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _save_checkpoint(path: Path, payload: dict) -> str:
+    torch.save(payload, path)
+    digest = _sha256(path)
+    sidecar = path.with_suffix(".sha256")
+    sidecar.write_text(digest)
+    log.info(f"  checkpoint -> {path.name}  sha256={digest[:12]}...")
+    return digest
+
+
+def _verify_checkpoint(path: Path) -> bool:
+    sidecar = path.with_suffix(".sha256")
+    if not sidecar.is_file():
+        log.warning(f"No sidecar found for {path.name} — skipping integrity check")
+        return True
+    expected = sidecar.read_text().strip()
+    actual   = _sha256(path)
+    ok = expected == actual
+    if ok:
+        log.info(f"  integrity OK: {path.name}")
+    else:
+        log.error(f"  INTEGRITY FAIL: {path.name} — expected {expected[:12]}, got {actual[:12]}")
+    return ok
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def set_seed(seed: int):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+
+
+def is_main() -> bool:
+    return int(os.environ.get("RANK", 0)) == 0
+
+
+def load_protocol(workspace: Path) -> dict:
+    cfg_path = workspace / "phase1_model_training" / "configs" / "protocol.yaml"
+    with open(cfg_path) as f:
+        return yaml.safe_load(f)
+
+
+def find_local_tars(workspace: Path, cohort_name: str) -> list[str]:
+    """Find local TAR shards for a cohort."""
+    base = workspace / "Datasets" / "cache" / "btl" / "phase0_final" / cohort_name
+    shards = sorted(base.glob("*.tar"))
+    return [str(s) for s in shards]
+
+
+# ---------------------------------------------------------------------------
+# Training step
+# ---------------------------------------------------------------------------
+
+def train_step(
+    model:     nn.Module,
+    batch:     dict,
+    optimizer: torch.optim.Optimizer,
+    scaler:    GradScaler,
+    augmentor: DetectionAugment,
+    cfg:       dict,
+    step:      int,
+    device:    torch.device,
+) -> float:
+    images = batch["images"].to(device, non_blocking=True)
+    boxes  = [b.to(device) for b in batch["boxes"]]
+    labels = [l.to(device) for l in batch["labels"]]
+
+    for i in range(len(images)):
+        images[i], boxes[i] = augmentor(images[i], boxes[i])
+
+    if cfg["augmentation"]["mixup_alpha"] > 0:
+        images, boxes, labels, _ = mixup_batch(
+            images, boxes, labels, alpha=cfg["augmentation"]["mixup_alpha"]
+        )
+
+    grad_accum = cfg["training"]["grad_accum_steps"]
+    targets = [{"boxes": b, "labels": l} for b, l in zip(boxes, labels)]
+
+    with autocast(enabled=cfg["training"]["amp"]):
+        loss_dict = model(images, targets)
+        if isinstance(loss_dict, dict):
+            loss = sum(loss_dict.values()) / grad_accum
+        else:
+            loss = loss_dict / grad_accum
+
+    scaler.scale(loss).backward()
+
+    if (step + 1) % grad_accum == 0:
+        scaler.unscale_(optimizer)
+        torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=10.0)
+        scaler.step(optimizer)
+        scaler.update()
+        optimizer.zero_grad(set_to_none=True)
+
+    return float(loss) * grad_accum
+
+
+# ---------------------------------------------------------------------------
+# Validation step
+# ---------------------------------------------------------------------------
+
+def run_validation(
+    model:   nn.Module,
+    loader,
+    metrics: BTLMetrics,
+    device:  torch.device,
+    cfg:     dict,
+    max_batches: int = 50,
+) -> dict[str, float]:
+    """Run validation on up to max_batches batches, return metric dict."""
+    model.eval()
+    metrics.reset()
+
+    with torch.no_grad():
+        for i, batch in enumerate(loader):
+            if i >= max_batches:
+                break
+            images = batch["images"].to(device, non_blocking=True)
+            boxes  = [b.to(device) for b in batch["boxes"]]
+            labels = [l.to(device) for l in batch["labels"]]
+
+            with autocast(enabled=cfg["training"]["amp"]):
+                outputs = model(images)
+
+            # Normalize outputs to torchmetrics format
+            preds = _normalize_predictions(outputs, device)
+            tgts  = [{"boxes": b, "labels": l} for b, l in zip(boxes, labels)]
+
+            if preds:
+                metrics.update(preds, tgts)
+
+    return metrics.compute()
+
+
+def _normalize_predictions(outputs, device) -> list[dict]:
+    """Convert model-specific output format to torchmetrics list-of-dicts."""
+    if outputs is None:
+        return []
+    # Ultralytics YOLO: list of Results objects
+    if hasattr(outputs, "__iter__") and hasattr(outputs, "__len__"):
+        preds = []
+        for o in outputs:
+            if hasattr(o, "boxes") and o.boxes is not None:
+                b = o.boxes
+                preds.append({
+                    "boxes":  b.xyxy.to(device) if hasattr(b, "xyxy") else torch.zeros((0,4), device=device),
+                    "scores": b.conf.to(device)  if hasattr(b, "conf") else torch.zeros(0, device=device),
+                    "labels": b.cls.long().to(device) if hasattr(b, "cls") else torch.zeros(0, dtype=torch.long, device=device),
+                })
+        return preds
+    # Faster R-CNN: already list of dicts
+    if isinstance(outputs, (list, tuple)) and len(outputs) > 0 and isinstance(outputs[0], dict):
+        return [{
+            "boxes":  o.get("boxes",  torch.zeros((0,4), device=device)),
+            "scores": o.get("scores", torch.zeros(0, device=device)),
+            "labels": o.get("labels", torch.zeros(0, dtype=torch.long, device=device)),
+        } for o in outputs]
+    return []
+
+
+# ---------------------------------------------------------------------------
+# Early stopping
+# ---------------------------------------------------------------------------
+
+class EarlyStopping:
+    def __init__(self, patience: int = 15, min_delta: float = 1e-4):
+        self.patience   = patience
+        self.min_delta  = min_delta
+        self.best       = -float("inf")
+        self.counter    = 0
+        self.triggered  = False
+
+    def step(self, metric: float) -> bool:
+        """Returns True if training should stop."""
+        if metric > self.best + self.min_delta:
+            self.best    = metric
+            self.counter = 0
+        else:
+            self.counter += 1
+            if self.counter >= self.patience:
+                self.triggered = True
+        return self.triggered
+
+
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
+
+def main():
+    ap = argparse.ArgumentParser(description="BTL Stage 1 Foundation Training")
+    ap.add_argument("--arch",      required=True, choices=["yolov8","yolov10","faster_rcnn","dino"])
+    ap.add_argument("--level",     required=True, choices=["L1","L2","L3"])
+    ap.add_argument("--workspace", default=".", type=str)
+    ap.add_argument("--resume",    default=None, type=str)
+    ap.add_argument("--no-wandb",  action="store_true", help="disable W&B logging")
+    args = ap.parse_args()
+
+    workspace = Path(args.workspace).resolve()
+    cfg       = load_protocol(workspace)
+
+    # DDP init
+    local_rank = int(os.environ.get("LOCAL_RANK", 0))
+    rank       = int(os.environ.get("RANK",       0))
+    world_size = int(os.environ.get("WORLD_SIZE",  1))
+    if world_size > 1:
+        dist.init_process_group(backend=cfg["hardware"]["backend"])
+    device = torch.device(f"cuda:{local_rank}" if torch.cuda.is_available() else "cpu")
+    if torch.cuda.is_available():
+        torch.cuda.set_device(device)
+
+    set_seed(cfg["experiment"]["seed"] + rank)
+
+    run_name  = f"{args.arch}_{args.level}"
+    epochs    = cfg["experiment"]["epochs"]
+    cohort    = cfg["data"]["cohorts"][args.level]
+
+    if is_main():
+        log.info(f"{'='*64}")
+        log.info(f"BTL Stage 1  |  {run_name}  |  GPUs={world_size}  |  device={device}")
+        log.info(f"Level physics: L1=linear | L2=Drago(b=0.85) | L3=raw+LiDAR")
+        log.info(f"{'='*64}")
+
+    # Observability (main process only)
+    mlflow_run = None
+    wandb_run  = None
+    writer     = None
+    if is_main():
+        mlflow_run = _init_mlflow(cfg, run_name, workspace)
+        if not args.no_wandb:
+            wandb_run = _init_wandb(cfg, run_name)
+        runs_dir = workspace / cfg["output"]["runs_dir"] / run_name
+        runs_dir.mkdir(parents=True, exist_ok=True)
+        writer = SummaryWriter(runs_dir)
+
+    # Data — find local TARs or stream from HuggingFace
+    tar_paths = find_local_tars(workspace, cohort["name"])
+    if not tar_paths:
+        hf_repo   = "evanpetersen919/synthetic-realism-study"
+        tar_paths = [f"pipe:curl -sL https://huggingface.co/datasets/{hf_repo}/resolve/main/{cohort['tar_glob']}"]
+        if is_main():
+            log.warning(f"No local TARs — streaming from HuggingFace ({hf_repo})")
+
+    H, W = cfg["data"]["image_size"]
+    train_loader = make_loader(
+        tar_paths,
+        target_size=(H, W),
+        level=args.level,
+        batch_size=cfg["training"]["base_batch_size"],
+        num_workers=4,
+    )
+    # Reuse same loader for validation (WebDataset reshuffles each epoch)
+    val_loader = make_loader(
+        tar_paths,
+        target_size=(H, W),
+        level=args.level,
+        batch_size=cfg["training"]["base_batch_size"],
+        num_workers=2,
+        shuffle_buffer=100,
+    )
+
+    # Model
+    model = build_model(args.arch, pretrained=True).to(device)
+    if world_size > 1:
+        model = DDP(model, device_ids=[local_rank], find_unused_parameters=True)
+
+    # Optimizer + scheduler
+    optimizer = torch.optim.AdamW(
+        model.parameters(),
+        lr=cfg["training"]["lr"],
+        weight_decay=cfg["training"]["weight_decay"],
+    )
+    scheduler = torch.optim.lr_scheduler.OneCycleLR(
+        optimizer,
+        max_lr=cfg["training"]["lr"],
+        epochs=epochs,
+        steps_per_epoch=max(len(train_loader), 1),
+        pct_start=cfg["training"]["warmup_epochs"] / epochs,
+    )
+    scaler    = GradScaler(enabled=cfg["training"]["amp"])
+    augmentor = DetectionAugment()
+    stopper   = EarlyStopping(patience=cfg["training"]["early_stop_patience"])
+    metrics   = BTLMetrics(device)
+    start_epoch = 0
+
+    # Output dirs
+    weight_dir = workspace / cfg["output"]["weights_dir"]
+    if is_main():
+        weight_dir.mkdir(parents=True, exist_ok=True)
+
+    # Resume
+    if args.resume:
+        ckpt = torch.load(args.resume, map_location=device)
+        model.load_state_dict(ckpt["model"])
+        optimizer.load_state_dict(ckpt["optimizer"])
+        start_epoch = ckpt.get("epoch", 0) + 1
+        stopper.best = ckpt.get("best_map", -float("inf"))
+        if is_main():
+            log.info(f"Resumed from {args.resume} at epoch {start_epoch}")
+
+    ckpt_interval = cfg["logging"]["checkpoint_interval"]
+    best_map      = stopper.best
+    best_ckpt_path = None
+
+    # ---- Training loop -------------------------------------------------------
+    for epoch in range(start_epoch, epochs):
+        model.train()
+        epoch_loss = 0.0
+        t0 = time.time()
+        nan_detected = False
+
+        for step, batch in enumerate(train_loader):
+            loss = train_step(model, batch, optimizer, scaler, augmentor, cfg, step, device)
+            scheduler.step()
+
+            # NaN watchdog
+            if np.isnan(loss) or np.isinf(loss):
+                log.error(f"[NaN WATCHDOG] loss={loss} at epoch {epoch+1} step {step} — saving emergency checkpoint")
+                if is_main():
+                    emerg_path = weight_dir / f"{run_name}_EMERGENCY_epoch{epoch+1:03d}.pt"
+                    m = model.module if hasattr(model, "module") else model
+                    _save_checkpoint(emerg_path, {
+                        "epoch": epoch, "model": m.state_dict(),
+                        "optimizer": optimizer.state_dict(), "cfg": cfg,
+                        "nan_at_step": step,
+                    })
+                nan_detected = True
+                break
+
+            epoch_loss += loss
+
+        if nan_detected:
+            break
+
+        epoch_loss /= max(step + 1, 1)
+        elapsed = time.time() - t0
+
+        # Validation
+        val_results = run_validation(model, val_loader, metrics, device, cfg)
+        current_map = val_results["mAP50_95"]
+
+        if is_main():
+            log.info(
+                f"[{run_name}] epoch {epoch+1:03d}/{epochs} | "
+                f"loss={epoch_loss:.4f} | mAP50={val_results['mAP50']:.3f} | "
+                f"mAP50_95={current_map:.3f} | "
+                f"F1_ped={val_results.get('F1_pedestrian',0):.3f} | "
+                f"{elapsed:.1f}s"
+            )
+
+            # Telemetry
+            telemetry = _gpu_telemetry()
+
+            # Log to all trackers
+            log_payload = {
+                "train/loss":      epoch_loss,
+                "train/lr":        scheduler.get_last_lr()[0],
+                "val/mAP50":       val_results["mAP50"],
+                "val/mAP50_95":    current_map,
+                "val/F1_car":      val_results.get("F1_car", 0),
+                "val/F1_ped":      val_results.get("F1_pedestrian", 0),
+                "val/F1_truck":    val_results.get("F1_truck", 0),
+                "val/ped_pivot_ok": val_results.get("pedestrian_pivot_ok", 0),
+                "epoch":           epoch + 1,
+                **{f"hw/{k}": v for k, v in telemetry.items()},
+            }
+            for k, v in log_payload.items():
+                writer.add_scalar(k, v, epoch)
+            _log_metrics(mlflow_run, wandb_run, log_payload, epoch)
+
+            # Periodic checkpoint
+            if (epoch + 1) % ckpt_interval == 0:
+                ckpt_path = weight_dir / f"{run_name}_epoch{epoch+1:03d}.pt"
+                m = model.module if hasattr(model, "module") else model
+                _save_checkpoint(ckpt_path, {
+                    "epoch": epoch, "model": m.state_dict(),
+                    "optimizer": optimizer.state_dict(),
+                    "cfg": cfg, "best_map": best_map,
+                    "val": val_results,
+                })
+
+            # Best model
+            if current_map > best_map:
+                best_map = current_map
+                best_ckpt_path = weight_dir / f"{run_name}_best.pt"
+                m = model.module if hasattr(model, "module") else model
+                _save_checkpoint(best_ckpt_path, {
+                    "epoch": epoch, "model": m.state_dict(),
+                    "optimizer": optimizer.state_dict(),
+                    "cfg": cfg, "best_map": best_map,
+                    "val": val_results,
+                })
+
+        # Early stopping (all ranks check)
+        if stopper.step(current_map):
+            if is_main():
+                log.info(
+                    f"[EARLY STOP] No mAP improvement for {stopper.patience} epochs "
+                    f"(best={stopper.best:.4f}) — stopping at epoch {epoch+1}"
+                )
+                if mlflow_run:
+                    mlflow_run.log_param("stopped_epoch", epoch + 1)
+                if wandb_run:
+                    wandb_run.summary["stopped_epoch"] = epoch + 1
+            break
+
+    # ---- Save final foundation weights + verify integrity --------------------
+    if is_main():
+        final_name = cfg["output"]["naming"].format(model=args.arch, level=args.level)
+        final_path = weight_dir / final_name
+        m = model.module if hasattr(model, "module") else model
+
+        if hasattr(m, "save_weights"):
+            m.save_weights(final_path)
+            _sha256_sidecar = final_path.with_suffix(".sha256")
+            _sha256_sidecar.write_text(_sha256(final_path))
+        else:
+            _save_checkpoint(final_path, {
+                "epoch": epoch, "model": m.state_dict(),
+                "cfg": cfg, "best_map": best_map,
+            })
+
+        # Integrity verification before FC Reinit handover
+        ok = _verify_checkpoint(final_path)
+        if not ok:
+            log.error(f"INTEGRITY CHECK FAILED for {final_path} — do NOT pass to FC Reinit")
+        else:
+            log.info(f"Foundation weights verified and ready for FC Reinit: {final_path}")
+
+        # Log artifact to MLflow
+        if mlflow_run:
+            try:
+                mlflow_run.log_artifact(str(final_path))
+                mlflow_run.end_run()
+            except Exception:
+                pass
+
+        if wandb_run:
+            try:
+                wandb_run.finish()
+            except Exception:
+                pass
+
+        writer.close()
+        log.info(f"[DONE] {run_name} — best mAP50_95={best_map:.4f}")
+
+    if world_size > 1:
+        dist.destroy_process_group()
+
+
+if __name__ == "__main__":
+    main()

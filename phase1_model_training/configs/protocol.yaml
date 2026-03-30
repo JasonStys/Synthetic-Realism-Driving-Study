@@ -1,0 +1,71 @@
+# Phase 1: Synthetic Foundation — Protocol Constants
+# Single source of truth for all training hyperparameters.
+
+experiment:
+  name: btl_phase1_foundation
+  epochs: 100
+  seed: 42
+
+data:
+  volume: 7539                  # images per cohort (standardized)
+  num_classes: 3
+  class_names: [car, pedestrian, truck]
+  image_size: [1024, 768]       # H x W  (RDS native; others padded/cropped)
+  cohorts:
+    L1:
+      name: synscapes
+      coco_json: Datasets/cache/btl/phase0_final/synscapes/train_coco.json
+      image_root: Datasets/synthetic/Synscapes/Synscapes/img/rgb
+      tar_glob: "data/btl_synscapes_7539/shard-*.tar"   # HF repo glob
+    L2:
+      name: urbansyn
+      coco_json: Datasets/cache/btl/phase0_final/urbansyn/train_coco.json
+      image_root: Datasets/synthetic/UrbanSyn/rgb
+      tar_glob: "data/btl_urbansyn_7539/shard-*.tar"
+    L3:
+      name: realdrivesim
+      coco_json: Datasets/cache/btl/phase0_final/realdrivesim/train_coco.json
+      image_root: Datasets/synthetic/RealDriveSim
+      tar_glob: "data/btl_realdrivesim_7539/shard-*.tar"
+      lidar: true
+      calibration: true
+
+hardware:
+  gpus: 1                       # 4080 test (change to 2 for dual A5500 production)
+  vram_per_gpu_gb: 16           # RTX 4080 (change to 24 for A5500)
+  backend: nccl
+
+training:
+  base_batch_size: 4            # per GPU — 4080 16GB safe at 1024x768 (change to 8 for A5500)
+  grad_accum_steps: 16          # virtual batch = 4*1*16 = 64 (maintains protocol)
+  amp: true
+  lr: 0.001
+  weight_decay: 0.0005
+  warmup_epochs: 3
+  scheduler: cosine
+  early_stop_patience: 15       # halt if val mAP does not improve for 15 consecutive epochs
+
+augmentation:
+  mixup_alpha: 0.2              # mandatory per BTL++ protocol
+  dino_multicrop:
+    global_crops: 1
+    local_crops: 8
+    global_scale: [0.4, 1.0]
+    local_scale: [0.05, 0.4]
+  freeze_backbone: false        # entire backbone learns from synthetic distribution
+
+architectures:
+  - yolov8
+  - yolov10
+  - faster_rcnn
+  - dino
+
+logging:
+  metrics: [mAP50, mAP50_95, per_class_AP50, per_class_F1]
+  pedestrian_pivot_threshold: 0.60   # F1 alert if Pedestrian F1 < 60%
+  checkpoint_interval: 10            # epochs
+
+output:
+  weights_dir: phase1_model_training/outputs/weights
+  runs_dir: phase1_model_training/outputs/runs
+  naming: "{model}_{level}_foundation.pt"   # e.g. yolov8_L2_foundation.pt
