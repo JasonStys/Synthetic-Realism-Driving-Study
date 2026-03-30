@@ -46,6 +46,8 @@ import random
 import time
 from pathlib import Path
 
+from typing import Optional
+
 import numpy as np
 import torch
 import torch.distributed as dist
@@ -55,8 +57,9 @@ from torch.cuda.amp import GradScaler, autocast
 from torch.nn.parallel import DistributedDataParallel as DDP
 from torch.utils.tensorboard import SummaryWriter
 
-from augment import DetectionAugment, mixup_batch
+from augment import DetectionAugment, DINOMultiCrop, mixup_batch
 from dataset import make_loader
+from lidar_projection import LiDARProjector, verify_detections_batch, lidar_verification_stats
 from metrics import BTLMetrics
 from models import build_model
 
@@ -229,18 +232,36 @@ def find_local_tars(workspace: Path, cohort_name: str) -> list[str]:
 # ---------------------------------------------------------------------------
 
 def train_step(
-    model:     nn.Module,
-    batch:     dict,
-    optimizer: torch.optim.Optimizer,
-    scaler:    GradScaler,
-    augmentor: DetectionAugment,
-    cfg:       dict,
-    step:      int,
-    device:    torch.device,
+    model:          nn.Module,
+    batch:          dict,
+    optimizer:      torch.optim.Optimizer,
+    scaler:         GradScaler,
+    augmentor:      DetectionAugment,
+    cfg:            dict,
+    step:           int,
+    device:         torch.device,
+    dino_multicrop: Optional[DINOMultiCrop] = None,
 ) -> float:
     images = batch["images"].to(device, non_blocking=True)
     boxes  = [b.to(device) for b in batch["boxes"]]
     labels = [l.to(device) for l in batch["labels"]]
+
+    # DINO multi-crop: replace each image with its global crop for the main
+    # forward pass; local crops are used for the self-distillation loss.
+    # For non-DINO architectures this is a no-op.
+    if dino_multicrop is not None:
+        import torchvision.transforms.functional as TF2
+        from PIL import Image as PILImage
+        global_images = []
+        for img_t in images:
+            # Convert tensor back to PIL for DINOMultiCrop transforms
+            pil = PILImage.fromarray(
+                (img_t.permute(1, 2, 0).cpu().numpy() * 255).clip(0, 255).astype("uint8")
+            )
+            crops = dino_multicrop(pil)  # [global, local_1, ..., local_n]
+            global_images.append(crops[0].to(device))
+            # local crops are used in DINO self-distillation (future: teacher-student)
+        images = torch.stack(global_images)
 
     for i in range(len(images)):
         images[i], boxes[i] = augmentor(images[i], boxes[i])
@@ -277,16 +298,24 @@ def train_step(
 # ---------------------------------------------------------------------------
 
 def run_validation(
-    model:   nn.Module,
+    model:            nn.Module,
     loader,
-    metrics: BTLMetrics,
-    device:  torch.device,
-    cfg:     dict,
-    max_batches: int = 50,
+    metrics:          BTLMetrics,
+    device:           torch.device,
+    cfg:              dict,
+    max_batches:      int = 50,
+    lidar_projector:  Optional[LiDARProjector] = None,
+    img_w:            int = 1024,
+    img_h:            int = 768,
 ) -> dict[str, float]:
-    """Run validation on up to max_batches batches, return metric dict."""
+    """
+    Run validation on up to max_batches batches, return metric dict.
+    If lidar_projector is provided (L3 only), applies sensor redundancy filter
+    and logs LiDAR verification statistics alongside mAP.
+    """
     model.eval()
     metrics.reset()
+    lidar_stats_accum: list[dict] = []
 
     with torch.no_grad():
         for i, batch in enumerate(loader):
@@ -299,14 +328,34 @@ def run_validation(
             with autocast(enabled=cfg["training"]["amp"]):
                 outputs = model(images)
 
-            # Normalize outputs to torchmetrics format
             preds = _normalize_predictions(outputs, device)
             tgts  = [{"boxes": b, "labels": l} for b, l in zip(boxes, labels)]
+
+            # L3: apply LiDAR sensor redundancy filter
+            if lidar_projector is not None and preds:
+                lidar_batch = batch.get("lidar", [None] * len(preds))
+                calib_batch = batch.get("meta",  [{}]   * len(preds))
+                pred_boxes  = [p["boxes"]  for p in preds]
+                pred_scores = [p["scores"] for p in preds]
+                verified    = verify_detections_batch(
+                    lidar_projector, lidar_batch, calib_batch,
+                    pred_boxes, pred_scores, img_w=img_w, img_h=img_h,
+                )
+                # Replace scores with LiDAR-verified scores
+                for j, v in enumerate(verified):
+                    preds[j]["scores"] = v["scores"]
+                lidar_stats_accum.extend(verified)
 
             if preds:
                 metrics.update(preds, tgts)
 
-    return metrics.compute()
+    result = metrics.compute()
+
+    # Append LiDAR verification stats if available
+    if lidar_stats_accum:
+        result.update(lidar_verification_stats(lidar_stats_accum))
+
+    return result
 
 
 def _normalize_predictions(outputs, device) -> list[dict]:
@@ -456,6 +505,21 @@ def main():
     scaler    = GradScaler(enabled=cfg["training"]["amp"])
     augmentor = DetectionAugment()
     stopper   = EarlyStopping(patience=cfg["training"]["early_stop_patience"])
+
+    # DINO multi-crop — instantiated only for DINO architecture
+    dino_multicrop = None
+    if args.arch == "dino":
+        mc_cfg = cfg["augmentation"]["dino_multicrop"]
+        dino_multicrop = DINOMultiCrop(
+            global_scale=tuple(mc_cfg["global_scale"]),
+            local_scale=tuple(mc_cfg["local_scale"]),
+            n_local=mc_cfg["local_crops"],
+        )
+        if is_main():
+            log.info(f"DINO multi-crop: 1 global + {mc_cfg['local_crops']} local crops")
+
+    # L3 LiDAR projector
+    lidar_projector = LiDARProjector() if args.level == "L3" else None
     metrics   = BTLMetrics(device)
     start_epoch = 0
 
@@ -486,7 +550,10 @@ def main():
         nan_detected = False
 
         for step, batch in enumerate(train_loader):
-            loss = train_step(model, batch, optimizer, scaler, augmentor, cfg, step, device)
+            loss = train_step(
+                model, batch, optimizer, scaler, augmentor, cfg, step, device,
+                dino_multicrop=dino_multicrop,
+            )
             scheduler.step()
 
             # NaN watchdog
@@ -511,8 +578,12 @@ def main():
         epoch_loss /= max(step + 1, 1)
         elapsed = time.time() - t0
 
-        # Validation
-        val_results = run_validation(model, val_loader, metrics, device, cfg)
+        # Validation (L3 includes LiDAR sensor redundancy filter)
+        val_results = run_validation(
+            model, val_loader, metrics, device, cfg,
+            lidar_projector=lidar_projector,
+            img_w=W, img_h=H,
+        )
         current_map = val_results["mAP50_95"]
 
         if is_main():
@@ -536,8 +607,9 @@ def main():
                 "val/F1_car":      val_results.get("F1_car", 0),
                 "val/F1_ped":      val_results.get("F1_pedestrian", 0),
                 "val/F1_truck":    val_results.get("F1_truck", 0),
-                "val/ped_pivot_ok": val_results.get("pedestrian_pivot_ok", 0),
-                "epoch":           epoch + 1,
+                "val/ped_pivot_ok":      val_results.get("pedestrian_pivot_ok", 0),
+                "val/lidar_verified_pct": val_results.get("lidar_verified_pct", 0),
+                "epoch":                 epoch + 1,
                 **{f"hw/{k}": v for k, v in telemetry.items()},
             }
             for k, v in log_payload.items():
