@@ -261,6 +261,24 @@ class EfficiencyBridgeTracker:
 # Main adaptation loop
 # ---------------------------------------------------------------------------
 
+def _find_last_completed_increment(weight_dir: Path, arch: str, level: str, dataset: str) -> int:
+    """
+    Scan weight_dir for the highest completed increment checkpoint.
+    Returns the pct value of the last completed increment, or -1 if none found.
+    Pattern: {arch}_{level}_{dataset}_adapted_{pct:03d}pct.pt
+    """
+    import re
+    pattern = re.compile(
+        rf"{re.escape(arch)}_{re.escape(level)}_{re.escape(dataset)}_adapted_(\d{{3}})pct\.pt"
+    )
+    completed = []
+    for f in weight_dir.glob(f"{arch}_{level}_{dataset}_adapted_*pct.pt"):
+        m = pattern.match(f.name)
+        if m:
+            completed.append(int(m.group(1)))
+    return max(completed) if completed else -1
+
+
 def main():
     ap = argparse.ArgumentParser(description="BTL Stage 2 Real-World Adaptation")
     ap.add_argument("--arch",         required=True, choices=["yolov8","yolov10","faster_rcnn","dino"])
@@ -268,6 +286,8 @@ def main():
     ap.add_argument("--real-dataset", required=True, choices=REAL_DATASETS, dest="real_dataset")
     ap.add_argument("--workspace",    default=".", type=str)
     ap.add_argument("--no-wandb",     action="store_true")
+    ap.add_argument("--resume",       action="store_true",
+                    help="Auto-detect last completed increment and resume from there")
     ap.add_argument("--epochs-per-increment", type=int, default=10,
                     help="Fine-tuning epochs per data increment (default: 10)")
     args = ap.parse_args()
@@ -310,7 +330,31 @@ def main():
     ckpt = torch.load(bridged_path, map_location="cpu", weights_only=False)
     state_dict = ckpt.get("model", ckpt)
 
-    # Observability
+    # Resume detection — find last completed increment
+    resume_from_pct        = -1
+    resume_state_dict      = None
+    resume_optimizer_state = None
+    resume_scaler_state    = None
+    if args.resume:
+        resume_from_pct = _find_last_completed_increment(
+            weight_dir, args.arch, args.level, args.real_dataset
+        )
+        if resume_from_pct >= 0:
+            resume_ckpt_name = (f"{args.arch}_{args.level}_{args.real_dataset}"
+                                f"_adapted_{resume_from_pct:03d}pct.pt")
+            resume_ckpt_path = weight_dir / resume_ckpt_name
+            if is_main():
+                log.info(f"RESUME: found last increment {resume_from_pct}% — "
+                         f"loading {resume_ckpt_name}")
+            resume_ckpt = torch.load(resume_ckpt_path, map_location="cpu", weights_only=False)
+            resume_state_dict      = resume_ckpt.get("model")
+            resume_optimizer_state = resume_ckpt.get("optimizer")
+            resume_scaler_state    = resume_ckpt.get("scaler")
+        else:
+            if is_main():
+                log.info("RESUME: no previous increments found — starting from scratch")
+
+    # Observability — continue same MLflow/W&B run on resume
     mlflow_run = None
     wandb_run  = None
     writer     = None
@@ -321,13 +365,18 @@ def main():
             mlflow_dir.mkdir(exist_ok=True)
             mlflow.set_tracking_uri(f"file://{mlflow_dir}")
             mlflow.set_experiment(cfg["experiment"]["name"] + "_stage2")
-            mlflow.start_run(run_name=run_name)
+            # Persist run_id for resume continuity
+            run_id_path = mlflow_dir / f"{run_name}.run_id"
+            existing_run_id = run_id_path.read_text().strip() if run_id_path.is_file() else None
+            mlflow.start_run(run_name=run_name, run_id=existing_run_id)
+            run_id_path.write_text(mlflow.active_run().info.run_id)
             mlflow.log_params({
                 "arch": args.arch, "level": args.level,
                 "real_dataset": args.real_dataset,
                 "lr_stage2": cfg["training"]["lr"] * LR_FACTOR,
                 "epochs_per_increment": args.epochs_per_increment,
                 "increments": str(INCREMENTS),
+                "resumed_from_pct": resume_from_pct,
             })
             mlflow_run = mlflow
         except Exception as e:
@@ -339,6 +388,7 @@ def main():
                 wandb.init(
                     project=cfg["experiment"]["name"],
                     name=run_name,
+                    resume="allow",   # continues same W&B run on restart
                     config={"stage": 2, "arch": args.arch, "level": args.level,
                             "real_dataset": args.real_dataset,
                             "lr": cfg["training"]["lr"] * LR_FACTOR},
@@ -347,15 +397,18 @@ def main():
             except Exception as e:
                 log.warning(f"W&B init failed: {e}")
 
-        writer = SummaryWriter(runs_dir)
+        writer = SummaryWriter(runs_dir, purge_step=resume_from_pct if resume_from_pct >= 0 else None)
 
-    # Build model from bridged state dict
+    # Build model — use resume checkpoint if available, else bridged init
     from models import build_model
     model = build_model(args.arch, pretrained=False).to(device)
+    weights_to_load = resume_state_dict if resume_state_dict is not None else state_dict
+    weights_source  = (f"resumed from {resume_from_pct}% checkpoint"
+                       if resume_state_dict is not None else f"bridged weights: {bridged_path.name}")
     try:
-        model.load_state_dict(state_dict, strict=False)
+        model.load_state_dict(weights_to_load, strict=False)
         if is_main():
-            log.info(f"Loaded bridged weights: {bridged_path.name}")
+            log.info(f"Loaded {weights_source}")
     except Exception as e:
         log.error(f"Failed to load bridged weights: {e}")
         return
@@ -371,6 +424,24 @@ def main():
         weight_decay=cfg["training"]["weight_decay"],
     )
     scaler  = GradScaler(enabled=cfg["training"]["amp"])
+
+    # Restore optimizer + scaler momentum from last completed increment
+    # Critical: prevents warm-start momentum reset corrupting the Efficiency Bridge curve
+    if resume_optimizer_state is not None:
+        try:
+            optimizer.load_state_dict(resume_optimizer_state)
+            if is_main():
+                log.info(f"  Restored optimizer state from {resume_from_pct}% checkpoint")
+        except Exception as e:
+            log.warning(f"  Could not restore optimizer state: {e} — starting fresh")
+    if resume_scaler_state is not None:
+        try:
+            scaler.load_state_dict(resume_scaler_state)
+            if is_main():
+                log.info(f"  Restored AMP scaler state from {resume_from_pct}% checkpoint")
+        except Exception as e:
+            log.warning(f"  Could not restore scaler state: {e} — starting fresh")
+
     metrics = BTLMetrics(device)
     bridge_tracker = EfficiencyBridgeTracker()
 
@@ -378,6 +449,12 @@ def main():
 
     # ---- Incremental adaptation loop ----------------------------------------
     for pct in INCREMENTS:
+        # Skip increments already completed before this resume
+        if args.resume and resume_from_pct >= 0 and pct <= resume_from_pct:
+            if is_main():
+                log.info(f"  [SKIP] {pct}% — already completed (resumed from {resume_from_pct}%)")
+            continue
+
         if is_main():
             log.info(f"\n--- Increment {pct}% real data ({args.real_dataset}) ---")
 
@@ -420,13 +497,15 @@ def main():
             )
 
             payload = {
-                "epoch":        pct,
-                "pct_real":     pct,
-                "real_dataset": args.real_dataset,
-                "arch":         args.arch,
-                "level":        args.level,
-                "model":        (model.module if hasattr(model, "module") else model).state_dict(),
-                "val":          val_results,
+                "epoch":          pct,
+                "pct_real":       pct,
+                "real_dataset":   args.real_dataset,
+                "arch":           args.arch,
+                "level":          args.level,
+                "model":          (model.module if hasattr(model, "module") else model).state_dict(),
+                "optimizer":      optimizer.state_dict(),
+                "scaler":         scaler.state_dict(),
+                "val":            val_results,
                 "bridge_summary": bridge_tracker.summary(),
             }
 

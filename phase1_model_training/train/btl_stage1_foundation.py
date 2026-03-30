@@ -75,6 +75,11 @@ log = logging.getLogger(__name__)
 # Observability helpers
 # ---------------------------------------------------------------------------
 
+def _mlflow_run_id_path(workspace: Path, run_name: str) -> Path:
+    """Persist MLflow run_id so resumed training continues the same experiment."""
+    return workspace / "mlflow" / f"{run_name}.run_id"
+
+
 def _init_mlflow(cfg: dict, run_name: str, workspace: Path):
     try:
         import mlflow
@@ -82,7 +87,14 @@ def _init_mlflow(cfg: dict, run_name: str, workspace: Path):
         mlflow_dir.mkdir(exist_ok=True)
         mlflow.set_tracking_uri(f"file://{mlflow_dir}")
         mlflow.set_experiment(cfg["experiment"]["name"])
-        mlflow.start_run(run_name=run_name)
+
+        # Resume existing run if run_id sidecar exists
+        run_id_path = _mlflow_run_id_path(workspace, run_name)
+        existing_run_id = run_id_path.read_text().strip() if run_id_path.is_file() else None
+        mlflow.start_run(run_name=run_name, run_id=existing_run_id)
+
+        # Persist run_id for future resumes
+        run_id_path.write_text(mlflow.active_run().info.run_id)
         mlflow.log_params({
             "arch":             run_name.split("_")[0],
             "level":            run_name.split("_")[1],
@@ -489,15 +501,24 @@ def main():
     if world_size > 1:
         model = DDP(model, device_ids=[local_rank], find_unused_parameters=True)
 
+    # Linear Scaling Rule: LR scales with effective batch size across GPUs
+    # base_lr is calibrated for virtual_batch=64; adjust proportionally
+    base_vbatch = 64
+    actual_vbatch = cfg["training"]["base_batch_size"] * world_size * cfg["training"]["grad_accum_steps"]
+    scaled_lr = cfg["training"]["lr"] * (actual_vbatch / base_vbatch)
+    if is_main() and world_size > 1:
+        log.info(f"Linear Scaling Rule: LR {cfg['training']['lr']:.5f} -> {scaled_lr:.5f} "
+                 f"(vbatch {base_vbatch} -> {actual_vbatch})")
+
     # Optimizer + scheduler
     optimizer = torch.optim.AdamW(
         model.parameters(),
-        lr=cfg["training"]["lr"],
+        lr=scaled_lr,
         weight_decay=cfg["training"]["weight_decay"],
     )
     scheduler = torch.optim.lr_scheduler.OneCycleLR(
         optimizer,
-        max_lr=cfg["training"]["lr"],
+        max_lr=scaled_lr,
         epochs=epochs,
         steps_per_epoch=max(len(train_loader), 1),
         pct_start=cfg["training"]["warmup_epochs"] / epochs,
@@ -530,13 +551,16 @@ def main():
 
     # Resume
     if args.resume:
-        ckpt = torch.load(args.resume, map_location=device)
+        ckpt = torch.load(args.resume, map_location=device, weights_only=False)
         model.load_state_dict(ckpt["model"])
         optimizer.load_state_dict(ckpt["optimizer"])
+        if "scheduler" in ckpt:
+            scheduler.load_state_dict(ckpt["scheduler"])
         start_epoch = ckpt.get("epoch", 0) + 1
         stopper.best = ckpt.get("best_map", -float("inf"))
         if is_main():
-            log.info(f"Resumed from {args.resume} at epoch {start_epoch}")
+            log.info(f"Resumed from {args.resume} at epoch {start_epoch} "
+                     f"(scheduler={'restored' if 'scheduler' in ckpt else 'reset'})")
 
     ckpt_interval = cfg["logging"]["checkpoint_interval"]
     best_map      = stopper.best
@@ -563,8 +587,11 @@ def main():
                     emerg_path = weight_dir / f"{run_name}_EMERGENCY_epoch{epoch+1:03d}.pt"
                     m = model.module if hasattr(model, "module") else model
                     _save_checkpoint(emerg_path, {
-                        "epoch": epoch, "model": m.state_dict(),
-                        "optimizer": optimizer.state_dict(), "cfg": cfg,
+                        "epoch":      epoch,
+                        "model":      m.state_dict(),
+                        "optimizer":  optimizer.state_dict(),
+                        "scheduler":  scheduler.state_dict(),
+                        "cfg":        cfg,
                         "nan_at_step": step,
                     })
                 nan_detected = True
@@ -621,10 +648,13 @@ def main():
                 ckpt_path = weight_dir / f"{run_name}_epoch{epoch+1:03d}.pt"
                 m = model.module if hasattr(model, "module") else model
                 _save_checkpoint(ckpt_path, {
-                    "epoch": epoch, "model": m.state_dict(),
+                    "epoch":     epoch,
+                    "model":     m.state_dict(),
                     "optimizer": optimizer.state_dict(),
-                    "cfg": cfg, "best_map": best_map,
-                    "val": val_results,
+                    "scheduler": scheduler.state_dict(),
+                    "cfg":       cfg,
+                    "best_map":  best_map,
+                    "val":       val_results,
                 })
 
             # Best model
@@ -633,10 +663,13 @@ def main():
                 best_ckpt_path = weight_dir / f"{run_name}_best.pt"
                 m = model.module if hasattr(model, "module") else model
                 _save_checkpoint(best_ckpt_path, {
-                    "epoch": epoch, "model": m.state_dict(),
+                    "epoch":     epoch,
+                    "model":     m.state_dict(),
                     "optimizer": optimizer.state_dict(),
-                    "cfg": cfg, "best_map": best_map,
-                    "val": val_results,
+                    "scheduler": scheduler.state_dict(),
+                    "cfg":       cfg,
+                    "best_map":  best_map,
+                    "val":       val_results,
                 })
 
         # Early stopping (all ranks check)

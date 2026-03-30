@@ -5,13 +5,16 @@
 # Usage:
 #   bash phase1_model_training/scripts/launch_stage2.sh
 #   bash phase1_model_training/scripts/launch_stage2.sh --arch yolov8 --level L2 --dataset cityscapes
+#   bash phase1_model_training/scripts/launch_stage2.sh --gpus 3          # scale to 3 A5500s
+#   NGPU=3 bash phase1_model_training/scripts/launch_stage2.sh            # env-var override
 
 set -euo pipefail
 
 WORKSPACE="$(cd "$(dirname "$0")/../.." && pwd)"
 SURGERY_SCRIPT="phase1_model_training/train/btl_bridge_surgery.py"
 ADAPT_SCRIPT="phase1_model_training/train/btl_stage2_adaptation.py"
-NGPU=2
+# GPU count: flag > env var > default (2 = dual A5500 production config)
+NGPU="${NGPU:-2}"
 LOG_DIR="$WORKSPACE/phase1_model_training/outputs/runs"
 mkdir -p "$LOG_DIR"
 
@@ -25,7 +28,9 @@ while [[ $# -gt 0 ]]; do
         --arch)    ARCHS=("$2");    shift 2 ;;
         --level)   LEVELS=("$2");   shift 2 ;;
         --dataset) DATASETS=("$2"); shift 2 ;;
-        --no-wandb) EXTRA_ARGS="--no-wandb"; shift ;;
+        --gpus)    NGPU="$2";       shift 2 ;;
+        --no-wandb) EXTRA_ARGS="$EXTRA_ARGS --no-wandb"; shift ;;
+        --resume)   EXTRA_ARGS="$EXTRA_ARGS --resume";   shift ;;
         *) echo "Unknown arg: $1"; exit 1 ;;
     esac
 done
