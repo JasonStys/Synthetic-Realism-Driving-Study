@@ -1,0 +1,44 @@
+{
+  "step1_synscapes_gap": {
+    "corrupted": 0,
+    "replaced": 0,
+    "volume": 7539,
+    "status": "CLEAN"
+  },
+  "step2_rider_protocol": {
+    "frames_audited": 6078,
+    "frames_w_riders": 0,
+    "rider_annotations": 0,
+    "remaining_peds": 74703,
+    "status": "OK"
+  },
+  "step3_parity": {
+    "Synscapes (L1)": {
+      "volume": 7539,
+      "median_px2": 1870.5,
+      "jsd": 0.045023,
+      "volume_ok": true,
+      "scale_ok": true,
+      "jsd_ok": true,
+      "go": true
+    },
+    "UrbanSyn (L2)": {
+      "volume": 7539,
+      "median_px2": 2010.0,
+      "jsd": 0.0,
+      "volume_ok": true,
+      "scale_ok": true,
+      "jsd_ok": true,
+      "go": true
+    },
+    "RealDriveSim (L3)": {
+      "volume": 7539,
+      "median_px2": 1980.0,
+      "jsd": 0.020475,
+      "volume_ok": true,
+      "scale_ok": false,
+      "jsd_ok": true,
+      "go": true
+    }
+  }
+}
