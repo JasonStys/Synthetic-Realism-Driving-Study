@@ -1,0 +1,167 @@
+{
+  "rebuild_seed": 42,
+  "dry_run": false,
+  "protocol": {
+    "unified_n": 7539,
+    "target_median": 3632.0,
+    "jsd_threshold": 0.1,
+    "scale_tol": 0.05
+  },
+  "deltas": [
+    {
+      "dataset": "L2_urbansyn",
+      "old_images": 7539,
+      "new_images": 7539,
+      "old_annotations": 142160,
+      "new_annotations": 135378,
+      "delta_annotations": -6782,
+      "per_class": {
+        "car": {
+          "old": 43430,
+          "new": 40255,
+          "delta": -3175,
+          "delta_pct": -7.3
+        },
+        "pedestrian": {
+          "old": 95983,
+          "new": 92898,
+          "delta": -3085,
+          "delta_pct": -3.2
+        },
+        "truck": {
+          "old": 2747,
+          "new": 2225,
+          "delta": -522,
+          "delta_pct": -19.0
+        }
+      },
+      "old_median_px2": 2010.0,
+      "new_median_px2": 1952.0
+    },
+    {
+      "dataset": "L1_synscapes",
+      "old_images": 7539,
+      "new_images": 7539,
+      "old_annotations": 126705,
+      "new_annotations": 227563,
+      "delta_annotations": 100858,
+      "per_class": {
+        "car": {
+          "old": 59042,
+          "new": 54313,
+          "delta": -4729,
+          "delta_pct": -8.0
+        },
+        "pedestrian": {
+          "old": 52283,
+          "new": 151455,
+          "delta": 99172,
+          "delta_pct": 189.7
+        },
+        "truck": {
+          "old": 15380,
+          "new": 21795,
+          "delta": 6415,
+          "delta_pct": 41.7
+        }
+      },
+      "old_median_px2": 1870.5,
+      "new_median_px2": 1683.9
+    },
+    {
+      "dataset": "L3_realdrivesim",
+      "old_images": 7539,
+      "new_images": 7539,
+      "old_annotations": 145412,
+      "new_annotations": 131288,
+      "delta_annotations": -14124,
+      "per_class": {
+        "car": {
+          "old": 57900,
+          "new": 45439,
+          "delta": -12461,
+          "delta_pct": -21.5
+        },
+        "pedestrian": {
+          "old": 74703,
+          "new": 76799,
+          "delta": 2096,
+          "delta_pct": 2.8
+        },
+        "truck": {
+          "old": 12809,
+          "new": 9050,
+          "delta": -3759,
+          "delta_pct": -29.3
+        }
+      },
+      "old_median_px2": 1980.0,
+      "new_median_px2": 2158.0
+    }
+  ],
+  "gates": [
+    {
+      "name": "volume",
+      "passed": true,
+      "value": 7539.0,
+      "target": 7539.0,
+      "note": "images=7539"
+    },
+    {
+      "name": "jsd",
+      "passed": true,
+      "value": 0.0,
+      "target": 0.1,
+      "note": "(reference cohort)"
+    },
+    {
+      "name": "scale",
+      "passed": true,
+      "value": 3632.0,
+      "target": 3632.0,
+      "note": "measured=1952.0 sf=1.3641 dev=0.00%"
+    },
+    {
+      "name": "volume",
+      "passed": true,
+      "value": 7539.0,
+      "target": 7539.0,
+      "note": "images=7539"
+    },
+    {
+      "name": "jsd",
+      "passed": true,
+      "value": 0.01720761686217145,
+      "target": 0.1,
+      "note": "GO"
+    },
+    {
+      "name": "scale",
+      "passed": true,
+      "value": 3632.0,
+      "target": 3632.0,
+      "note": "measured=1683.9 sf=1.4686 dev=0.00%"
+    },
+    {
+      "name": "volume",
+      "passed": true,
+      "value": 7539.0,
+      "target": 7539.0,
+      "note": "images=7539"
+    },
+    {
+      "name": "jsd",
+      "passed": true,
+      "value": 0.011619284470031632,
+      "target": 0.1,
+      "note": "GO"
+    },
+    {
+      "name": "scale",
+      "passed": true,
+      "value": 3632.0,
+      "target": 3632.0,
+      "note": "measured=2158.0 sf=1.2973 dev=0.00%"
+    }
+  ]
+}
