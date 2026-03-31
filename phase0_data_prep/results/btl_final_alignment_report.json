@@ -1,0 +1,109 @@
+{
+  "golden_trio_taxonomy": {
+    "Small_Vehicle": {
+      "coco_id": 1,
+      "coco_name": "car",
+      "composition": "car, van, sedan, SUV, coupe, taxi, ambulance, police_car, sports_car, compact, electric_car  [Cityscapes 26 (car)]"
+    },
+    "Large_Vehicle": {
+      "coco_id": 3,
+      "coco_name": "truck",
+      "composition": "truck, semi_truck, bus, box_truck, fire_truck, flatbed_truck, pickup_truck, trailer, train  [Cityscapes 27 (truck), 28 (bus)]"
+    },
+    "Pedestrian": {
+      "coco_id": 2,
+      "coco_name": "pedestrian",
+      "composition": "char_* pedestrian assets; Cityscapes 24 (person).  Strict: riders/cyclists/wheelchair excluded (btl_gt_alignment Step 2)"
+    }
+  },
+  "mandatory_exclusions": [
+    "bicycle",
+    "motorcycle",
+    "moped",
+    "rider",
+    "wheelchair",
+    "Cityscapes 25 (rider)"
+  ],
+  "gates": {
+    "volume_parity": 7539,
+    "jsd_threshold": 0.1,
+    "scale_target_px2": 3632.0,
+    "scale_tolerance": 0.05,
+    "scale_is_informational": true
+  },
+  "cohorts": {
+    "Synscapes (L1)": {
+      "volume": 7539,
+      "volume_ok": true,
+      "class_counts": {
+        "Small_Vehicle": 59042,
+        "Pedestrian": 52283,
+        "Large_Vehicle": 15380
+      },
+      "class_fractions": {
+        "Small_Vehicle": 0.46598,
+        "Pedestrian": 0.41264,
+        "Large_Vehicle": 0.12138
+      },
+      "global_median_px2": 1870.5,
+      "per_class_median_px2": {
+        "Small_Vehicle": 3244.2,
+        "Pedestrian": 961.2,
+        "Large_Vehicle": 2966.4
+      },
+      "jsd_vs_urbansyn": 0.045023,
+      "jsd_ok": true,
+      "scale_info": "INFO(1871 px2, 48.5% from 3632 target)",
+      "go": true
+    },
+    "UrbanSyn (L2)": {
+      "volume": 7539,
+      "volume_ok": true,
+      "class_counts": {
+        "Small_Vehicle": 43430,
+        "Pedestrian": 95983,
+        "Large_Vehicle": 2747
+      },
+      "class_fractions": {
+        "Small_Vehicle": 0.3055,
+        "Pedestrian": 0.67518,
+        "Large_Vehicle": 0.01932
+      },
+      "global_median_px2": 2010.0,
+      "per_class_median_px2": {
+        "Small_Vehicle": 5467.0,
+        "Pedestrian": 1254.0,
+        "Large_Vehicle": 12508.0
+      },
+      "jsd_vs_urbansyn": null,
+      "jsd_ok": true,
+      "scale_info": "INFO(2010 px2, 44.7% from 3632 target)",
+      "go": true
+    },
+    "RealDriveSim (L3)": {
+      "volume": 7539,
+      "volume_ok": true,
+      "class_counts": {
+        "Small_Vehicle": 57900,
+        "Pedestrian": 74703,
+        "Large_Vehicle": 12809
+      },
+      "class_fractions": {
+        "Small_Vehicle": 0.39818,
+        "Pedestrian": 0.51373,
+        "Large_Vehicle": 0.08809
+      },
+      "global_median_px2": 1980.0,
+      "per_class_median_px2": {
+        "Small_Vehicle": 3337.0,
+        "Pedestrian": 1040.0,
+        "Large_Vehicle": 9951.0
+      },
+      "jsd_vs_urbansyn": 0.020475,
+      "jsd_ok": true,
+      "scale_info": "INFO(1980 px2, 45.5% from 3632 target)",
+      "go": true
+    }
+  },
+  "verdict": "GO"
+}
