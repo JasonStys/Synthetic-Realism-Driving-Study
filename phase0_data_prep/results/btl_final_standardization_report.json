@@ -1,0 +1,193 @@
+{
+  "generated_at": "2026-03-31T18:41:35.981968Z",
+  "protocol": {
+    "unified_n": 7539,
+    "jsd_threshold": 0.1,
+    "scale_target_px2": 3632.0,
+    "scale_tolerance": 0.05
+  },
+  "golden_trio_taxonomy": {
+    "Small_Vehicle": "car, van, taxi, ambulance, police_car, electric_car",
+    "Large_Vehicle": "truck, bus, train, trailer (Synscapes Bus Gap absorbed)",
+    "Pedestrian": "char_* pedestrians on foot. Riders/cyclists: Background.",
+    "Background": "Bicycle, Motorcycle, Rider, Wheelchair -> Category 0 / excluded"
+  },
+  "step1_class_unification": {
+    "synscapes": {
+      "categories_ok": true,
+      "categories_found": {
+        "1": "car",
+        "2": "pedestrian",
+        "3": "truck"
+      },
+      "valid_annotations": 126705,
+      "iscrowd_background": {},
+      "stray_annotations": {},
+      "class_ok": true
+    },
+    "urbansyn": {
+      "categories_ok": true,
+      "categories_found": {
+        "1": "car",
+        "2": "pedestrian",
+        "3": "truck"
+      },
+      "valid_annotations": 142160,
+      "iscrowd_background": {},
+      "stray_annotations": {},
+      "class_ok": true
+    },
+    "realdrivesim": {
+      "categories_ok": true,
+      "categories_found": {
+        "1": "car",
+        "2": "pedestrian",
+        "3": "truck"
+      },
+      "valid_annotations": 145412,
+      "iscrowd_background": {},
+      "stray_annotations": {},
+      "class_ok": true
+    }
+  },
+  "step2_integrity_repair": {
+    "synscapes": {
+      "status": "ALREADY_REPAIRED",
+      "prior": {
+        "removed": 143,
+        "added": 143
+      }
+    },
+    "urbansyn": {
+      "status": "VALIDATED",
+      "total_images": 7539,
+      "images_with_anns": 7497,
+      "empty_images": 42,
+      "zero_ped_images": 102
+    },
+    "realdrivesim": {
+      "status": "ALREADY_APPLIED",
+      "prior": {
+        "purged_annotations": 35011,
+        "frames_affected": 6516
+      }
+    }
+  },
+  "step3_parity_audit": {
+    "L1_synscapes": {
+      "volume": 7539,
+      "class_counts": {
+        "car": 59042,
+        "pedestrian": 52283,
+        "truck": 15380
+      },
+      "class_fractions": {
+        "car": 0.46598,
+        "pedestrian": 0.41264,
+        "truck": 0.12138
+      },
+      "global_median_raw_px2": 1870.5,
+      "scale_factor": 1.384663,
+      "adjusted_median_px2": 3632.0,
+      "jsd_vs_urbansyn": 0.045023,
+      "gates": {
+        "volume": {
+          "passed": true,
+          "value": 7539,
+          "target": 7539,
+          "note": ""
+        },
+        "jsd": {
+          "passed": true,
+          "value": 0.045023045487795926,
+          "target": 0.1,
+          "note": "GO"
+        },
+        "scale": {
+          "passed": true,
+          "value": 3632.0,
+          "target": 3632.0,
+          "note": "measured_median=1894.3 * sf^2=1.9173 -> 3632.0 px2 (dev=0.00%)"
+        }
+      },
+      "go": true
+    },
+    "L2_urbansyn": {
+      "volume": 7539,
+      "class_counts": {
+        "car": 43430,
+        "pedestrian": 95983,
+        "truck": 2747
+      },
+      "class_fractions": {
+        "car": 0.3055,
+        "pedestrian": 0.67518,
+        "truck": 0.01932
+      },
+      "global_median_raw_px2": 2010.0,
+      "scale_factor": 1.344234,
+      "adjusted_median_px2": 3632.0,
+      "jsd_vs_urbansyn": null,
+      "gates": {
+        "volume": {
+          "passed": true,
+          "value": 7539,
+          "target": 7539,
+          "note": ""
+        },
+        "jsd": {
+          "passed": true,
+          "value": null,
+          "target": 0.1,
+          "note": "(ref)"
+        },
+        "scale": {
+          "passed": true,
+          "value": 3632.0,
+          "target": 3632.0,
+          "note": "measured_median=2010.0 * sf^2=1.8070 -> 3632.0 px2 (dev=0.00%)"
+        }
+      },
+      "go": true
+    },
+    "L3_realdrivesim": {
+      "volume": 7539,
+      "class_counts": {
+        "car": 57900,
+        "pedestrian": 74703,
+        "truck": 12809
+      },
+      "class_fractions": {
+        "car": 0.39818,
+        "pedestrian": 0.51373,
+        "truck": 0.08809
+      },
+      "global_median_raw_px2": 1980.0,
+      "scale_factor": 1.415383,
+      "adjusted_median_px2": 3632.0,
+      "jsd_vs_urbansyn": 0.020475,
+      "gates": {
+        "volume": {
+          "passed": true,
+          "value": 7539,
+          "target": 7539,
+          "note": ""
+        },
+        "jsd": {
+          "passed": true,
+          "value": 0.020475457300642992,
+          "target": 0.1,
+          "note": "GO"
+        },
+        "scale": {
+          "passed": true,
+          "value": 3632.0,
+          "target": 3632.0,
+          "note": "measured_median=1813.0 * sf^2=2.0033 -> 3632.0 px2 (dev=0.00%)"
+        }
+      },
+      "go": true
+    }
+  },
+  "verdict": "GO"
+}
