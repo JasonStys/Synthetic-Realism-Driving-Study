@@ -647,12 +647,17 @@ def main():
                 "train/lr":        scheduler.get_last_lr()[0],
                 "val/mAP50":       val_results["mAP50"],
                 "val/mAP50_95":    current_map,
-                "val/F1_car":      val_results.get("F1_car", 0),
-                "val/F1_ped":      val_results.get("F1_pedestrian", 0),
-                "val/F1_truck":    val_results.get("F1_truck", 0),
-                "val/ped_pivot_ok":      val_results.get("pedestrian_pivot_ok", 0),
-                "val/lidar_verified_pct": val_results.get("lidar_verified_pct", 0),
-                "epoch":                 epoch + 1,
+                # Per-class AP50 (protocol metrics: mAP50, mAP50_95, per_class_AP50)
+                "val/AP50_car":    val_results.get("AP50_car",        0),
+                "val/AP50_ped":    val_results.get("AP50_pedestrian", 0),
+                "val/AP50_truck":  val_results.get("AP50_truck",      0),
+                # Per-class F1 (protocol metrics: per_class_F1, Pedestrian Pivot)
+                "val/F1_car":      val_results.get("F1_car",          0),
+                "val/F1_ped":      val_results.get("F1_pedestrian",   0),
+                "val/F1_truck":    val_results.get("F1_truck",        0),
+                "val/ped_pivot_ok":       val_results.get("pedestrian_pivot_ok",  0),
+                "val/lidar_verified_pct": val_results.get("lidar_verified_pct",   0),
+                "epoch":                  epoch + 1,
                 **{f"hw/{k}": v for k, v in telemetry.items()},
             }
             for k, v in log_payload.items():

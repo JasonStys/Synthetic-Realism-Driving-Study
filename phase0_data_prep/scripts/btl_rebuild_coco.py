@@ -29,8 +29,8 @@ Gates (applied per cohort as noted)
   Synscapes : occluded  > 0.90, truncated > 0.85, box < 2 px
   UrbanSyn  : occlusion_percentage > 90.0, box < 2 px
   RDS       : visibility < 0.10 (user_data), truncation > 0.85, iscrowd, box < 2 px
-  RDS Rider : pedestrian bbox containment >= 0.30 OR IoU >= 0.15 with class_id 38
-              (very tall narrow objects: h/w >= 15, likely bicycle/cyclist shapes)
+  RDS Rider : pedestrian bbox containment >= 0.30 OR IoU >= 0.10 with class_ids {33,34,38}
+              (38: h/w>=15 bicycle shape; 33/34: split cyclist body/leg sub-components)
 
 Phase 0 re-validation gates
 ----------------------------
@@ -99,6 +99,8 @@ _URBAN_LABEL_MAP: dict[str, int] = {
 _URBAN_OCCL_MAX = 90.0   # occlusion_percentage is 0-100 scale
 
 # RDS class_id -> COCO category_id  (mined by 1000-image cross-reference)
+# PATCH 2026-03-31: class_id 35 (transit bus / articulated truck, med_area=20561 px^2,
+#   aspect~0.23) added as cat 3 Large_Vehicle per btl_rds_anomaly_debug.py verdict.
 _RDS_CLASS_MAP: dict[int, int] = {
     2:   2,   # pedestrian
     4:   3,   # truck / heavy
@@ -106,13 +108,20 @@ _RDS_CLASS_MAP: dict[int, int] = {
     6:   1,   # car (variant)
     14:  2,   # pedestrian (variant)
     22:  2,   # pedestrian (variant)
+    35:  3,   # bus / articulated truck (confirmed large-vehicle morphology)
     36:  3,   # truck (variant)
     47:  3,   # truck (large)
     104: 3,   # truck (heavy)
 }
-# class_id 38: h/w aspect ~22.6 (extremely tall narrow) -> bicycle/cyclist shape
-# Used as bike-proxy for the RDS Rider Protocol
-_RDS_BIKE_CLASS_IDS = {38}
+# Bike-proxy class_ids for the RDS Rider Protocol:
+#   38 -> bicycle/cyclist shape (h/w aspect ~22.6, extremely tall narrow)
+#   33 -> cyclist body sub-component (split annotation)
+#   34 -> cyclist leg sub-component (split annotation)
+#   13 -> motorcycle body/chassis (IoU 0.69-0.70 with cls=14 rider in image 215)
+#         RDS split scheme: cls=13 (motorcycle) + cls=14 (rider mapped as Pedestrian)
+# PATCH 2026-03-31: added 33, 34 per btl_rds_anomaly_debug.py Finding 2.
+# PATCH 2026-03-31: added 13 (motorcycle body) after image-215 visual inspection.
+_RDS_BIKE_CLASS_IDS = {13, 33, 34, 38}
 _RDS_VIS_MIN   = 0.10
 _RDS_TRUNC_MAX = 0.85
 
@@ -127,8 +136,10 @@ _BTL_CATEGORIES = [
 _IDX_TO_CAT = {0: 1, 1: 2, 2: 3}
 
 # Rider Protocol thresholds
+# PATCH 2026-03-31: RIDER_IOU_T tightened 0.15 -> 0.10 per btl_rds_anomaly_debug.py
+#   Finding 1 -- 19.5% leakage cluster at IoU 0.148-0.150, zero false positives introduced.
 RIDER_CONTAIN_T = 0.30
-RIDER_IOU_T     = 0.15
+RIDER_IOU_T     = 0.10
 
 # ============================================================================
 #  WORKSPACE
