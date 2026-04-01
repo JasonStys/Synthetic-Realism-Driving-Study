@@ -511,17 +511,31 @@ def main():
                  f"(vbatch {base_vbatch} -> {actual_vbatch})")
 
     # Optimizer + scheduler
-    optimizer = torch.optim.AdamW(
+    # SGD with Nesterov momentum per protocol mandate
+    optimizer = torch.optim.SGD(
         model.parameters(),
         lr=scaled_lr,
+        momentum=cfg["training"]["momentum"],
+        nesterov=cfg["training"]["nesterov"],
         weight_decay=cfg["training"]["weight_decay"],
     )
-    scheduler = torch.optim.lr_scheduler.OneCycleLR(
+    # Cosine annealing with 10% linear warmup (epoch-stepped)
+    warmup_epochs = cfg["training"]["warmup_epochs"]
+    warmup_sched = torch.optim.lr_scheduler.LinearLR(
         optimizer,
-        max_lr=scaled_lr,
-        epochs=epochs,
-        steps_per_epoch=max(len(train_loader), 1),
-        pct_start=cfg["training"]["warmup_epochs"] / epochs,
+        start_factor=0.01,
+        end_factor=1.0,
+        total_iters=warmup_epochs,
+    )
+    cosine_sched = torch.optim.lr_scheduler.CosineAnnealingLR(
+        optimizer,
+        T_max=max(epochs - warmup_epochs, 1),
+        eta_min=scaled_lr * 0.01,
+    )
+    scheduler = torch.optim.lr_scheduler.SequentialLR(
+        optimizer,
+        schedulers=[warmup_sched, cosine_sched],
+        milestones=[warmup_epochs],
     )
     scaler    = GradScaler(enabled=cfg["training"]["amp"])
     augmentor = DetectionAugment()
@@ -578,7 +592,6 @@ def main():
                 model, batch, optimizer, scaler, augmentor, cfg, step, device,
                 dino_multicrop=dino_multicrop,
             )
-            scheduler.step()
 
             # NaN watchdog
             if np.isnan(loss) or np.isinf(loss):
@@ -601,6 +614,9 @@ def main():
 
         if nan_detected:
             break
+
+        # Cosine+warmup scheduler steps once per epoch (not per batch)
+        scheduler.step()
 
         epoch_loss /= max(step + 1, 1)
         elapsed = time.time() - t0

@@ -31,17 +31,20 @@ data:
       calibration: true
 
 hardware:
-  gpus: 1                       # 4080 test (change to 2 for dual A5500 production)
-  vram_per_gpu_gb: 16           # RTX 4080 (change to 24 for A5500)
+  gpus: 2                       # Dual RTX A5500 production
+  vram_per_gpu_gb: 24           # RTX A5500 24 GB each
   backend: nccl
 
 training:
-  base_batch_size: 4            # per GPU — 4080 16GB safe at 1024x768 (change to 8 for A5500)
-  grad_accum_steps: 16          # virtual batch = 4*1*16 = 64 (maintains protocol)
+  base_batch_size: 8            # per GPU — A5500 24GB at 1024x768 with AMP
+  grad_accum_steps: 4           # virtual batch = 8*2*4 = 64 (maintains protocol)
   amp: true
-  lr: 0.001
+  optimizer: sgd
+  lr: 0.01                      # SGD base LR (scaled by Linear Scaling Rule)
+  momentum: 0.9
+  nesterov: true
   weight_decay: 0.0005
-  warmup_epochs: 3
+  warmup_epochs: 10             # 10% linear warmup over 100 epochs
   scheduler: cosine
   early_stop_patience: 15       # halt if val mAP does not improve for 15 consecutive epochs
 
