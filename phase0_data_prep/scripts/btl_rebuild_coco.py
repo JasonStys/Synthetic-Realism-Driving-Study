@@ -138,8 +138,13 @@ _IDX_TO_CAT = {0: 1, 1: 2, 2: 3}
 # Rider Protocol thresholds
 # PATCH 2026-03-31: RIDER_IOU_T tightened 0.15 -> 0.10 per btl_rds_anomaly_debug.py
 #   Finding 1 -- 19.5% leakage cluster at IoU 0.148-0.150, zero false positives introduced.
-RIDER_CONTAIN_T = 0.30
-RIDER_IOU_T     = 0.10
+RIDER_CONTAIN_T     = 0.30
+RIDER_IOU_T         = 0.10
+# Minimum bike proxy box area to participate in the Rider Protocol.
+# Sub-pixel components (spoke/fork fragments, class_id 38 width=1-3px) have area < 200 px²
+# and cause false containment values (e.g. 52%) due to min(ped_area, bike_area) denominator.
+# Only bike proxy boxes with area >= this threshold are used for pedestrian overlap checks.
+MIN_BIKE_PROXY_AREA = 200.0
 
 # ============================================================================
 #  WORKSPACE
@@ -473,13 +478,19 @@ def _build_rds_records(ws: Path) -> list[ImageRecord]:
 
         raw_anns = raw.get("annotations", [])
 
-        # Pass 1: collect bike-proxy boxes (class_id 38 = tall-narrow cyclist shape)
+        # Pass 1: collect bike-proxy boxes (class_ids {13,33,34,38})
+        # Exclude sub-pixel components: area < MIN_BIKE_PROXY_AREA causes false
+        # containment values because contain = inter / min(ped_area, bike_area).
+        # A 1-3px wide spoke/fork fragment (area ~78-156) registers 30-52% containment
+        # against any pedestrian box that happens to cross it -- not semantic overlap.
         bike_boxes: list[tuple[float, float, float, float]] = []
         for ann in raw_anns:
             if ann.get("iscrowd", False):
                 continue
             if ann["class_id"] in _RDS_BIKE_CLASS_IDS:
                 b = ann["box"]
+                if b["w"] * b["h"] < MIN_BIKE_PROXY_AREA:
+                    continue          # sub-pixel component, skip
                 bike_boxes.append((b["x"], b["y"], b["x"]+b["w"], b["y"]+b["h"]))
 
         # Pass 2: build valid annotations
