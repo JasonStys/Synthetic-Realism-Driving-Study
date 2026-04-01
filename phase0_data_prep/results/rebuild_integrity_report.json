@@ -72,31 +72,31 @@
       "dataset": "L3_realdrivesim",
       "old_images": 7539,
       "new_images": 7539,
-      "old_annotations": 117068,
-      "new_annotations": 121994,
-      "delta_annotations": 4926,
+      "old_annotations": 121994,
+      "new_annotations": 128801,
+      "delta_annotations": 6807,
       "per_class": {
         "car": {
-          "old": 45305,
-          "new": 45904,
-          "delta": 599,
-          "delta_pct": 1.3
+          "old": 45904,
+          "new": 50009,
+          "delta": 4105,
+          "delta_pct": 8.9
         },
         "pedestrian": {
-          "old": 59222,
-          "new": 63344,
-          "delta": 4122,
-          "delta_pct": 7.0
+          "old": 63344,
+          "new": 65592,
+          "delta": 2248,
+          "delta_pct": 3.5
         },
         "truck": {
-          "old": 12541,
-          "new": 12746,
-          "delta": 205,
-          "delta_pct": 1.6
+          "old": 12746,
+          "new": 13200,
+          "delta": 454,
+          "delta_pct": 3.6
         }
       },
-      "old_median_px2": 2584.0,
-      "new_median_px2": 2442.0
+      "old_median_px2": 2442.0,
+      "new_median_px2": 2430.0
     }
   ],
   "gates": [
@@ -152,7 +152,7 @@
     {
       "name": "jsd",
       "passed": true,
-      "value": 0.02599248593158416,
+      "value": 0.026925169765630762,
       "target": 0.1,
       "note": "GO"
     },
@@ -161,7 +161,7 @@
       "passed": true,
       "value": 3632.0,
       "target": 3632.0,
-      "note": "measured=2442.0 sf=1.2196 dev=0.00%"
+      "note": "measured=2430.0 sf=1.2226 dev=0.00%"
     }
   ]
 }

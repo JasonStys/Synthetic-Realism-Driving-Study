@@ -26,9 +26,9 @@ Golden Trio taxonomy
 
 Gates (applied per cohort as noted)
 ------------------------------------
-  Synscapes : occluded  > 0.90, truncated > 0.85, box < 2 px
+  Synscapes : visibility < 0.05, truncation > 0.95, iscrowd, box < 2 px
   UrbanSyn  : occlusion_percentage > 90.0, box < 2 px
-  RDS       : visibility < 0.10 (user_data), truncation > 0.85, iscrowd, box < 2 px
+  RDS       : visibility < 0.05 (user_data), truncation > 0.95, iscrowd, box < 2 px
   RDS Rider : pedestrian bbox containment >= 0.30 OR IoU >= 0.10 with class_ids {33,34,38}
               (38: h/w>=15 bicycle shape; 33/34: split cyclist body/leg sub-components)
 
@@ -122,8 +122,8 @@ _RDS_CLASS_MAP: dict[int, int] = {
 # PATCH 2026-03-31: added 33, 34 per btl_rds_anomaly_debug.py Finding 2.
 # PATCH 2026-03-31: added 13 (motorcycle body) after image-215 visual inspection.
 _RDS_BIKE_CLASS_IDS = {13, 33, 34, 38}
-_RDS_VIS_MIN   = 0.10
-_RDS_TRUNC_MAX = 0.85
+_RDS_VIS_MIN   = 0.05   # relaxed: 0.10->0.05 to retain fog/rain partial silhouettes
+_RDS_TRUNC_MAX = 0.95   # relaxed: 0.85->0.95 to retain frame-edge corner cases
 
 # BTL categories
 _BTL_CATEGORIES = [
@@ -562,7 +562,7 @@ def _build_rds_records(ws: Path) -> list[ImageRecord]:
 
         records.append(ImageRecord(
             stem=lp.stem.split("_")[0], file_name=img_fn,
-            width=1024, height=768,
+            width=2048, height=1024,   # actual RDS resolution
             annotations=anns, class_hist=hist,
         ))
 
