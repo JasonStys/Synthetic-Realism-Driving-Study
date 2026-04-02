@@ -90,11 +90,18 @@ _SYN_OCCL_MAX  = 0.90
 _SYN_TRUNC_MAX = 0.85
 
 # UrbanSyn label string -> COCO category_id
+# CORRECTION 2026-04-02: "truck" (2,747 annotations) and "train" (508 annotations)
+# were silently excluded — "Silent Truck" bug. Restoring both as Large_Vehicle to
+# align L2 mixed-fleet distribution with L1 Synscapes and L3 RealDriveSim (~10% LV).
+# "train" in CARLA/UrbanSyn urban scenes = tram/light-rail (ground-level large vehicle),
+# consistent with L3's train_city_01 (cls=35) mapping to Large_Vehicle.
 _URBAN_LABEL_MAP: dict[str, int] = {
     "car":    1,   # Small_Vehicle
     "person": 2,   # Pedestrian
     "bus":    3,   # Large_Vehicle
-    # bicycle, motorcycle, rider, train -> EXCLUDED (absent = background)
+    "truck":  3,   # Large_Vehicle (RESTORED 2026-04-02: 2,747 annotations recovered)
+    "train":  3,   # Large_Vehicle (RESTORED 2026-04-02: tram/light-rail, 508 annotations)
+    # bicycle, motorcycle, rider -> EXCLUDED (absent = background)
 }
 _URBAN_OCCL_MAX = 90.0   # occlusion_percentage is 0-100 scale
 
@@ -113,15 +120,21 @@ _RDS_CLASS_MAP: dict[int, int] = {
     47:  3,   # truck (large)
     104: 3,   # truck (heavy)
 }
-# Bike-proxy class_ids for the RDS Rider Protocol:
-#   38 -> bicycle/cyclist shape (h/w aspect ~22.6, extremely tall narrow)
-#   33 -> cyclist body sub-component (split annotation)
-#   34 -> cyclist leg sub-component (split annotation)
-#   13 -> motorcycle body/chassis (IoU 0.69-0.70 with cls=14 rider in image 215)
-#         RDS split scheme: cls=13 (motorcycle) + cls=14 (rider mapped as Pedestrian)
-# PATCH 2026-03-31: added 33, 34 per btl_rds_anomaly_debug.py Finding 2.
-# PATCH 2026-03-31: added 13 (motorcycle body) after image-215 visual inspection.
-_RDS_BIKE_CLASS_IDS = {13, 33, 34, 38}
+# Bike-proxy class_ids for the RDS Rider Protocol.
+# CORRECTION 2026-04-02: fleet-wide vehicle_type audit revealed that
+#   cls=33 -> trafficLight_*   (traffic lights — NOT cyclist body)
+#   cls=34 -> sign_us_fed_*    (road signs    — NOT cyclist legs)
+#   cls=38 -> streetlight_*/post_* (lamp posts — NOT bicycle frames)
+# These were mis-identified in btl_rds_anomaly_debug.py (false IoU correlation:
+#   pedestrians at intersections naturally overlap tall traffic-infrastructure bboxes).
+#
+# Actual bicycle vehicle class_ids confirmed by vehicle_type audit:
+#   cls=1  -> bicycle_city_01 / bicycle_mountainbike_01 / bicycle_rental_bike_01
+#   cls=13 -> motorcycle_* (confirmed: IoU 0.69-0.70 with cls=14 rider)
+#
+# RDS split scheme: cls=1/13 (vehicle) + cls=2/14/22 (rider mapped as Pedestrian).
+# Purge pedestrian annotation if its bbox overlaps the vehicle proxy.
+_RDS_BIKE_CLASS_IDS = {1, 13}
 _RDS_VIS_MIN   = 0.05   # relaxed: 0.10->0.05 to retain fog/rain partial silhouettes
 _RDS_TRUNC_MAX = 0.95   # relaxed: 0.85->0.95 to retain frame-edge corner cases
 

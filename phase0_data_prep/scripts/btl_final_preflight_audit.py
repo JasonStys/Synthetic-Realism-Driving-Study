@@ -56,7 +56,7 @@ NATIVE_RDS_H        = 1024
 REQUIRED_RIDER_IOU_T        = 0.10
 REQUIRED_RIDER_CONTAIN_T    = 0.30
 REQUIRED_MIN_BIKE_PROXY     = 200.0
-REQUIRED_BIKE_CLASS_IDS     = {13, 33, 34, 38}
+REQUIRED_BIKE_CLASS_IDS     = {1, 13}   # bicycle_city_01 + motorcycle_* (CORRECTION 2026-04-02)
 
 # Large Vehicle class_ids that must map to cat 3
 REQUIRED_LV_CLASS_IDS       = {4, 35, 36, 47, 104}

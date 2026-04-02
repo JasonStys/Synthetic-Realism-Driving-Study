@@ -4,7 +4,7 @@
   "gates_fail": 0,
   "gates_warn": 1,
   "gates_total": 55,
-  "audit_time_s": 2.35,
+  "audit_time_s": 2.45,
   "gates": [
     {
       "label": "L1_synscapes volume",
@@ -69,13 +69,13 @@
     {
       "label": "L2 scale alignment",
       "pass": true,
-      "detail": "measured=1952.0 sf=1.3641 adj=3632.0 dev=0.00% (limit 5.0%)",
+      "detail": "measured=2040.0 sf=1.3343 adj=3632.0 dev=0.00% (limit 5.0%)",
       "deferred": false
     },
     {
       "label": "L3 scale alignment",
       "pass": true,
-      "detail": "measured=2430.0 sf=1.2226 adj=3632.0 dev=0.00% (limit 5.0%)",
+      "detail": "measured=2254.0 sf=1.2694 adj=3632.0 dev=0.00% (limit 5.0%)",
       "deferred": false
     },
     {
@@ -87,13 +87,13 @@
     {
       "label": "L1 JSD vs L2 reference",
       "pass": true,
-      "detail": "JSD=0.0172 (limit 0.1)",
+      "detail": "JSD=0.0075 (limit 0.1)",
       "deferred": false
     },
     {
       "label": "L3 JSD vs L2 reference",
       "pass": true,
-      "detail": "JSD=0.0269 (limit 0.1)",
+      "detail": "JSD=0.0150 (limit 0.1)",
       "deferred": false
     },
     {
@@ -135,7 +135,7 @@
     {
       "label": "21030 pedestrians recovered (vis/trunc relaxation)",
       "pass": true,
-      "detail": "current L3 pedestrians=65592  pre-fix=59222  recovered=+6370",
+      "detail": "current L3 pedestrians=68633  pre-fix=59222  recovered=+9411",
       "deferred": false
     },
     {
@@ -177,7 +177,7 @@
     {
       "label": "Bike proxy class_ids {13,33,34,38}",
       "pass": true,
-      "detail": "found=[13, 33, 34, 38]  required=[13, 33, 34, 38]",
+      "detail": "found=[1, 13]  required=[1, 13]",
       "deferred": false
     },
     {
@@ -189,7 +189,7 @@
     {
       "label": "L3 COCO rider_protocol sidecar",
       "pass": true,
-      "detail": "iou_thresh=0.1  contain_thresh=0.3  bike_class_ids=[33, 34, 13, 38]",
+      "detail": "iou_thresh=0.1  contain_thresh=0.3  bike_class_ids=[1, 13]",
       "deferred": false
     },
     {
@@ -350,7 +350,7 @@
     },
     "L2_urbansyn": {
       "images": 7539,
-      "annotations": 135378,
+      "annotations": 138537,
       "dims": [
         [
           2048,
@@ -360,7 +360,7 @@
     },
     "L3_realdrivesim": {
       "images": 7539,
-      "annotations": 128801,
+      "annotations": 132441,
       "dims": [
         [
           2048,
@@ -368,7 +368,7 @@
         ]
       ]
     },
-    "total_annotations": 491742,
+    "total_annotations": 498541,
     "training_resolution": {
       "H": 1024,
       "W": 768,
@@ -383,28 +383,28 @@
       "n_annotations": 227563
     },
     "L2": {
-      "raw_median": 1952.0,
-      "scale_factor": 1.364059,
+      "raw_median": 2040.0,
+      "scale_factor": 1.334313,
       "adjusted_median": 3632.0,
-      "n_annotations": 135378
+      "n_annotations": 138537
     },
     "L3": {
-      "raw_median": 2430.0,
-      "scale_factor": 1.222559,
+      "raw_median": 2254.0,
+      "scale_factor": 1.269393,
       "adjusted_median": 3632.0,
-      "n_annotations": 128801
+      "n_annotations": 132441
     },
-    "global_adjusted_median": 3632.00073560883,
-    "jsd_L1": 0.01720761686218867,
-    "jsd_L3": 0.026925169765657696
+    "global_adjusted_median": 3631.9980112167605,
+    "jsd_L1": 0.007486684764661083,
+    "jsd_L3": 0.014967305653431077
   },
   "module3_lidar": {
     "z_guard": true,
     "verify_vectorized": false,
     "lidar_default_w": 1024,
     "lidar_default_h": 768,
-    "l3_pedestrian_count": 65592,
-    "pedestrians_recovered": 6370
+    "l3_pedestrian_count": 68633,
+    "pedestrians_recovered": 9411
   },
   "module4_taxonomy": {
     "lv_class_ids_mapped": [
@@ -415,10 +415,8 @@
       104
     ],
     "bike_proxy_ids": [
-      13,
-      33,
-      34,
-      38
+      1,
+      13
     ]
   },
   "module5_hardware": {

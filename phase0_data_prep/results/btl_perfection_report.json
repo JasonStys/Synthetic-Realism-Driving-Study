@@ -1,0 +1,392 @@
+{
+  "verdict": "NO-GO",
+  "timestamp": "2026-04-01T21:47:30.663578",
+  "workspace": "F:\\vscode\\Synthetic_Realism_Study",
+  "gates_pass": 37,
+  "gates_total": 42,
+  "hard_failures": 4,
+  "deferred_warns": 1,
+  "audit_time_s": 2.52,
+  "launch_command": null,
+  "gates": [
+    {
+      "label": "No workstation GPU (RTX 4080) present",
+      "pass": false,
+      "detail": "HARD NO-GO: GeForce RTX 4080 detected — notebook workstation environment is active. Switch to the production A5500 host before launch.",
+      "deferred": false
+    },
+    {
+      "label": "Dual GPU count == 2",
+      "pass": false,
+      "detail": "detected=1  required≥2  names=['NVIDIA GeForce RTX 4080']",
+      "deferred": false
+    },
+    {
+      "label": "GPU 0 is RTX A5500",
+      "pass": false,
+      "detail": "name='NVIDIA GeForce RTX 4080'  (MISMATCH — expected name containing A5500)",
+      "deferred": false
+    },
+    {
+      "label": "GPU 0 VRAM ≥ 24 GB",
+      "pass": false,
+      "detail": "detected=16.0 GB  required=24 GB  (INSUFFICIENT)",
+      "deferred": false
+    },
+    {
+      "label": "DINO multi-crop VRAM buffer ≥ 2.0 GB",
+      "pass": true,
+      "detail": "total=16.0 GB  peak_alloc=0.041 GB  buffer=16.0 GB  (OK)",
+      "deferred": false
+    },
+    {
+      "label": "DINO crop count: 1 global + 8 local = 9",
+      "pass": true,
+      "detail": "global=1×224px  local=8×96px  total=9",
+      "deferred": false
+    },
+    {
+      "label": "L1 (synscapes) scale alignment",
+      "pass": true,
+      "detail": "measured=1683.9 px²  sf=1.468621  adj=3632.0 px²  dev=0.00%  (limit ±5.0%)  scale_record=fresh read from scale_record.json",
+      "deferred": false
+    },
+    {
+      "label": "L2 (urbansyn) scale alignment",
+      "pass": true,
+      "detail": "measured=1952.0 px²  sf=1.364059  adj=3632.0 px²  dev=0.00%  (limit ±5.0%)  scale_record=fresh read from scale_record.json",
+      "deferred": false
+    },
+    {
+      "label": "L3 (realdrivesim) scale alignment",
+      "pass": true,
+      "detail": "measured=2430.0 px²  sf=1.222559  adj=3632.0 px²  dev=0.00%  (limit ±5.0%)  scale_record=fresh read from scale_record.json",
+      "deferred": false
+    },
+    {
+      "label": "L1 JSD vs L2 reference",
+      "pass": true,
+      "detail": "JSD=0.0172  threshold<0.1  (PASS — class distribution does not confound atmospheric analysis)",
+      "deferred": false
+    },
+    {
+      "label": "L3 JSD vs L2 reference",
+      "pass": true,
+      "detail": "JSD=0.0269  threshold<0.1  (PASS — class distribution does not confound atmospheric analysis)",
+      "deferred": false
+    },
+    {
+      "label": "_RDS_CLASS_MAP parsed (10 entries)",
+      "pass": true,
+      "detail": "Parsed 10 class_id→category mappings from btl_rebuild_coco.py",
+      "deferred": false
+    },
+    {
+      "label": "All Large Vehicle class_ids → cat 3",
+      "pass": true,
+      "detail": "mapped=[4, 35, 36, 47, 104]  ALL PRESENT",
+      "deferred": false
+    },
+    {
+      "label": "Pedestrian class_ids → cat 2",
+      "pass": true,
+      "detail": "ped_class_ids=[2, 14, 22]  (PRESENT)",
+      "deferred": false
+    },
+    {
+      "label": "Small Vehicle class_ids → cat 1",
+      "pass": true,
+      "detail": "sv_class_ids=[5, 6]",
+      "deferred": false
+    },
+    {
+      "label": "Cyclist IDs excluded from _RDS_CLASS_MAP (background only)",
+      "pass": true,
+      "detail": "CLEAN — no bike proxy class_id leaks into positive categories",
+      "deferred": false
+    },
+    {
+      "label": "Strict Negative Rider Protocol: RIDER_IOU_T == 0.10",
+      "pass": true,
+      "detail": "RIDER_IOU_T=0.1  required=0.1",
+      "deferred": false
+    },
+    {
+      "label": "RIDER_CONTAIN_T == 0.30",
+      "pass": true,
+      "detail": "RIDER_CONTAIN_T=0.3  required=0.3",
+      "deferred": false
+    },
+    {
+      "label": "Sliver Fix: MIN_BIKE_PROXY_AREA == 200 px²",
+      "pass": true,
+      "detail": "MIN_BIKE_PROXY_AREA=200.0  required=200.0  (blocks 1–3px wheel-spoke artifacts from triggering false-positive ped purges)",
+      "deferred": false
+    },
+    {
+      "label": "Bike proxy class_ids == {13, 33, 34, 38}",
+      "pass": true,
+      "detail": "found=[13, 33, 34, 38]  required=[13, 33, 34, 38]  (13=moto chassis, 33/34=cyclist sub-components, 38=bicycle frame)",
+      "deferred": false
+    },
+    {
+      "label": "L3 COCO rider_protocol sidecar (iou_thresh = 0.10)",
+      "pass": true,
+      "detail": "iou_thresh=0.1  contain_thresh=0.3  bike_class_ids=[33, 34, 13, 38]",
+      "deferred": false
+    },
+    {
+      "label": "Z > 0.1 Phantom Guard active in project()",
+      "pass": true,
+      "detail": "'Z > 0.1' found — behind-lens point projections blocked",
+      "deferred": false
+    },
+    {
+      "label": "LiDARProjector.project() vectorized [N] broadcast",
+      "pass": true,
+      "detail": "Full point-cloud tensor broadcast confirmed — no per-point loop",
+      "deferred": false
+    },
+    {
+      "label": "verify_detections [N,M] broadcast (Stage 2 requirement)",
+      "pass": false,
+      "detail": "DEFERRED: for-loop over N boxes detected. [N,M] broadcast required for Faster R-CNN scale (1000+ proposals). 36.5× speedup. Must vectorize before Stage 2 — non-blocking for Stage 1.",
+      "deferred": true
+    },
+    {
+      "label": "LiDAR T≥5 point threshold present",
+      "pass": true,
+      "detail": "T=5 point-in-bbox reliability filter confirmed in verify_detections/verify_detections_batch",
+      "deferred": false
+    },
+    {
+      "label": "L3 COCO dimensions == 2048×1024",
+      "pass": true,
+      "detail": "stored_dims={(2048, 1024)}  expected=(2048, 1024)  CORRECT — 35,275+ pedestrian boxes not clipped",
+      "deferred": false
+    },
+    {
+      "label": "L3 zero out-of-bounds boxes",
+      "pass": true,
+      "detail": "0 boxes exceed 2048×1024  CLEAN",
+      "deferred": false
+    },
+    {
+      "label": "L3 pedestrian count > 59,222 (post-remedy)",
+      "pass": true,
+      "detail": "n_pedestrians=65,592  pre-fix=59,222  recovered=+6,370  (vis/trunc relaxation: _RDS_VIS_MIN=0.05, _RDS_TRUNC_MAX=0.95)",
+      "deferred": false
+    },
+    {
+      "label": "Drago b=0.85 bias parameter",
+      "pass": true,
+      "detail": "b=0.85  (mandated for L2 UrbanSyn Functional Realism)",
+      "deferred": false
+    },
+    {
+      "label": "Drago midtone lift: ramp[128] (≈0.5020) → 0.6211",
+      "pass": true,
+      "detail": "input=0.5020  computed=0.6211  expected=0.6211  tolerance=±0.001  (PASS — log tonemapper lifts midtones as required)",
+      "deferred": false
+    },
+    {
+      "label": "Drago output range ∈ [0, 1]",
+      "pass": true,
+      "detail": "min=0.0213  max=1.0000  over 200 HDR input samples in [0.01, 1.0]",
+      "deferred": false
+    },
+    {
+      "label": "Drago monotonically increasing",
+      "pass": true,
+      "detail": "All 199 finite differences > 0 — strictly monotone",
+      "deferred": false
+    },
+    {
+      "label": "FC Reinit σ = 0.01  (N(0, 0.01))",
+      "pass": true,
+      "detail": "REINIT_STD=0.01  required=0.01",
+      "deferred": false
+    },
+    {
+      "label": "Surgery targets: cv3 / box_predictor / cls_head",
+      "pass": true,
+      "detail": "YOLOv8=cv3=found  FasterRCNN=box_predictor=found  DINO=cls_head=found",
+      "deferred": false
+    },
+    {
+      "label": "[yolov8] backbone bit-identical after surgery",
+      "pass": true,
+      "detail": "hash_pre=d8aec5fcb7bffc1a…  hash_post=d8aec5fcb7bffc1a…  BIT-IDENTICAL",
+      "deferred": false
+    },
+    {
+      "label": "[yolov8] head σ ≈ 0.01 after N(0,0.01) reinit",
+      "pass": true,
+      "detail": "head_n=2  μ=+0.00005  σ=0.01004  (target μ=0.00, σ=0.01)",
+      "deferred": false
+    },
+    {
+      "label": "[faster_rcnn] backbone bit-identical after surgery",
+      "pass": true,
+      "detail": "hash_pre=d6525888091e4fa4…  hash_post=d6525888091e4fa4…  BIT-IDENTICAL",
+      "deferred": false
+    },
+    {
+      "label": "[faster_rcnn] head σ ≈ 0.01 after N(0,0.01) reinit",
+      "pass": true,
+      "detail": "head_n=4  μ=+0.00008  σ=0.00995  (target μ=0.00, σ=0.01)",
+      "deferred": false
+    },
+    {
+      "label": "[dino] backbone bit-identical after surgery",
+      "pass": true,
+      "detail": "hash_pre=0fdebb6a9c119fb4…  hash_post=0fdebb6a9c119fb4…  BIT-IDENTICAL",
+      "deferred": false
+    },
+    {
+      "label": "[dino] head σ ≈ 0.01 after N(0,0.01) reinit",
+      "pass": true,
+      "detail": "head_n=2  μ=-0.00024  σ=0.01009  (target μ=0.00, σ=0.01)",
+      "deferred": false
+    },
+    {
+      "label": "Stage 1 writes SHA-256 sidecar per checkpoint",
+      "pass": true,
+      "detail": "_save_checkpoint with sha256 confirmed",
+      "deferred": false
+    },
+    {
+      "label": "Stage 1 verifies SHA-256 before FC Reinit handover",
+      "pass": true,
+      "detail": "_verify_checkpoint confirmed",
+      "deferred": false
+    }
+  ],
+  "module1_hardware": {
+    "gpus": [
+      {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 4080",
+        "vram_gb": 15.99
+      }
+    ],
+    "vram_simulation": {
+      "total_gb": 15.99,
+      "peak_alloc_gb": 0.0407,
+      "buffer_gb": 15.95,
+      "pass": true
+    }
+  },
+  "module2_scale_parity": {
+    "L1_scale": {
+      "measured_median_px2": 1683.94,
+      "scale_factor": 1.468621,
+      "adjusted_median": 3632.0,
+      "dev_pct": 0.0001
+    },
+    "L2_scale": {
+      "measured_median_px2": 1952.0,
+      "scale_factor": 1.364059,
+      "adjusted_median": 3632.0,
+      "dev_pct": 0.0001
+    },
+    "L3_scale": {
+      "measured_median_px2": 2430.0,
+      "scale_factor": 1.222559,
+      "adjusted_median": 3632.0,
+      "dev_pct": 0.0
+    },
+    "jsd_L1": 0.017208,
+    "jsd_L3": 0.026925
+  },
+  "module3_taxonomy": {
+    "rds_class_map": {
+      "2": 2,
+      "4": 3,
+      "5": 1,
+      "6": 1,
+      "14": 2,
+      "22": 2,
+      "35": 3,
+      "36": 3,
+      "47": 3,
+      "104": 3
+    },
+    "lv_class_ids_mapped": [
+      4,
+      35,
+      36,
+      47,
+      104
+    ],
+    "ped_class_ids_mapped": [
+      2,
+      14,
+      22
+    ],
+    "rider_iou_t": 0.1,
+    "rider_cont_t": 0.3,
+    "min_bike_proxy_area": 200.0,
+    "bike_proxy_ids": [
+      13,
+      33,
+      34,
+      38
+    ]
+  },
+  "module4_lidar": {
+    "z_guard": true,
+    "projection_vectorized": true,
+    "verify_detections_vectorized": false,
+    "lidar_t": 5,
+    "l3_dims": [
+      [
+        2048,
+        1024
+      ]
+    ],
+    "l3_oob_boxes": 0,
+    "l3_pedestrians": 65592
+  },
+  "module5_bridge_physics": {
+    "drago": {
+      "bias": 0.85,
+      "mid_in": 0.5019607843137255,
+      "mid_out": 0.6211,
+      "expected": 0.6211,
+      "lift_ok": true,
+      "range_ok": true,
+      "mono_ok": true
+    },
+    "reinit_std": 0.01,
+    "surgery_simulation": [
+      {
+        "arch": "yolov8",
+        "hash_pre": "d8aec5fcb7bffc1a",
+        "hash_post": "d8aec5fcb7bffc1a",
+        "identical": true,
+        "head_keys": 2,
+        "head_mu": 5e-05,
+        "head_sigma": 0.01004
+      },
+      {
+        "arch": "faster_rcnn",
+        "hash_pre": "d6525888091e4fa4",
+        "hash_post": "d6525888091e4fa4",
+        "identical": true,
+        "head_keys": 4,
+        "head_mu": 8e-05,
+        "head_sigma": 0.00995
+      },
+      {
+        "arch": "dino",
+        "hash_pre": "0fdebb6a9c119fb4",
+        "hash_post": "0fdebb6a9c119fb4",
+        "identical": true,
+        "head_keys": 2,
+        "head_mu": -0.00024,
+        "head_sigma": 0.01009
+      }
+    ]
+  }
+}

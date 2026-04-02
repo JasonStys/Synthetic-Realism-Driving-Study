@@ -13,8 +13,8 @@
       "old_images": 7539,
       "new_images": 7539,
       "old_annotations": 135378,
-      "new_annotations": 135378,
-      "delta_annotations": 0,
+      "new_annotations": 138537,
+      "delta_annotations": 3159,
       "per_class": {
         "car": {
           "old": 40255,
@@ -30,73 +30,13 @@
         },
         "truck": {
           "old": 2225,
-          "new": 2225,
-          "delta": 0,
-          "delta_pct": 0.0
+          "new": 5384,
+          "delta": 3159,
+          "delta_pct": 142.0
         }
       },
       "old_median_px2": 1952.0,
-      "new_median_px2": 1952.0
-    },
-    {
-      "dataset": "L1_synscapes",
-      "old_images": 7539,
-      "new_images": 7539,
-      "old_annotations": 227563,
-      "new_annotations": 227563,
-      "delta_annotations": 0,
-      "per_class": {
-        "car": {
-          "old": 54313,
-          "new": 54313,
-          "delta": 0,
-          "delta_pct": 0.0
-        },
-        "pedestrian": {
-          "old": 151455,
-          "new": 151455,
-          "delta": 0,
-          "delta_pct": 0.0
-        },
-        "truck": {
-          "old": 21795,
-          "new": 21795,
-          "delta": 0,
-          "delta_pct": 0.0
-        }
-      },
-      "old_median_px2": 1683.9,
-      "new_median_px2": 1683.9
-    },
-    {
-      "dataset": "L3_realdrivesim",
-      "old_images": 7539,
-      "new_images": 7539,
-      "old_annotations": 121994,
-      "new_annotations": 128801,
-      "delta_annotations": 6807,
-      "per_class": {
-        "car": {
-          "old": 45904,
-          "new": 50009,
-          "delta": 4105,
-          "delta_pct": 8.9
-        },
-        "pedestrian": {
-          "old": 63344,
-          "new": 65592,
-          "delta": 2248,
-          "delta_pct": 3.5
-        },
-        "truck": {
-          "old": 12746,
-          "new": 13200,
-          "delta": 454,
-          "delta_pct": 3.6
-        }
-      },
-      "old_median_px2": 2442.0,
-      "new_median_px2": 2430.0
+      "new_median_px2": 2040.0
     }
   ],
   "gates": [
@@ -119,49 +59,7 @@
       "passed": true,
       "value": 3632.0,
       "target": 3632.0,
-      "note": "measured=1952.0 sf=1.3641 dev=0.00%"
-    },
-    {
-      "name": "volume",
-      "passed": true,
-      "value": 7539.0,
-      "target": 7539.0,
-      "note": "images=7539"
-    },
-    {
-      "name": "jsd",
-      "passed": true,
-      "value": 0.01720761686217145,
-      "target": 0.1,
-      "note": "GO"
-    },
-    {
-      "name": "scale",
-      "passed": true,
-      "value": 3632.0,
-      "target": 3632.0,
-      "note": "measured=1683.9 sf=1.4686 dev=0.00%"
-    },
-    {
-      "name": "volume",
-      "passed": true,
-      "value": 7539.0,
-      "target": 7539.0,
-      "note": "images=7539"
-    },
-    {
-      "name": "jsd",
-      "passed": true,
-      "value": 0.026925169765630762,
-      "target": 0.1,
-      "note": "GO"
-    },
-    {
-      "name": "scale",
-      "passed": true,
-      "value": 3632.0,
-      "target": 3632.0,
-      "note": "measured=2430.0 sf=1.2226 dev=0.00%"
+      "note": "measured=2040.0 sf=1.3343 dev=0.00%"
     }
   ]
 }
