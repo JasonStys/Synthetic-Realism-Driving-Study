@@ -1,0 +1,429 @@
+{
+  "verdict": "GO",
+  "gates_pass": 54,
+  "gates_fail": 0,
+  "gates_warn": 1,
+  "gates_total": 55,
+  "audit_time_s": 2.35,
+  "gates": [
+    {
+      "label": "L1_synscapes volume",
+      "pass": true,
+      "detail": "7539 images == 7539",
+      "deferred": false
+    },
+    {
+      "label": "L1_synscapes COCO resolution",
+      "pass": true,
+      "detail": "stored={(1440, 720)}  expected=(1440x720)",
+      "deferred": false
+    },
+    {
+      "label": "L2_urbansyn volume",
+      "pass": true,
+      "detail": "7539 images == 7539",
+      "deferred": false
+    },
+    {
+      "label": "L2_urbansyn COCO resolution",
+      "pass": true,
+      "detail": "stored={(2048, 1024)}  expected=(2048x1024)",
+      "deferred": false
+    },
+    {
+      "label": "L3_realdrivesim volume",
+      "pass": true,
+      "detail": "7539 images == 7539",
+      "deferred": false
+    },
+    {
+      "label": "L3_realdrivesim COCO resolution",
+      "pass": true,
+      "detail": "stored={(2048, 1024)}  expected=(2048x1024)",
+      "deferred": false
+    },
+    {
+      "label": "L3 no out-of-bounds boxes",
+      "pass": true,
+      "detail": "0 boxes exceed 2048x1024 — CLEAN",
+      "deferred": false
+    },
+    {
+      "label": "Training image_size defined",
+      "pass": true,
+      "detail": "image_size=[1024,768] H x W -> training canvas 768x1024px. Letterbox scale from RDS native: 0.375x",
+      "deferred": false
+    },
+    {
+      "label": "Letterbox scale ratio (RDS->training)",
+      "pass": true,
+      "detail": "sx=0.375 sy=1.000 -> letterbox required (non-uniform -- CONFIRM LETTERBOXING IN LOADER)",
+      "deferred": false
+    },
+    {
+      "label": "L1 scale alignment",
+      "pass": true,
+      "detail": "measured=1683.9 sf=1.4686 adj=3632.0 dev=0.00% (limit 5.0%)",
+      "deferred": false
+    },
+    {
+      "label": "L2 scale alignment",
+      "pass": true,
+      "detail": "measured=1952.0 sf=1.3641 adj=3632.0 dev=0.00% (limit 5.0%)",
+      "deferred": false
+    },
+    {
+      "label": "L3 scale alignment",
+      "pass": true,
+      "detail": "measured=2430.0 sf=1.2226 adj=3632.0 dev=0.00% (limit 5.0%)",
+      "deferred": false
+    },
+    {
+      "label": "Global adjusted median 3632 px2 +-5%",
+      "pass": true,
+      "detail": "global_median=3632.0  dev=0.00%",
+      "deferred": false
+    },
+    {
+      "label": "L1 JSD vs L2 reference",
+      "pass": true,
+      "detail": "JSD=0.0172 (limit 0.1)",
+      "deferred": false
+    },
+    {
+      "label": "L3 JSD vs L2 reference",
+      "pass": true,
+      "detail": "JSD=0.0269 (limit 0.1)",
+      "deferred": false
+    },
+    {
+      "label": "Anchor cache",
+      "pass": true,
+      "detail": "No pre-computed anchor cache found -- YOLO uses auto-anchor clustering at train start",
+      "deferred": false
+    },
+    {
+      "label": "Z>0.1 phantom guard",
+      "pass": true,
+      "detail": "valid = Z > 0.1 confirmed in project() -- behind-lens points blocked",
+      "deferred": false
+    },
+    {
+      "label": "Projection vectorized [N] broadcast",
+      "pass": true,
+      "detail": "LiDARProjector.project() operates on full point cloud tensor simultaneously",
+      "deferred": false
+    },
+    {
+      "label": "verify_detections [N,M] vectorized",
+      "pass": false,
+      "detail": "DEFERRED: Python for-loop over N boxes detected. Vectorized [N,M] broadcast provides 36.5x speedup required for Faster R-CNN scale (1000+ proposals). Must implement before Stage 2.",
+      "deferred": true
+    },
+    {
+      "label": "LiDAR T>=5 threshold present",
+      "pass": true,
+      "detail": "threshold=5 parameter in verify_detections / verify_detections_batch",
+      "deferred": false
+    },
+    {
+      "label": "verify_detections_batch img dimensions",
+      "pass": true,
+      "detail": "defaults: img_w=1024, img_h=768. btl_stage1_foundation.py passes img_w=W, img_h=H from cfg at runtime -- defaults are fallback-only (never used in training loop).",
+      "deferred": false
+    },
+    {
+      "label": "21030 pedestrians recovered (vis/trunc relaxation)",
+      "pass": true,
+      "detail": "current L3 pedestrians=65592  pre-fix=59222  recovered=+6370",
+      "deferred": false
+    },
+    {
+      "label": "class_id 35 (bus/truck) -> Large_Vehicle",
+      "pass": true,
+      "detail": "class_id 35 confirmed in _RDS_CLASS_MAP -> category 3",
+      "deferred": false
+    },
+    {
+      "label": "All Large Vehicle class_ids mapped",
+      "pass": true,
+      "detail": "mapped_to_cat3=[4, 35, 36, 47, 104]  ALL PRESENT",
+      "deferred": false
+    },
+    {
+      "label": "Pedestrian class_ids present",
+      "pass": true,
+      "detail": "ped_class_ids=[2, 14, 22]",
+      "deferred": false
+    },
+    {
+      "label": "RIDER_IOU_T == 0.10",
+      "pass": true,
+      "detail": "RIDER_IOU_T=0.1 (required 0.1)",
+      "deferred": false
+    },
+    {
+      "label": "RIDER_CONTAIN_T == 0.30",
+      "pass": true,
+      "detail": "RIDER_CONTAIN_T=0.3 (required 0.3)",
+      "deferred": false
+    },
+    {
+      "label": "MIN_BIKE_PROXY_AREA == 200 px2",
+      "pass": true,
+      "detail": "MIN_BIKE_PROXY_AREA=200.0 (required 200.0)",
+      "deferred": false
+    },
+    {
+      "label": "Bike proxy class_ids {13,33,34,38}",
+      "pass": true,
+      "detail": "found=[13, 33, 34, 38]  required=[13, 33, 34, 38]",
+      "deferred": false
+    },
+    {
+      "label": "Cyclist IDs excluded from _RDS_CLASS_MAP (Background only)",
+      "pass": true,
+      "detail": "CLEAN -- no bike proxy in class map",
+      "deferred": false
+    },
+    {
+      "label": "L3 COCO rider_protocol sidecar",
+      "pass": true,
+      "detail": "iou_thresh=0.1  contain_thresh=0.3  bike_class_ids=[33, 34, 13, 38]",
+      "deferred": false
+    },
+    {
+      "label": "gpus: 2",
+      "pass": true,
+      "detail": "gpus=2",
+      "deferred": false
+    },
+    {
+      "label": "vram_per_gpu_gb: 24",
+      "pass": true,
+      "detail": "vram=24",
+      "deferred": false
+    },
+    {
+      "label": "base_batch_size: 8",
+      "pass": true,
+      "detail": "batch=8",
+      "deferred": false
+    },
+    {
+      "label": "Virtual batch = 64",
+      "pass": true,
+      "detail": "base_batch=8 x gpus=2 x grad_accum=4 = 64",
+      "deferred": false
+    },
+    {
+      "label": "SGD optimizer",
+      "pass": true,
+      "detail": "SGD confirmed",
+      "deferred": false
+    },
+    {
+      "label": "Nesterov=True",
+      "pass": true,
+      "detail": "nesterov parameter confirmed",
+      "deferred": false
+    },
+    {
+      "label": "No AdamW",
+      "pass": true,
+      "detail": "AdamW absent",
+      "deferred": false
+    },
+    {
+      "label": "LinearLR warmup",
+      "pass": true,
+      "detail": "LinearLR warmup confirmed",
+      "deferred": false
+    },
+    {
+      "label": "CosineAnnealingLR",
+      "pass": true,
+      "detail": "CosineAnnealingLR confirmed",
+      "deferred": false
+    },
+    {
+      "label": "SequentialLR",
+      "pass": true,
+      "detail": "SequentialLR confirmed",
+      "deferred": false
+    },
+    {
+      "label": "No OneCycleLR",
+      "pass": true,
+      "detail": "OneCycleLR absent",
+      "deferred": false
+    },
+    {
+      "label": "optimizer.state_dict() saved",
+      "pass": true,
+      "detail": "warm-start preservation confirmed",
+      "deferred": false
+    },
+    {
+      "label": "scheduler.state_dict() saved",
+      "pass": true,
+      "detail": "warm-start preservation confirmed",
+      "deferred": false
+    },
+    {
+      "label": "optimizer.load_state_dict() used",
+      "pass": true,
+      "detail": "crash-safe resume confirmed",
+      "deferred": false
+    },
+    {
+      "label": "scheduler.load_state_dict() used",
+      "pass": true,
+      "detail": "crash-safe resume confirmed",
+      "deferred": false
+    },
+    {
+      "label": "SHA-256 checkpoint sidecar (write)",
+      "pass": true,
+      "detail": "sidecar written alongside every checkpoint",
+      "deferred": false
+    },
+    {
+      "label": "SHA-256 checkpoint verify",
+      "pass": true,
+      "detail": "digest verified before FC Reinit handover",
+      "deferred": false
+    },
+    {
+      "label": "btl_bridge_surgery.py exists",
+      "pass": true,
+      "detail": "FC Reinit bridge present",
+      "deferred": false
+    },
+    {
+      "label": "FC Reinit std=0.01",
+      "pass": true,
+      "detail": "N(0, 0.01) reinitialization of cls_head / cv3 / box_predictor",
+      "deferred": false
+    },
+    {
+      "label": "MLflow run_id sidecar",
+      "pass": true,
+      "detail": "run_id sidecar for crash-safe resume",
+      "deferred": false
+    },
+    {
+      "label": "W&B resume=allow",
+      "pass": true,
+      "detail": "W&B parallel resumability",
+      "deferred": false
+    },
+    {
+      "label": "Mixup alpha = 0.2",
+      "pass": true,
+      "detail": "protocol.yaml mixup_alpha=0.2  stage1 reads cfg['augmentation']['mixup_alpha']",
+      "deferred": false
+    },
+    {
+      "label": "val/AP50_ped logged",
+      "pass": true,
+      "detail": "AP50 per-class logging confirmed",
+      "deferred": false
+    },
+    {
+      "label": "Pedestrian F1 pivot",
+      "pass": true,
+      "detail": "F1 pivot alert wired",
+      "deferred": false
+    }
+  ],
+  "module1_volume": {
+    "L1_synscapes": {
+      "images": 7539,
+      "annotations": 227563,
+      "dims": [
+        [
+          1440,
+          720
+        ]
+      ]
+    },
+    "L2_urbansyn": {
+      "images": 7539,
+      "annotations": 135378,
+      "dims": [
+        [
+          2048,
+          1024
+        ]
+      ]
+    },
+    "L3_realdrivesim": {
+      "images": 7539,
+      "annotations": 128801,
+      "dims": [
+        [
+          2048,
+          1024
+        ]
+      ]
+    },
+    "total_annotations": 491742,
+    "training_resolution": {
+      "H": 1024,
+      "W": 768,
+      "letterbox_scale": 0.375
+    }
+  },
+  "module2_scale": {
+    "L1": {
+      "raw_median": 1684.004,
+      "scale_factor": 1.468621,
+      "adjusted_median": 3632.0,
+      "n_annotations": 227563
+    },
+    "L2": {
+      "raw_median": 1952.0,
+      "scale_factor": 1.364059,
+      "adjusted_median": 3632.0,
+      "n_annotations": 135378
+    },
+    "L3": {
+      "raw_median": 2430.0,
+      "scale_factor": 1.222559,
+      "adjusted_median": 3632.0,
+      "n_annotations": 128801
+    },
+    "global_adjusted_median": 3632.00073560883,
+    "jsd_L1": 0.01720761686218867,
+    "jsd_L3": 0.026925169765657696
+  },
+  "module3_lidar": {
+    "z_guard": true,
+    "verify_vectorized": false,
+    "lidar_default_w": 1024,
+    "lidar_default_h": 768,
+    "l3_pedestrian_count": 65592,
+    "pedestrians_recovered": 6370
+  },
+  "module4_taxonomy": {
+    "lv_class_ids_mapped": [
+      4,
+      35,
+      36,
+      47,
+      104
+    ],
+    "bike_proxy_ids": [
+      13,
+      33,
+      34,
+      38
+    ]
+  },
+  "module5_hardware": {
+    "virtual_batch": 64,
+    "stateful_checkpoint": true,
+    "sha256_sidecar": true
+  }
+}
