@@ -80,11 +80,16 @@ BALANCE_TRIALS = 2_000
 MIN_BOX_PX     = 2.0
 
 # Synscapes Cityscapes class-id -> BTL index (0=car, 1=ped, 2=truck)
+# CORRECTION 2026-04-02: class 31 (train/tram) had 21,282 annotations silently dropped —
+# "Silent Tram" bug. Cityscapes class 31 in urban road-level scenes = street-level trams,
+# semantically identical to UrbanSyn "train" (restored 2026-04-02) and L3 train_city_01
+# (cls=35, mapped to Large_Vehicle). Restoring as Large_Vehicle for cross-level consistency.
 _SYN_CLASS_MAP: dict[int, int] = {
     24: 1,   # person  -> pedestrian
     26: 0,   # car     -> car
     27: 2,   # truck   -> truck
     28: 2,   # bus     -> Large_Vehicle
+    31: 2,   # train/tram -> Large_Vehicle (RESTORED 2026-04-02: 21,282 annotations)
 }
 _SYN_OCCL_MAX  = 0.90
 _SYN_TRUNC_MAX = 0.85

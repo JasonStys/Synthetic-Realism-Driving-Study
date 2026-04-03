@@ -87,6 +87,61 @@ class LiDARProjector:
         return uv_valid, mask
 
     @staticmethod
+    def project_with_pmatrix(
+        points: torch.Tensor,
+        P: torch.Tensor,
+        img_w: int,
+        img_h: int,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """
+        Project using the full 3×4 camera-relative projection matrix
+        P = K @ [R_cam^T @ R_sensor | R_cam^T @ (t_sensor - t_cam)].
+
+        This is the correct transform from LiDAR sensor frame → image pixels.
+        Stored as calib["extrinsics"][1]["P_proj"] when the TAR was built with
+        the patched btl_phase0_engine._load_rds_calib (2026-04-03).
+
+        For each 3D point [X, Y, Z] in sensor frame:
+            [uw, vw, w]^T = P @ [X, Y, Z, 1]^T
+            pixel = (uw/w, vw/w)
+
+        w is the z-coordinate in camera frame; the Z > 0.1 phantom guard is
+        applied as w > 0.1 (same threshold as project()).
+
+        Args:
+            points : FloatTensor [N, 3+] — XYZ in sensor's own frame
+            P      : FloatTensor [3, 4]  — camera-relative projection matrix
+            img_w, img_h : canvas dimensions for valid-point filtering
+
+        Returns:
+            uv_valid : FloatTensor [M, 2] — pixel (u, v) of M visible points
+            mask     : BoolTensor  [N]    — True for in-frame, in-front points
+        """
+        N = points.shape[0]
+        if N == 0:
+            return (torch.zeros((0, 2), dtype=torch.float32),
+                    torch.zeros(N, dtype=torch.bool))
+
+        # Homogeneous coords [N, 4]
+        ones  = torch.ones(N, 1, dtype=torch.float32, device=points.device)
+        pts_h = torch.cat([points[:, :3].float(), ones], dim=1)   # [N, 4]
+
+        # [3, 4] @ [4, N] = [3, N]
+        P_dev = P.to(device=points.device, dtype=torch.float32)
+        proj  = P_dev @ pts_h.T   # [3, N]
+
+        w = proj[2]                          # z in camera frame
+        u = proj[0] / w.clamp(min=1e-6)
+        v = proj[1] / w.clamp(min=1e-6)
+
+        valid    = w > 0.1                   # Z > 0.1 phantom guard
+        in_frame = (u >= 0) & (u < img_w) & (v >= 0) & (v < img_h)
+        mask     = valid & in_frame
+
+        uv_valid = torch.stack([u[mask], v[mask]], dim=1)
+        return uv_valid, mask
+
+    @staticmethod
     def from_calib_dict(
         calib: dict,
         points: torch.Tensor,
@@ -94,27 +149,32 @@ class LiDARProjector:
         img_h: int,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         """
-        Project using a calibration dict as stored in L3 calib.json.
+        Project LiDAR points using a calibration dict from the packed L3 calib.json.
 
-        Expected keys (any of):
-          "fx", "fy", "cx", "cy"             (flat intrinsics)
-          "intrinsics": {"fx":..., ...}       (nested)
-          "P_proj": [[fx,0,cx,...], ...]       (3x4 projection matrix)
+        Priority order:
+          1. extrinsics[1]["P_proj"] — camera-relative 3×4 matrix for the HDL-32E
+             sensor frame.  Present when the TAR was built with the patched engine
+             (translation keys "x/y/z" + camera-relative formula, 2026-04-03).
+             Uses project_with_pmatrix() for correct sensor-frame → image projection.
+
+          2. flat "fx","fy","cx","cy" — intrinsics-only fallback.  Assumes points are
+             already in camera frame.  Applies Z > 0.1 phantom guard via project().
         """
-        intr = calib.get("intrinsics", calib)
+        extrinsics = calib.get("extrinsics", [])
 
-        if "P_proj" in calib:
-            P = calib["P_proj"]
-            fx = float(P[0][0])
-            fy = float(P[1][1])
-            cx = float(P[0][2])
-            cy = float(P[1][2])
-        else:
-            fx = float(intr.get("fx", intr.get("focal_x", 1000.0)))
-            fy = float(intr.get("fy", intr.get("focal_y", 1000.0)))
-            cx = float(intr.get("cx", intr.get("principal_x", img_w / 2)))
-            cy = float(intr.get("cy", intr.get("principal_y", img_h / 2)))
+        # Path 1: full camera-relative P_proj from LiDAR extrinsic (HDL-32E = index 1)
+        if len(extrinsics) > 1 and "P_proj" in extrinsics[1]:
+            P = torch.tensor(extrinsics[1]["P_proj"], dtype=torch.float32)  # [3, 4]
+            return LiDARProjector.project_with_pmatrix(points, P, img_w, img_h)
 
+        # Path 2: intrinsics-only fallback (legacy or non-RDS calib)
+        intr = calib if "fx" in calib else calib.get("intrinsics", calib)
+        if isinstance(intr, list):
+            intr = intr[0] if intr else {}
+        fx = float(intr.get("fx", intr.get("focal_x", 1000.0)))
+        fy = float(intr.get("fy", intr.get("focal_y", 1000.0)))
+        cx = float(intr.get("cx", intr.get("principal_x", img_w / 2)))
+        cy = float(intr.get("cy", intr.get("principal_y", img_h / 2)))
         return LiDARProjector.project(points, fx, fy, cx, cy, img_w, img_h)
 
 

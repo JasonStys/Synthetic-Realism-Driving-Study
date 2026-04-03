@@ -1,0 +1,584 @@
+{
+  "verdict": "NO-GO",
+  "gates_pass": 69,
+  "gates_fail": 12,
+  "gates_warn": 1,
+  "gates_total": 82,
+  "shield_time_s": 4.57,
+  "gates": [
+    {
+      "label": "CUDA available",
+      "pass": true,
+      "detail": "torch.cuda.is_available() == True",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "GPU count >= 2",
+      "pass": false,
+      "detail": "Detected 1 GPU(s)",
+      "deferred": false,
+      "source_hint": "CUDA_VISIBLE_DEVICES"
+    },
+    {
+      "label": "DINOMultiCrop augment imports",
+      "pass": true,
+      "detail": "augment.DINOMultiCrop + mixup_batch imported",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "DINOMultiCrop: 1 global + 8 local = 9 views",
+      "pass": true,
+      "detail": "produced 9 views",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "DINO AMP canary forward completes without OOM",
+      "pass": false,
+      "detail": "canary forward failed (model=unavailable)",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "Peak VRAM GPU0 < 95%",
+      "pass": false,
+      "detail": "SKIP \u2014 canary failed",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "VRAM safety buffer GPU0",
+      "pass": false,
+      "detail": "SKIP \u2014 canary failed",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "Peak VRAM GPU1 < 95%",
+      "pass": false,
+      "detail": "SKIP \u2014 only 1 GPU detected",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "VRAM safety buffer GPU1",
+      "pass": false,
+      "detail": "SKIP \u2014 only 1 GPU detected",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "torch.cuda.amp.GradScaler available",
+      "pass": true,
+      "detail": "GradScaler imported",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "YOLOv8 proxy 10-iter: no NaN in loss",
+      "pass": true,
+      "detail": "0 NaN events over 10 SGD steps",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "YOLOv8 proxy 10-iter: no inf in loss",
+      "pass": true,
+      "detail": "0 inf events over 10 SGD steps",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "YOLOv8 AMP scaler not collapsed",
+      "pass": true,
+      "detail": "GradScaler.get_scale()=1.0  (floor=1e-06)",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "Faster R-CNN proxy 10-iter: no NaN/inf",
+      "pass": true,
+      "detail": "NaN=False  inf=False  over 10 steps",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "Faster R-CNN AMP scaler not collapsed",
+      "pass": true,
+      "detail": "scale=1.0",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "DINO proxy 10-iter: no NaN/inf",
+      "pass": true,
+      "detail": "NaN=False  inf=False  over 10 steps",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "DINO AMP scaler not collapsed",
+      "pass": true,
+      "detail": "scale=1.0",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "Gradient clipping max_norm=10 in stage1",
+      "pass": true,
+      "detail": "clip_grad_norm_(model.parameters(), max_norm=10.0) confirmed",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "NaN watchdog wired in stage1",
+      "pass": true,
+      "detail": "NaN check + emergency checkpoint save confirmed in training loop",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "optimizer.state_dict() round-trip (write/load bit-identical)",
+      "pass": true,
+      "detail": "SGD state_dict serialised + deserialised successfully",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "scheduler.state_dict() round-trip (write/load bit-identical)",
+      "pass": true,
+      "detail": "CosineAnnealingLR state_dict round-trip OK",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "GradScaler initial scale > 0",
+      "pass": true,
+      "detail": "GradScaler().get_scale() = 65536",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "AMP enabled in protocol.yaml",
+      "pass": true,
+      "detail": "training.amp: true confirmed",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "CUDA device count >= 2",
+      "pass": false,
+      "detail": "1 GPU(s) detected",
+      "deferred": false,
+      "source_hint": "CUDA_VISIBLE_DEVICES"
+    },
+    {
+      "label": "torch.distributed NCCL backend available",
+      "pass": false,
+      "detail": "NCCL not built into this PyTorch",
+      "deferred": false,
+      "source_hint": "pip install torch with NCCL support"
+    },
+    {
+      "label": "NCCL version >= 2.x",
+      "pass": false,
+      "detail": "nccl=unavailable",
+      "deferred": false,
+      "source_hint": "PyTorch NCCL build"
+    },
+    {
+      "label": "GPU 0 \u2192 GPU 1 P2P access",
+      "pass": false,
+      "detail": "SKIP \u2014 only 1 GPU(s)",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "GPU 1 \u2192 GPU 0 P2P access",
+      "pass": false,
+      "detail": "SKIP \u2014 only 1 GPU(s)",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "Backbone SHA-256 deterministic across identical seeds",
+      "pass": true,
+      "detail": "build1=b70dd8408101... build2=b70dd8408101... IDENTICAL",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "protocol.yaml backend: nccl",
+      "pass": true,
+      "detail": "hardware.backend: nccl confirmed",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "torchrun --nproc_per_node=2 in stage1 docs/usage",
+      "pass": true,
+      "detail": "nproc_per_node=2 confirmed in btl_stage1_foundation.py header",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "L1 COCO JSON exists",
+      "pass": true,
+      "detail": "F:\\vscode\\Synthetic_Realism_Study\\Datasets\\cache\\btl\\phase0_final\\synscapes\\train_coco.json",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "L2 COCO JSON exists",
+      "pass": true,
+      "detail": "F:\\vscode\\Synthetic_Realism_Study\\Datasets\\cache\\btl\\phase0_final\\urbansyn\\train_coco.json",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "L3 COCO JSON exists",
+      "pass": true,
+      "detail": "F:\\vscode\\Synthetic_Realism_Study\\Datasets\\cache\\btl\\phase0_final\\realdrivesim\\train_coco.json",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "L1 volume == 7539",
+      "pass": true,
+      "detail": "7539 images",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "L2 volume == 7539",
+      "pass": true,
+      "detail": "7539 images",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "L3 volume == 7539",
+      "pass": true,
+      "detail": "7539 images",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "L1 categories {1=car, 2=ped, 3=LV} present",
+      "pass": true,
+      "detail": "category ids=[1, 2, 3]",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "L2 categories {1=car, 2=ped, 3=LV} present",
+      "pass": true,
+      "detail": "category ids=[1, 2, 3]",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "L3 categories {1=car, 2=ped, 3=LV} present",
+      "pass": true,
+      "detail": "category ids=[1, 2, 3]",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "L1 Large_Vehicle > 18500 (Silent Tram patch confirmed)",
+      "pass": true,
+      "detail": "L1 LV=26459  (must exceed pre-tram-fix floor 18500 \u2014 Silent Tram fix verified)",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "L2 Large_Vehicle > 2300 (Silent Truck patch confirmed)",
+      "pass": true,
+      "detail": "L2 LV=5384  (must exceed pre-truck-fix floor 2300 \u2014 Silent Truck fix verified)",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "L3 Large_Vehicle > 10000",
+      "pass": true,
+      "detail": "L3 LV=13249  (required > 10000)",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "L3 no out-of-bounds bounding boxes",
+      "pass": true,
+      "detail": "0 OOB boxes \u2014 CLEAN",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "L1 scale alignment: adj median within \u00b15.0% of 3632 px\u00b2",
+      "pass": true,
+      "detail": "measured=1725  sf=1.4509  adj=3632.0  dev=0.00%",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "L2 scale alignment: adj median within \u00b15.0% of 3632 px\u00b2",
+      "pass": true,
+      "detail": "measured=2040  sf=1.3343  adj=3632.0  dev=0.00%",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "L3 scale alignment: adj median within \u00b15.0% of 3632 px\u00b2",
+      "pass": true,
+      "detail": "measured=2254  sf=1.2694  adj=3632.0  dev=0.00%",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "JSD L1 vs L2 < 0.1",
+      "pass": true,
+      "detail": "JSD=0.01121  (limit 0.1)",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "JSD L3 vs L2 < 0.1",
+      "pass": true,
+      "detail": "JSD=0.01497  (limit 0.1)",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "PNG magic-byte spot-check",
+      "pass": true,
+      "detail": "Image files not present as loose files (WebDataset TAR layout) \u2014 SKIP (non-blocking)",
+      "deferred": true,
+      "source_hint": ""
+    },
+    {
+      "label": "lidar_projection.py exists",
+      "pass": true,
+      "detail": "F:\\vscode\\Synthetic_Realism_Study\\phase1_model_training\\train\\lidar_projection.py",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "Z > 0.1 phantom guard in lidar_projection.py",
+      "pass": true,
+      "detail": "valid = Z > 0.1 confirmed \u2014 behind-lens points blocked",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "Projection vectorized [N] broadcast",
+      "pass": true,
+      "detail": "LiDARProjector.project() uses full-tensor columns (X=pts[:,0])",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "Live Z-guard: behind-camera point (Z=-5) filtered out",
+      "pass": true,
+      "detail": "mask_b.sum()=0  (expected 0)",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "Live Z-guard: in-front point (Z=+5) projects into frame",
+      "pass": true,
+      "detail": "uv=[[1024.0, 512.0]]  mask=[True]",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "verify_detections T >= 5 threshold present",
+      "pass": true,
+      "detail": "threshold=5 parameter confirmed in verify_detections/verify_detections_batch",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "L3 pedestrian count > pre-fix baseline 59,222",
+      "pass": true,
+      "detail": "current=68,633  pre-fix=59,222  recovered=+9,411",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "verify_detections [N,M] vectorized",
+      "pass": false,
+      "detail": "Python for-loop detected over N boxes \u2014 36.5\u00d7 speedup required for Faster R-CNN scale (1000+ proposals). Must resolve before Stage 2.",
+      "deferred": true,
+      "source_hint": "phase1_model_training/train/lidar_projection.py:verify_detections"
+    },
+    {
+      "label": "_drago_tonemap defined in dataset.py",
+      "pass": true,
+      "detail": "_drago_tonemap function confirmed in dataset.py",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "Drago midtone lift: 0.5 input \u2192 [0.58, 0.65]",
+      "pass": true,
+      "detail": "0.5 \u2192 0.6193  (PASS)",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "Drago black point preserved: 0.0 input \u2192 0.0 output",
+      "pass": true,
+      "detail": "0.0 \u2192 0.000000",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "bias=0.85 wired in _apply_level_physics",
+      "pass": true,
+      "detail": "_drago_tonemap(img_np, bias=0.85) confirmed for L2",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "Level physics applied before TF.normalize in _decode_sample",
+      "pass": true,
+      "detail": "call order: _apply_level_physics \u2192 TF.normalize (L:3 channel integrity preserved)",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "mlflow importable",
+      "pass": true,
+      "detail": "import mlflow succeeded",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "MLflow local tracking URI + test log succeeds",
+      "pass": false,
+      "detail": "test log failed",
+      "deferred": false,
+      "source_hint": "phase1_model_training/train/btl_stage1_foundation.py:_init_mlflow"
+    },
+    {
+      "label": "run_id sidecar write/read round-trip",
+      "pass": true,
+      "detail": "sidecar file written and read back successfully",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "MLflow run_id sidecar path wired in stage1 source",
+      "pass": true,
+      "detail": ".run_id sidecar mechanism confirmed in btl_stage1_foundation.py",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "wandb importable",
+      "pass": true,
+      "detail": "import wandb succeeded",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "W&B resume=\"allow\" in stage1",
+      "pass": true,
+      "detail": "wandb.init(resume=\"allow\") confirmed \u2014 crash-safe parallel resumability",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "Disk space >= 200 GB on workspace drive",
+      "pass": true,
+      "detail": "free=585.1 GB  (required >= 200 GB for 100-epoch stateful checkpoints)",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "Output weights dir exists / creatable",
+      "pass": true,
+      "detail": "F:\\vscode\\Synthetic_Realism_Study\\phase1_model_training\\outputs\\weights",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "SHA-256 sidecar write + verify wired in stage1",
+      "pass": true,
+      "detail": "_save_checkpoint (write) + _verify_checkpoint (verify) both confirmed",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "btl_bridge_surgery.py exists",
+      "pass": true,
+      "detail": "F:\\vscode\\Synthetic_Realism_Study\\phase1_model_training\\train\\btl_bridge_surgery.py",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "REINIT_STD == 0.01",
+      "pass": true,
+      "detail": "REINIT_STD=0.01",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "YOLOv8 surgery: cv3 classification layers identified",
+      "pass": true,
+      "detail": "4 keys reinitialised  cv3_found=True  keys=['model.22.cv3.0.weight', 'model.22.cv3.0.bias', 'model.22.cv3.1.weight', 'model.22.cv3.1.bias']",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "YOLOv8 surgery: backbone SHA-256 unchanged",
+      "pass": true,
+      "detail": "pre=7316f11dc3b1...  post=7316f11dc3b1...",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "YOLOv8 surgery: head std \u2248 N(0, 0.01)",
+      "pass": true,
+      "detail": "measured std=0.0092  target=0.01  (tol \u00b13\u03c3)",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "Faster R-CNN surgery: box_predictor layers identified",
+      "pass": true,
+      "detail": "4 keys reinitialised: ['roi_heads.box_predictor.cls_score.weight', 'roi_heads.box_predictor.cls_score.bias', 'roi_heads.box_predictor.bbox_pred.weight']",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "Faster R-CNN surgery: backbone SHA-256 unchanged",
+      "pass": true,
+      "detail": "pre=e76568759310...  post=e76568759310...",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "DINO surgery: cls_head layers identified",
+      "pass": true,
+      "detail": "4 keys reinitialised: ['cls_head.0.weight', 'cls_head.0.bias', 'cls_head.2.weight', 'cls_head.2.bias']",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "DINO surgery: backbone SHA-256 unchanged",
+      "pass": true,
+      "detail": "pre=478b43c23e3f...  post=478b43c23e3f...",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "DINO surgery: cls_head std \u2248 N(0, 0.01)",
+      "pass": true,
+      "detail": "measured std=0.0102  target=0.01",
+      "deferred": false,
+      "source_hint": ""
+    }
+  ]
+}

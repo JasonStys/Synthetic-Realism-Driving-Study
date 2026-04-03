@@ -9,34 +9,34 @@
   },
   "deltas": [
     {
-      "dataset": "L2_urbansyn",
+      "dataset": "L1_synscapes",
       "old_images": 7539,
       "new_images": 7539,
-      "old_annotations": 135378,
-      "new_annotations": 138537,
-      "delta_annotations": 3159,
+      "old_annotations": 227563,
+      "new_annotations": 232307,
+      "delta_annotations": 4744,
       "per_class": {
         "car": {
-          "old": 40255,
-          "new": 40255,
-          "delta": 0,
-          "delta_pct": 0.0
+          "old": 54313,
+          "new": 54391,
+          "delta": 78,
+          "delta_pct": 0.1
         },
         "pedestrian": {
-          "old": 92898,
-          "new": 92898,
-          "delta": 0,
+          "old": 151455,
+          "new": 151457,
+          "delta": 2,
           "delta_pct": 0.0
         },
         "truck": {
-          "old": 2225,
-          "new": 5384,
-          "delta": 3159,
-          "delta_pct": 142.0
+          "old": 21795,
+          "new": 26459,
+          "delta": 4664,
+          "delta_pct": 21.4
         }
       },
-      "old_median_px2": 1952.0,
-      "new_median_px2": 2040.0
+      "old_median_px2": 1683.9,
+      "new_median_px2": 1725.3
     }
   ],
   "gates": [
@@ -50,16 +50,16 @@
     {
       "name": "jsd",
       "passed": true,
-      "value": 0.0,
+      "value": 0.011211471803954296,
       "target": 0.1,
-      "note": "(reference cohort)"
+      "note": "GO"
     },
     {
       "name": "scale",
       "passed": true,
       "value": 3632.0,
       "target": 3632.0,
-      "note": "measured=2040.0 sf=1.3343 dev=0.00%"
+      "note": "measured=1725.3 sf=1.4509 dev=0.00%"
     }
   ]
 }

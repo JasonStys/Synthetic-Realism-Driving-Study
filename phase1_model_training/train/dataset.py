@@ -127,14 +127,26 @@ def _decode_sample(
     if "lidar.npz" in sample:
         buf  = np.load(io.BytesIO(sample["lidar.npz"]))
         keys = list(buf.keys())
-        # Support both xyz+feat layout and flat array layout
+        # Support three layouts:
+        #   "xyz"  — pre-processed [N, 3] float32 array + optional "feat"
+        #   flat   — homogeneous float32 array  [N, C]
+        #   struct — RDS structured dtype e.g. [('X','f4'),('Y','f4'),'Z','INTENSITY',...]
+        #            .astype(np.float32) crashes on structured dtypes (Bug fix 2026-04-03)
         if "xyz" in keys:
             xyz  = buf["xyz"].astype(np.float32)
             feat = buf.get("feat", np.zeros((xyz.shape[0], 4), np.float32))
             pts  = np.concatenate([xyz, feat], axis=1)
         else:
-            pts = buf[keys[0]].astype(np.float32)
-        lidar_t = torch.from_numpy(pts)   # [M, 7] or [M, N]
+            arr = buf[keys[0]]
+            if arr.dtype.names is not None:
+                # RDS native structured array — manually stack geometry + colour fields
+                _RDS_FIELDS = ["X", "Y", "Z", "INTENSITY", "R", "G", "B"]
+                cols = [arr[f].astype(np.float32)
+                        for f in _RDS_FIELDS if f in arr.dtype.names]
+                pts = np.stack(cols, axis=1)          # [N, 7]
+            else:
+                pts = arr.astype(np.float32)          # already homogeneous
+        lidar_t = torch.from_numpy(pts)   # [N, 7]
 
     meta = json.loads(sample.get("meta.json", "{}"))
     meta["level"] = level   # ensure level is always in meta

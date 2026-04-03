@@ -435,31 +435,53 @@ def _load_rds_calib(calib_path: Path) -> dict | None:
          [0.0, 0.0, 1.0]]
 
     # Extrinsics — rotation quaternion + translation
+    # CORRECTION 2026-04-03 (Bug A): raw RDS calib uses "x","y","z" translation keys,
+    #   not "tx","ty","tz" — the wrong keys silently zeroed every sensor translation.
+    # CORRECTION 2026-04-03 (Bug B): P_proj must be camera-relative so it maps points
+    #   in each sensor's OWN frame to camera image pixels:
+    #     R_rel = R_cam^T @ R_sensor
+    #     t_rel = R_cam^T @ (t_sensor - t_cam)
+    #     P_proj = K @ [R_rel | t_rel]     (3x4)
     extr_list = raw.get("extrinsics", [])
-    extrinsics_parsed = []
+
+    # Pass 1: parse quaternion → rotation matrix + corrected translation
+    _sensor_mats: list[dict] = []
     for extr in extr_list:
         rot  = extr.get("rotation",    {})
         tran = extr.get("translation", {})
         q = [rot.get("qw", 1.0), rot.get("qx", 0.0),
              rot.get("qy", 0.0), rot.get("qz", 0.0)]
-        t = [tran.get("tx", 0.0), tran.get("ty", 0.0), tran.get("tz", 0.0)]
-        # Convert quaternion to rotation matrix
+        t = [tran.get("x", 0.0), tran.get("y", 0.0), tran.get("z", 0.0)]  # FIXED
         qw, qx, qy, qz = q
         R = [
             [1-2*(qy*qy+qz*qz),   2*(qx*qy-qz*qw),   2*(qx*qz+qy*qw)],
             [2*(qx*qy+qz*qw),   1-2*(qx*qx+qz*qz),   2*(qy*qz-qx*qw)],
             [2*(qx*qz-qy*qw),     2*(qy*qz+qx*qw), 1-2*(qx*qx+qy*qy)],
         ]
-        # Projection matrix P = K @ [R | t]  (3x4)
-        Rt = [R[i] + [t[i]] for i in range(3)]
-        P = []
-        for kr in K:
-            row = []
-            for j in range(4):
-                val = sum(kr[k] * Rt[k][j] for k in range(3))
-                row.append(round(val, 6))
-            P.append(row)
-        extrinsics_parsed.append({"R": R, "t": t, "P_proj": P})
+        _sensor_mats.append({"R": R, "t": t})
+
+    # Pass 2: compute camera-relative projection matrices
+    def _mm3(A: list, B: list) -> list:   # 3×3 @ 3×3
+        return [[sum(A[r][k] * B[k][c] for k in range(3))
+                 for c in range(3)] for r in range(3)]
+
+    def _mv3(A: list, v: list) -> list:   # 3×3 @ 3-vec
+        return [sum(A[r][k] * v[k] for k in range(3)) for r in range(3)]
+
+    R_cam  = _sensor_mats[0]["R"] if _sensor_mats else [[1,0,0],[0,1,0],[0,0,1]]
+    t_cam  = _sensor_mats[0]["t"] if _sensor_mats else [0.0, 0.0, 0.0]
+    R_camT = [[R_cam[j][i] for j in range(3)] for i in range(3)]  # R_cam^T
+
+    extrinsics_parsed = []
+    for sm in _sensor_mats:
+        R_s, t_s = sm["R"], sm["t"]
+        R_rel = _mm3(R_camT, R_s)                         # R_cam^T @ R_sensor
+        dt    = [t_s[k] - t_cam[k] for k in range(3)]    # t_sensor - t_cam
+        t_rel = _mv3(R_camT, dt)                          # R_cam^T @ (t_s - t_cam)
+        Rt    = [R_rel[i] + [t_rel[i]] for i in range(3)]
+        P     = [[round(sum(K[r][k] * Rt[k][j] for k in range(3)), 6)
+                  for j in range(4)] for r in range(3)]
+        extrinsics_parsed.append({"R": R_s, "t": t_s, "P_proj": P})
 
     dist = {
         "k1": intr.get("k1", 0.0), "k2": intr.get("k2", 0.0),
@@ -471,8 +493,9 @@ def _load_rds_calib(calib_path: Path) -> dict | None:
         "fx": fx, "fy": fy, "cx": cx, "cy": cy,
         "distortion":  dist,
         "extrinsics":  extrinsics_parsed,
-        "sensor_note": "extrinsics[0] = camera; extrinsics[1] = LiDAR (HDL-32E). "
-                       "P_proj[1] maps 3D LiDAR points to 2D image plane.",
+        "sensor_note": "extrinsics[0]=camera; extrinsics[1]=HDL-32E; extrinsics[2]=HDL-64E. "
+                       "P_proj[i] = K @ [R_cam^T @ R_s | R_cam^T @ (t_s - t_cam)] — maps "
+                       "3D points in sensor i's own frame to 2D camera image pixels.",
     }
 
 

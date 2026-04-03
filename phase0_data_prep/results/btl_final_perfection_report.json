@@ -4,7 +4,7 @@
   "gates_fail": 0,
   "gates_warn": 1,
   "gates_total": 55,
-  "audit_time_s": 2.45,
+  "audit_time_s": 2.36,
   "gates": [
     {
       "label": "L1_synscapes volume",
@@ -63,7 +63,7 @@
     {
       "label": "L1 scale alignment",
       "pass": true,
-      "detail": "measured=1683.9 sf=1.4686 adj=3632.0 dev=0.00% (limit 5.0%)",
+      "detail": "measured=1725.3 sf=1.4509 adj=3632.0 dev=0.00% (limit 5.0%)",
       "deferred": false
     },
     {
@@ -87,7 +87,7 @@
     {
       "label": "L1 JSD vs L2 reference",
       "pass": true,
-      "detail": "JSD=0.0075 (limit 0.1)",
+      "detail": "JSD=0.0112 (limit 0.1)",
       "deferred": false
     },
     {
@@ -340,7 +340,7 @@
   "module1_volume": {
     "L1_synscapes": {
       "images": 7539,
-      "annotations": 227563,
+      "annotations": 232307,
       "dims": [
         [
           1440,
@@ -368,7 +368,7 @@
         ]
       ]
     },
-    "total_annotations": 498541,
+    "total_annotations": 503285,
     "training_resolution": {
       "H": 1024,
       "W": 768,
@@ -377,10 +377,10 @@
   },
   "module2_scale": {
     "L1": {
-      "raw_median": 1684.004,
-      "scale_factor": 1.468621,
+      "raw_median": 1725.3336,
+      "scale_factor": 1.450927,
       "adjusted_median": 3632.0,
-      "n_annotations": 227563
+      "n_annotations": 232307
     },
     "L2": {
       "raw_median": 2040.0,
@@ -394,8 +394,8 @@
       "adjusted_median": 3632.0,
       "n_annotations": 132441
     },
-    "global_adjusted_median": 3631.9980112167605,
-    "jsd_L1": 0.007486684764661083,
+    "global_adjusted_median": 3632.002258364046,
+    "jsd_L1": 0.011211471803965442,
     "jsd_L3": 0.014967305653431077
   },
   "module3_lidar": {
