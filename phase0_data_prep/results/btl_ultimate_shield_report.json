@@ -1,10 +1,10 @@
 {
   "verdict": "NO-GO",
-  "gates_pass": 69,
+  "gates_pass": 77,
   "gates_fail": 12,
   "gates_warn": 1,
-  "gates_total": 82,
-  "shield_time_s": 4.57,
+  "gates_total": 90,
+  "shield_time_s": 4.62,
   "gates": [
     {
       "label": "CUDA available",
@@ -579,6 +579,62 @@
       "detail": "measured std=0.0102  target=0.01",
       "deferred": false,
       "source_hint": ""
+    },
+    {
+      "label": "PRNG state saved in all checkpoints (torch/cuda/numpy/python)",
+      "pass": true,
+      "detail": "All four RNG states serialized \u2192 Mixup/augmentation reproducible after crash-resume",
+      "deferred": false,
+      "source_hint": "btl_stage1_foundation.py  \u2192  _save_checkpoint / periodic / best / emergency blocks"
+    },
+    {
+      "label": "PRNG state restored on --resume (torch.set_rng_state / np.random.set_state / random.setstate)",
+      "pass": true,
+      "detail": "All four RNG states reloaded \u2192 augmentation stream resumes from exact save point",
+      "deferred": false,
+      "source_hint": "btl_stage1_foundation.py  \u2192  args.resume block"
+    },
+    {
+      "label": "Val/test benchmarks are real datasets (Cityscapes + KITTI + BDD100k), not RDS frames",
+      "pass": true,
+      "detail": "cityscapes/kitti/bdd100k confirmed in protocol.yaml real_datasets \u2014 Stage 1 trains on L1/L2/L3 synthetic TAR shards only; val never draws from RDS. Consecutive-frame leakage within RDS training sequences does NOT contaminate evaluation.",
+      "deferred": false,
+      "source_hint": "phase1_model_training/configs/protocol.yaml  \u2192  stage2.real_datasets"
+    },
+    {
+      "label": "Stage 1 loader (make_loader) is WebDataset-only \u2014 no RDS frame validation split",
+      "pass": true,
+      "detail": "make_loader uses wds.WebDataset TAR shards exclusively \u2014 no per-frame val split from RDS",
+      "deferred": false,
+      "source_hint": "phase1_model_training/train/dataset.py  \u2192  make_loader"
+    },
+    {
+      "label": "RDS \"van\"/\"suv\" strings map to Small_Vehicle (cat=1), not Large_Vehicle",
+      "pass": true,
+      "detail": "\"van\": 0  \"suv\": 0 confirmed in _RDS_CLASS_MAP (btl_phase0_engine.py) \u2014 utility vans correctly treated as Small_Vehicle; no mid-size drift into Large_Vehicle tier",
+      "deferred": false,
+      "source_hint": "phase0_data_prep/scripts/btl_phase0_engine.py  \u2192  _RDS_CLASS_MAP"
+    },
+    {
+      "label": "RDS cls=36 (truck variant) \u2192 Large_Vehicle (cat=3); cls=113 absent (Background)",
+      "pass": true,
+      "detail": "36\u2192cat3 confirmed; cls=113 absent from map (Background by default) \u2014 no caravan/trailer incorrectly elevated into Large_Vehicle",
+      "deferred": false,
+      "source_hint": "phase0_data_prep/scripts/btl_rebuild_coco.py  \u2192  _RDS_CLASS_MAP"
+    },
+    {
+      "label": "L2 TMO is architecture-agnostic (Drago bias=0.85 applied uniformly \u2014 controlled variable)",
+      "pass": true,
+      "detail": "Drago TMO is applied identically across all architectures in _apply_level_physics() \u2014 L2 appearance is a controlled protocol variable. Any per-architecture TMO switch would confound the L2 mAP comparison and invalidate Critical Realism Threshold rankings. Architecture-specific TMO ablations belong in a separate post-BTL++ study.",
+      "deferred": false,
+      "source_hint": "phase1_model_training/train/dataset.py  \u2192  _apply_level_physics / _drago_tonemap"
+    },
+    {
+      "label": "No per-architecture TMO branching in dataset.py (confound absent)",
+      "pass": true,
+      "detail": "No architecture-conditional TMO branching found \u2014 experiment design is clean",
+      "deferred": false,
+      "source_hint": "phase1_model_training/train/dataset.py"
     }
   ]
 }

@@ -63,6 +63,7 @@ def _drago_tonemap(img_np: np.ndarray, bias: float = 0.85) -> np.ndarray:
     adapt  = np.log(2.0 + 8.0 * (L_w ** log_b))
 
     L_d = (L_max / max(denom, 1e-6)) * (numer / np.maximum(adapt, 1e-6))
+    L_d = np.nan_to_num(L_d, nan=0.0, posinf=1.0, neginf=0.0)  # AMP-safe: prevent NaN gradient collapse
     return np.clip(L_d, 0.0, 1.0)
 
 

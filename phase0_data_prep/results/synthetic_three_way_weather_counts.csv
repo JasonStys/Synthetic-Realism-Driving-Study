@@ -1,0 +1,6 @@
+bucket,UrbanSyn — 3-class cohort (before rgb filter),UrbanSyn — analysis cohort (after cell-1 filter),RealDriveSim,Synscapes
+day_clear,3897,3897,2917,7165
+low_light,2826,0,3353,835
+low_saturation,9,0,345,0
+other_mixed,75,0,222,0
+very_dark,690,0,1163,0

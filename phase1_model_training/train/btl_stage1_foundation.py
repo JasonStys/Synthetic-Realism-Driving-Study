@@ -572,9 +572,20 @@ def main():
             scheduler.load_state_dict(ckpt["scheduler"])
         start_epoch = ckpt.get("epoch", 0) + 1
         stopper.best = ckpt.get("best_map", -float("inf"))
+        # PRNG state restoration — prevents Mixup/augmentation drift after crash-resume
+        if "rng_torch" in ckpt:
+            torch.set_rng_state(ckpt["rng_torch"])
+        if "rng_cuda" in ckpt and torch.cuda.is_available():
+            torch.cuda.set_rng_state_all(ckpt["rng_cuda"])
+        if "rng_numpy" in ckpt:
+            np.random.set_state(ckpt["rng_numpy"])
+        if "rng_python" in ckpt:
+            random.setstate(ckpt["rng_python"])
         if is_main():
+            rng_restored = "rng_torch" in ckpt
             log.info(f"Resumed from {args.resume} at epoch {start_epoch} "
-                     f"(scheduler={'restored' if 'scheduler' in ckpt else 'reset'})")
+                     f"(scheduler={'restored' if 'scheduler' in ckpt else 'reset'}, "
+                     f"prng={'restored' if rng_restored else 'reset'})")
 
     ckpt_interval = cfg["logging"]["checkpoint_interval"]
     best_map      = stopper.best
@@ -606,6 +617,10 @@ def main():
                         "scheduler":  scheduler.state_dict(),
                         "cfg":        cfg,
                         "nan_at_step": step,
+                        "rng_torch":  torch.get_rng_state(),
+                        "rng_cuda":   torch.cuda.get_rng_state_all(),
+                        "rng_numpy":  np.random.get_state(),
+                        "rng_python": random.getstate(),
                     })
                 nan_detected = True
                 break
@@ -676,6 +691,10 @@ def main():
                     "cfg":       cfg,
                     "best_map":  best_map,
                     "val":       val_results,
+                    "rng_torch":  torch.get_rng_state(),
+                    "rng_cuda":   torch.cuda.get_rng_state_all(),
+                    "rng_numpy":  np.random.get_state(),
+                    "rng_python": random.getstate(),
                 })
 
             # Best model
@@ -691,6 +710,10 @@ def main():
                     "cfg":       cfg,
                     "best_map":  best_map,
                     "val":       val_results,
+                    "rng_torch":  torch.get_rng_state(),
+                    "rng_cuda":   torch.cuda.get_rng_state_all(),
+                    "rng_numpy":  np.random.get_state(),
+                    "rng_python": random.getstate(),
                 })
 
         # Early stopping (all ranks check)

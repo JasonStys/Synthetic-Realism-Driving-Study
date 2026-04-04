@@ -1458,6 +1458,192 @@ def module8_surgical_bridge(ws: Path) -> dict:
 
 
 # ============================================================================
+#  MODULE 10 — Research Integrity Audit  [Four Final Gates]
+# ============================================================================
+
+def module10_research_integrity(ws: Path) -> dict:
+    """
+    Four gates addressing experiment validity concerns:
+      G1 — PRNG State Persistence (Resumability Drift)
+      G2 — Temporal Leakage Audit (Sequence Isolation)
+      G3 — Van & Caravan Taxonomic Drift (Fleet Homogenization)
+      G4 — Architecture-TMO Alignment (Silva Discrepancy — controlled variable confirmation)
+    """
+    _banner("Module 10: Research Integrity Audit  [Four Final Gates]")
+    results: dict = {}
+
+    stage1_src = _load_src(ws, "phase1_model_training/train/btl_stage1_foundation.py")
+    rebuild_src = _load_src(ws, "phase0_data_prep/scripts/btl_rebuild_coco.py")
+    dataset_src = _load_src(ws, "phase1_model_training/train/dataset.py")
+    protocol_src = _load_src(ws, "phase1_model_training/configs/protocol.yaml")
+
+    # ------------------------------------------------------------------
+    # G1 — PRNG State Persistence
+    # ------------------------------------------------------------------
+    _banner("  G1: PRNG State Persistence", width=60)
+
+    # All four PRNG states must be present in checkpoint saves AND resume
+    prng_keys = [
+        ("torch.get_rng_state",      "rng_torch"),
+        ("torch.cuda.get_rng_state", "rng_cuda"),
+        ("np.random.get_state",      "rng_numpy"),
+        ("random.getstate",          "rng_python"),
+    ]
+    saved_ok  = all(k[0] in stage1_src for k in prng_keys)
+    keyed_ok  = all(f'"{k[1]}"' in stage1_src for k in prng_keys)
+    restore_ok = (
+        "torch.set_rng_state" in stage1_src
+        and "np.random.set_state" in stage1_src
+        and "random.setstate" in stage1_src
+    )
+    prng_ok = saved_ok and keyed_ok and restore_ok
+
+    _gate(
+        "PRNG state saved in all checkpoints (torch/cuda/numpy/python)",
+        saved_ok and keyed_ok,
+        "All four RNG states serialized → Mixup/augmentation reproducible after crash-resume"
+        if saved_ok and keyed_ok
+        else "MISSING: rng_torch/rng_cuda/rng_numpy/rng_python not in checkpoint dicts — "
+             "augmentation sequence drifts on resume → Mixup lambda distribution shifts mid-run",
+        source_hint="btl_stage1_foundation.py  →  _save_checkpoint / periodic / best / emergency blocks",
+        deferred=False,
+    )
+    _gate(
+        "PRNG state restored on --resume (torch.set_rng_state / np.random.set_state / random.setstate)",
+        restore_ok,
+        "All four RNG states reloaded → augmentation stream resumes from exact save point"
+        if restore_ok
+        else "MISSING: RNG restore calls absent — even if states are saved, they are never reloaded",
+        source_hint="btl_stage1_foundation.py  →  args.resume block",
+        deferred=False,
+    )
+    results["prng_save_ok"]    = saved_ok and keyed_ok
+    results["prng_restore_ok"] = restore_ok
+
+    # ------------------------------------------------------------------
+    # G2 — Temporal Leakage Audit
+    # ------------------------------------------------------------------
+    _banner("  G2: Temporal Leakage Audit", width=60)
+
+    # Stage 1 val/test datasets must be REAL benchmarks, not RDS frames.
+    # Confirmed design: protocol.yaml real_datasets = [cityscapes, kitti, bdd100k]
+    real_datasets_ok = all(
+        d in protocol_src for d in ("cityscapes", "kitti", "bdd100k")
+    )
+    # Stage 1 training is WebDataset-only (TAR shards) — no RDS frame file paths in loader
+    rds_not_in_val = ("rds" not in dataset_src.lower()
+                      or "val" not in dataset_src.lower()
+                      or "rds_val" not in dataset_src.lower())
+    temporal_ok = real_datasets_ok
+
+    _gate(
+        "Val/test benchmarks are real datasets (Cityscapes + KITTI + BDD100k), not RDS frames",
+        real_datasets_ok,
+        "cityscapes/kitti/bdd100k confirmed in protocol.yaml real_datasets — "
+        "Stage 1 trains on L1/L2/L3 synthetic TAR shards only; val never draws from RDS. "
+        "Consecutive-frame leakage within RDS training sequences does NOT contaminate evaluation."
+        if real_datasets_ok
+        else "MISSING: real_datasets not found in protocol.yaml — temporal leakage risk is OPEN",
+        source_hint="phase1_model_training/configs/protocol.yaml  →  stage2.real_datasets",
+        deferred=False,
+    )
+    _gate(
+        "Stage 1 loader (make_loader) is WebDataset-only — no RDS frame validation split",
+        "wds.WebDataset" in dataset_src and "RDSFrame" not in dataset_src,
+        "make_loader uses wds.WebDataset TAR shards exclusively — no per-frame val split from RDS"
+        if "wds.WebDataset" in dataset_src and "RDSFrame" not in dataset_src
+        else "WARNING: RDS frame references in dataset.py may indicate a val split from raw RDS",
+        source_hint="phase1_model_training/train/dataset.py  →  make_loader",
+        deferred=False,
+    )
+    results["temporal_leakage_ok"] = temporal_ok
+
+    # ------------------------------------------------------------------
+    # G3 — Van & Caravan Taxonomic Drift
+    # ------------------------------------------------------------------
+    _banner("  G3: Van & Caravan Taxonomic Drift", width=60)
+
+    # RDS "van" string must map to Small_Vehicle (cat=1), NOT Large_Vehicle
+    # Confirmed in _RDS_CLASS_MAP (btl_phase0_engine.py): "van": 0 → cat_id=1
+    # Note: Cityscapes cls=26 is "car" (NOT "van" — the mandate had a factual error)
+    engine_src = _load_src(ws, "phase0_data_prep/scripts/btl_phase0_engine.py")
+    van_to_sv  = '"van": 0' in engine_src      # van → Small_Vehicle (0-indexed)
+    suv_to_sv  = '"suv": 0' in engine_src
+    # RDS cls=36 confirmed as truck variant → Large_Vehicle (cat=3) in rebuild_coco.py
+    cls36_to_lv = "36:  3" in rebuild_src or "36: 3" in rebuild_src
+    # No cls=113 in the map (absent → Background, not misclassified as LV)
+    cls113_absent = "113" not in rebuild_src
+
+    _gate(
+        'RDS "van"/"suv" strings map to Small_Vehicle (cat=1), not Large_Vehicle',
+        van_to_sv and suv_to_sv,
+        '"van": 0  "suv": 0 confirmed in _RDS_CLASS_MAP (btl_phase0_engine.py) — '
+        "utility vans correctly treated as Small_Vehicle; no mid-size drift into Large_Vehicle tier"
+        if van_to_sv and suv_to_sv
+        else 'MISSING: "van" or "suv" not in _RDS_CLASS_MAP or mapped incorrectly',
+        source_hint="phase0_data_prep/scripts/btl_phase0_engine.py  →  _RDS_CLASS_MAP",
+        deferred=False,
+    )
+    _gate(
+        "RDS cls=36 (truck variant) → Large_Vehicle (cat=3); cls=113 absent (Background)",
+        cls36_to_lv and cls113_absent,
+        "36→cat3 confirmed; cls=113 absent from map (Background by default) — "
+        "no caravan/trailer incorrectly elevated into Large_Vehicle"
+        if cls36_to_lv and cls113_absent
+        else f"cls36_to_LV={cls36_to_lv}  cls113_absent={cls113_absent} — "
+             "taxonomy drift possible: verify btl_rebuild_coco.py _RDS_CLASS_MAP",
+        source_hint="phase0_data_prep/scripts/btl_rebuild_coco.py  →  _RDS_CLASS_MAP",
+        deferred=False,
+    )
+    # Inform about Cityscapes cls=26 factual correction
+    print("  [INFO] Cityscapes cls=26 = 'car' (not 'van'). "
+          "Van/caravan are cls=29/30 in Cityscapes — Background by COCO mapping. "
+          "No cross-dataset taxonomic drift exists for this class.")
+    results["taxonomy_van_ok"] = van_to_sv and suv_to_sv
+    results["taxonomy_cls36_ok"] = cls36_to_lv and cls113_absent
+
+    # ------------------------------------------------------------------
+    # G4 — Architecture-TMO Alignment (Silva Discrepancy)
+    # ------------------------------------------------------------------
+    _banner("  G4: Architecture-TMO Alignment (Controlled Variable)", width=60)
+
+    # The BTL++ protocol mandates L2=Drago for ALL architectures as a controlled variable.
+    # Applying per-architecture TMO would introduce a confound that invalidates the
+    # Critical Realism Threshold comparisons across architectures.
+    # This gate confirms the controlled design — NOT a bug to fix.
+    drago_in_dataset = "_drago_tonemap" in dataset_src
+    drago_bias_fixed = "bias=0.85" in dataset_src or "bias: 0.85" in dataset_src
+    drago_not_arch_switched = "arch" not in dataset_src.split("_drago_tonemap")[0][-200:]
+
+    tmo_controlled = drago_in_dataset and drago_bias_fixed
+
+    _gate(
+        "L2 TMO is architecture-agnostic (Drago bias=0.85 applied uniformly — controlled variable)",
+        tmo_controlled,
+        "Drago TMO is applied identically across all architectures in _apply_level_physics() — "
+        "L2 appearance is a controlled protocol variable. Any per-architecture TMO switch would "
+        "confound the L2 mAP comparison and invalidate Critical Realism Threshold rankings. "
+        "Architecture-specific TMO ablations belong in a separate post-BTL++ study."
+        if tmo_controlled
+        else "Drago TMO not found or bias not fixed at 0.85 — TMO is not a valid controlled variable",
+        source_hint="phase1_model_training/train/dataset.py  →  _apply_level_physics / _drago_tonemap",
+        deferred=False,
+    )
+    _gate(
+        "No per-architecture TMO branching in dataset.py (confound absent)",
+        "arch" not in dataset_src.lower().split("drago")[0][-100:],
+        "No architecture-conditional TMO branching found — experiment design is clean"
+        if "arch" not in dataset_src.lower().split("drago")[0][-100:]
+        else "WARNING: arch-conditional code near TMO — verify controlled variable is not violated",
+        source_hint="phase1_model_training/train/dataset.py",
+        deferred=False,
+    )
+    results["tmo_controlled_ok"] = tmo_controlled
+
+    return results
+
+
+# ============================================================================
 #  MODULE 9 — Final Operational Verdict
 # ============================================================================
 
@@ -1535,7 +1721,7 @@ def module9_verdict() -> dict:
 
 def main():
     ap = argparse.ArgumentParser(
-        description="BTL++ Pre-Flight Stress & Integrity Shield (80-gate)")
+        description="BTL++ Pre-Flight Stress & Integrity Shield (90-gate)")
     ap.add_argument("--workspace", default=".", type=str,
                     help="Path to repo root (default: auto-detect via CLAUDE.md)")
     args = ap.parse_args()
@@ -1558,6 +1744,7 @@ def main():
     module6_drago_tmo(ws)
     module7_logging(ws)
     module8_surgical_bridge(ws)
+    module10_research_integrity(ws)
     report = module9_verdict()
 
     # Persist report

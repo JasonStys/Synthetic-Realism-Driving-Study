@@ -1,0 +1,9386 @@
+{
+  "description": "Silent Bus anomaly: large bus objects (class_id 4=city/coach bus, 47=school bus) at frame edges that are present in raw RealDriveSim label JSONs but absent from the BTL COCO annotations (3-class Car/Ped/Truck only). These unannotated objects constitute a systematic source-data gap. A detector that fires on a bus silhouette will incur a false-positive penalty with no corresponding GT match.",
+  "query_params": {
+    "min_area_px2": 5000,
+    "edge_margin_pct": 10.0,
+    "bus_class_ids": [
+      4,
+      47
+    ],
+    "image_wh": [
+      2048,
+      1024
+    ]
+  },
+  "summary": {
+    "coco_frames_total": 7539,
+    "coco_frames_with_silent_bus": 454,
+    "pct_coco_affected": 6.02,
+    "silent_bus_instances_in_coco": 467,
+    "vehicle_type_counts": {
+      "bus_city_01": 962,
+      "bus_coach_01": 593,
+      "bus_school_02": 141,
+      "bus_school_01": 78,
+      "bus_school_03": 62,
+      "bus_school_04": 57,
+      "bus_school_01_flashing": 41,
+      "bus_school_04_flashing": 34,
+      "bus_school_02_flashing": 32,
+      "bus_school_03_flashing": 25,
+      "bus_school_02_stopped": 23,
+      "bus_school_03_stopped": 23,
+      "bus_school_04_stopped": 1,
+      "bus_school_01_stopped": 1
+    },
+    "area_distribution_px2": {
+      ">500k": 393,
+      "20k-100k": 779,
+      "100k-500k": 610,
+      "5k-20k": 291
+    },
+    "limitations_note": "Buses occupy class_ids 4 and 47 in the RealDriveSim taxonomy. The BTL protocol maps only class_ids corresponding to cars, pedestrians, and trucks. Bus objects\u2014often large (>100k px\u00b2) and partially truncated at frame edges\u2014are invisible to the ground-truth annotation set. Safety Robustness evaluations that penalise false positives on large-vehicle detections will systematically undercount true positives for this vehicle class, inflating FP rates on L3 by an estimated 6.0% of frames."
+  },
+  "instances": [
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001775",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 1125300,
+      "box_xywh": [
+        0,
+        0,
+        1100,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000331",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 924233,
+      "box_xywh": [
+        0,
+        0,
+        907,
+        1019
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001390",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 910470,
+      "box_xywh": [
+        0,
+        0,
+        890,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001685",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 904332,
+      "box_xywh": [
+        0,
+        0,
+        884,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001811",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 884895,
+      "box_xywh": [
+        0,
+        0,
+        865,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001857",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 871596,
+      "box_xywh": [
+        0,
+        0,
+        852,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000006",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 850113,
+      "box_xywh": [
+        0,
+        0,
+        831,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001811",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 843975,
+      "box_xywh": [
+        0,
+        0,
+        825,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005401",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 843975,
+      "box_xywh": [
+        0,
+        0,
+        825,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005605",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 840348,
+      "box_xywh": [
+        0,
+        0,
+        837,
+        1004
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004452",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 839883,
+      "box_xywh": [
+        0,
+        0,
+        821,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004216",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 838958,
+      "box_xywh": [
+        0,
+        0,
+        1154,
+        727
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005496",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 836814,
+      "box_xywh": [
+        0,
+        0,
+        818,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005579",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 827652,
+      "box_xywh": [
+        0,
+        0,
+        826,
+        1002
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000086",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 823308,
+      "box_xywh": [
+        0,
+        0,
+        874,
+        942
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000331",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 821280,
+      "box_xywh": [
+        0,
+        0,
+        928,
+        885
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002149",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 819423,
+      "box_xywh": [
+        0,
+        0,
+        801,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001783",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_01",
+      "area_px2": 812262,
+      "box_xywh": [
+        0,
+        0,
+        794,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002156",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 809271,
+      "box_xywh": [
+        0,
+        0,
+        927,
+        873
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000044",
+      "frame_ts": "000000000000000105",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 808170,
+      "box_xywh": [
+        0,
+        0,
+        790,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002030",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 804078,
+      "box_xywh": [
+        0,
+        0,
+        786,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004879",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 802928,
+      "box_xywh": [
+        0,
+        73,
+        1072,
+        749
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005387",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 781095,
+      "box_xywh": [
+        0,
+        0,
+        865,
+        903
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006008",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 776457,
+      "box_xywh": [
+        0,
+        0,
+        759,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000354",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_04_flashing",
+      "area_px2": 775260,
+      "box_xywh": [
+        0,
+        0,
+        885,
+        876
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001811",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 774411,
+      "box_xywh": [
+        0,
+        0,
+        757,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002294",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 774411,
+      "box_xywh": [
+        0,
+        0,
+        757,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002746",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_02_stopped",
+      "area_px2": 774055,
+      "box_xywh": [
+        620,
+        62,
+        1039,
+        745
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002149",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 763158,
+      "box_xywh": [
+        0,
+        0,
+        746,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002164",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 763158,
+      "box_xywh": [
+        0,
+        0,
+        746,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000086",
+      "frame_ts": "000000000000000115",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 760089,
+      "box_xywh": [
+        0,
+        0,
+        743,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005056",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 759330,
+      "box_xywh": [
+        0,
+        0,
+        858,
+        885
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001866",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 758043,
+      "box_xywh": [
+        0,
+        0,
+        741,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002119",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 753951,
+      "box_xywh": [
+        0,
+        0,
+        737,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002841",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 749687,
+      "box_xywh": [
+        0,
+        14,
+        743,
+        1009
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004346",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 746790,
+      "box_xywh": [
+        0,
+        0,
+        730,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004818",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 742819,
+      "box_xywh": [
+        0,
+        0,
+        877,
+        847
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000161",
+      "frame_ts": "000000000000000115",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 740486,
+      "box_xywh": [
+        0,
+        0,
+        751,
+        986
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005657",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 728278,
+      "box_xywh": [
+        0,
+        43,
+        898,
+        811
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001364",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 722238,
+      "box_xywh": [
+        0,
+        0,
+        706,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002916",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_02_stopped",
+      "area_px2": 722016,
+      "box_xywh": [
+        0,
+        0,
+        736,
+        981
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004346",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 719796,
+      "box_xywh": [
+        0,
+        0,
+        779,
+        924
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001866",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 713031,
+      "box_xywh": [
+        0,
+        0,
+        697,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000139",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 704847,
+      "box_xywh": [
+        0,
+        0,
+        689,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004046",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 699125,
+      "box_xywh": [
+        0,
+        0,
+        799,
+        875
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000161",
+      "frame_ts": "000000000000000065",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 696654,
+      "box_xywh": [
+        0,
+        0,
+        798,
+        873
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002863",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 694981,
+      "box_xywh": [
+        1340,
+        0,
+        707,
+        983
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000117",
+      "frame_ts": "000000000000000105",
+      "class_id": 47,
+      "vtype": "bus_school_03_flashing",
+      "area_px2": 693602,
+      "box_xywh": [
+        0,
+        0,
+        721,
+        962
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002475",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 691548,
+      "box_xywh": [
+        0,
+        0,
+        676,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005679",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 691263,
+      "box_xywh": [
+        0,
+        30,
+        863,
+        801
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004136",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 690552,
+      "box_xywh": [
+        0,
+        0,
+        828,
+        834
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000161",
+      "frame_ts": "000000000000000145",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 673550,
+      "box_xywh": [
+        0,
+        0,
+        709,
+        950
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005387",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 666996,
+      "box_xywh": [
+        0,
+        0,
+        652,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003396",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 665720,
+      "box_xywh": [
+        0,
+        0,
+        712,
+        935
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000117",
+      "frame_ts": "000000000000000095",
+      "class_id": 47,
+      "vtype": "bus_school_03_flashing",
+      "area_px2": 659347,
+      "box_xywh": [
+        0,
+        0,
+        757,
+        871
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000161",
+      "frame_ts": "000000000000000155",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 655759,
+      "box_xywh": [
+        0,
+        0,
+        691,
+        949
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005697",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 653718,
+      "box_xywh": [
+        0,
+        56,
+        867,
+        754
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004581",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 651910,
+      "box_xywh": [
+        0,
+        0,
+        695,
+        938
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001457",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 647802,
+      "box_xywh": [
+        1390,
+        0,
+        657,
+        986
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006097",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 647408,
+      "box_xywh": [
+        0,
+        0,
+        688,
+        941
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002916",
+      "frame_ts": "000000000000000025",
+      "class_id": 47,
+      "vtype": "bus_school_02_stopped",
+      "area_px2": 645525,
+      "box_xywh": [
+        396,
+        19,
+        755,
+        855
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000044",
+      "frame_ts": "000000000000000145",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 641421,
+      "box_xywh": [
+        0,
+        0,
+        627,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002065",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_03",
+      "area_px2": 639760,
+      "box_xywh": [
+        1320,
+        0,
+        727,
+        880
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001472",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 639375,
+      "box_xywh": [
+        0,
+        0,
+        625,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002065",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_03",
+      "area_px2": 635760,
+      "box_xywh": [
+        1327,
+        0,
+        720,
+        883
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004432",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 635700,
+      "box_xywh": [
+        0,
+        86,
+        975,
+        652
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000418",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 634375,
+      "box_xywh": [
+        1422,
+        0,
+        625,
+        1015
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000058",
+      "frame_ts": "000000000000000185",
+      "class_id": 47,
+      "vtype": "bus_school_01",
+      "area_px2": 620208,
+      "box_xywh": [
+        0,
+        167,
+        876,
+        708
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000161",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 618748,
+      "box_xywh": [
+        0,
+        0,
+        652,
+        949
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002737",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 610236,
+      "box_xywh": [
+        1444,
+        0,
+        603,
+        1012
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003413",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 609900,
+      "box_xywh": [
+        0,
+        0,
+        642,
+        950
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003149",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 609708,
+      "box_xywh": [
+        0,
+        0,
+        596,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004799",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 609708,
+      "box_xywh": [
+        0,
+        0,
+        596,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001671",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 608235,
+      "box_xywh": [
+        1432,
+        0,
+        615,
+        989
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002737",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 605812,
+      "box_xywh": [
+        1443,
+        0,
+        604,
+        1003
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001839",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 604593,
+      "box_xywh": [
+        1456,
+        0,
+        591,
+        1023
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000013",
+      "frame_ts": "000000000000000065",
+      "class_id": 47,
+      "vtype": "bus_school_04_flashing",
+      "area_px2": 602547,
+      "box_xywh": [
+        0,
+        0,
+        589,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003472",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 600912,
+      "box_xywh": [
+        0,
+        0,
+        624,
+        963
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001857",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 596298,
+      "box_xywh": [
+        44,
+        103,
+        894,
+        667
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000185",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_03",
+      "area_px2": 587703,
+      "box_xywh": [
+        103,
+        85,
+        863,
+        681
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005778",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 578908,
+      "box_xywh": [
+        0,
+        268,
+        1298,
+        446
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003396",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 572880,
+      "box_xywh": [
+        0,
+        99,
+        880,
+        651
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001611",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_03",
+      "area_px2": 572664,
+      "box_xywh": [
+        1405,
+        0,
+        642,
+        892
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002737",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 564719,
+      "box_xywh": [
+        1476,
+        0,
+        571,
+        989
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000086",
+      "frame_ts": "000000000000000045",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 551925,
+      "box_xywh": [
+        96,
+        117,
+        825,
+        669
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000161",
+      "frame_ts": "000000000000000205",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 549990,
+      "box_xywh": [
+        0,
+        0,
+        582,
+        945
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004477",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 549133,
+      "box_xywh": [
+        1358,
+        0,
+        689,
+        797
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005561",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 524799,
+      "box_xywh": [
+        0,
+        0,
+        513,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006236",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 524446,
+      "box_xywh": [
+        0,
+        131,
+        877,
+        598
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003159",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 522690,
+      "box_xywh": [
+        165,
+        82,
+        786,
+        665
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000407",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 518665,
+      "box_xywh": [
+        1536,
+        0,
+        511,
+        1015
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000117",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_03_flashing",
+      "area_px2": 518569,
+      "box_xywh": [
+        0,
+        130,
+        809,
+        641
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005780",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 515533,
+      "box_xywh": [
+        1434,
+        0,
+        613,
+        841
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004287",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 514008,
+      "box_xywh": [
+        0,
+        72,
+        649,
+        792
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003372",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 513315,
+      "box_xywh": [
+        0,
+        0,
+        549,
+        935
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000407",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 503506,
+      "box_xywh": [
+        1545,
+        0,
+        502,
+        1003
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004861",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_01",
+      "area_px2": 498365,
+      "box_xywh": [
+        0,
+        0,
+        491,
+        1015
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001896",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 497332,
+      "box_xywh": [
+        1539,
+        0,
+        508,
+        979
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002842",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_03",
+      "area_px2": 495600,
+      "box_xywh": [
+        1457,
+        0,
+        590,
+        840
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003920",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 493696,
+      "box_xywh": [
+        0,
+        44,
+        532,
+        928
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000086",
+      "frame_ts": "000000000000000145",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 490017,
+      "box_xywh": [
+        0,
+        0,
+        479,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000122",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 485235,
+      "box_xywh": [
+        0,
+        0,
+        615,
+        789
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003716",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 482000,
+      "box_xywh": [
+        0,
+        0,
+        482,
+        1000
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003372",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 476721,
+      "box_xywh": [
+        0,
+        0,
+        483,
+        987
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002842",
+      "frame_ts": "000000000000000025",
+      "class_id": 47,
+      "vtype": "bus_school_03",
+      "area_px2": 474672,
+      "box_xywh": [
+        1583,
+        0,
+        464,
+        1023
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002224",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 464208,
+      "box_xywh": [
+        1591,
+        0,
+        456,
+        1018
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005508",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 461244,
+      "box_xywh": [
+        101,
+        190,
+        798,
+        578
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000930",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 460924,
+      "box_xywh": [
+        19,
+        188,
+        829,
+        556
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004231",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 460611,
+      "box_xywh": [
+        130,
+        166,
+        839,
+        549
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004474",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 456399,
+      "box_xywh": [
+        0,
+        0,
+        471,
+        969
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002495",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_01",
+      "area_px2": 455588,
+      "box_xywh": [
+        187,
+        159,
+        742,
+        614
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006173",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_01",
+      "area_px2": 453888,
+      "box_xywh": [
+        133,
+        233,
+        768,
+        591
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002224",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 451143,
+      "box_xywh": [
+        1606,
+        0,
+        441,
+        1023
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002777",
+      "frame_ts": "000000000000000025",
+      "class_id": 47,
+      "vtype": "bus_school_01",
+      "area_px2": 448074,
+      "box_xywh": [
+        0,
+        0,
+        438,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002224",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 437844,
+      "box_xywh": [
+        1619,
+        0,
+        428,
+        1023
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000442",
+      "frame_ts": "000000000000000025",
+      "class_id": 47,
+      "vtype": "bus_school_01",
+      "area_px2": 436821,
+      "box_xywh": [
+        0,
+        0,
+        427,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002077",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 433260,
+      "box_xywh": [
+        0,
+        20,
+        580,
+        747
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001925",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 419682,
+      "box_xywh": [
+        0,
+        0,
+        619,
+        678
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002113",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_02_flashing",
+      "area_px2": 418077,
+      "box_xywh": [
+        1596,
+        0,
+        451,
+        927
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005156",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 416361,
+      "box_xywh": [
+        0,
+        0,
+        407,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001925",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 415030,
+      "box_xywh": [
+        1,
+        73,
+        686,
+        605
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000245",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 411246,
+      "box_xywh": [
+        0,
+        0,
+        402,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005891",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 407934,
+      "box_xywh": [
+        1212,
+        180,
+        786,
+        519
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003517",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 400330,
+      "box_xywh": [
+        1557,
+        0,
+        490,
+        817
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004474",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 394878,
+      "box_xywh": [
+        0,
+        0,
+        386,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004117",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 393156,
+      "box_xywh": [
+        787,
+        287,
+        1206,
+        326
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002591",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_01",
+      "area_px2": 391017,
+      "box_xywh": [
+        1305,
+        196,
+        697,
+        561
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006010",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 382690,
+      "box_xywh": [
+        0,
+        0,
+        385,
+        994
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005774",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 379533,
+      "box_xywh": [
+        0,
+        0,
+        371,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005774",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 377487,
+      "box_xywh": [
+        0,
+        0,
+        369,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000992",
+      "frame_ts": "000000000000000025",
+      "class_id": 47,
+      "vtype": "bus_school_03",
+      "area_px2": 375765,
+      "box_xywh": [
+        1342,
+        163,
+        705,
+        533
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000038",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 371952,
+      "box_xywh": [
+        0,
+        151,
+        648,
+        574
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005774",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 371349,
+      "box_xywh": [
+        0,
+        0,
+        363,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002792",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 354878,
+      "box_xywh": [
+        1665,
+        0,
+        382,
+        929
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002906",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 349170,
+      "box_xywh": [
+        0,
+        88,
+        515,
+        678
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000559",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_01_flashing",
+      "area_px2": 346620,
+      "box_xywh": [
+        1289,
+        204,
+        654,
+        530
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005215",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 341682,
+      "box_xywh": [
+        0,
+        0,
+        334,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001822",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_04",
+      "area_px2": 336330,
+      "box_xywh": [
+        0,
+        219,
+        666,
+        505
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002515",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 334560,
+      "box_xywh": [
+        1537,
+        87,
+        510,
+        656
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001904",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_04",
+      "area_px2": 329272,
+      "box_xywh": [
+        0,
+        324,
+        1042,
+        316
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003296",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 325312,
+      "box_xywh": [
+        0,
+        278,
+        782,
+        416
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000207",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 322245,
+      "box_xywh": [
+        1732,
+        0,
+        315,
+        1023
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000117",
+      "frame_ts": "000000000000000055",
+      "class_id": 47,
+      "vtype": "bus_school_03_flashing",
+      "area_px2": 319440,
+      "box_xywh": [
+        184,
+        231,
+        660,
+        484
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006151",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 317982,
+      "box_xywh": [
+        0,
+        96,
+        469,
+        678
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004549",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 317880,
+      "box_xywh": [
+        1687,
+        0,
+        360,
+        883
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000020",
+      "frame_ts": "000000000000000205",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 308165,
+      "box_xywh": [
+        23,
+        276,
+        715,
+        431
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006137",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 303744,
+      "box_xywh": [
+        0,
+        84,
+        448,
+        678
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000020",
+      "frame_ts": "000000000000000185",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 293290,
+      "box_xywh": [
+        52,
+        279,
+        695,
+        422
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000110",
+      "frame_ts": "000000000000000035",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 293132,
+      "box_xywh": [
+        0,
+        182,
+        551,
+        532
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002113",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_02_flashing",
+      "area_px2": 288252,
+      "box_xywh": [
+        1741,
+        0,
+        306,
+        942
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004432",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 287310,
+      "box_xywh": [
+        0,
+        0,
+        314,
+        915
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002077",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 271006,
+      "box_xywh": [
+        0,
+        27,
+        358,
+        757
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000016",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 267208,
+      "box_xywh": [
+        1539,
+        220,
+        508,
+        526
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006126",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 264420,
+      "box_xywh": [
+        1595,
+        190,
+        452,
+        585
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004477",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 262624,
+      "box_xywh": [
+        1292,
+        221,
+        566,
+        464
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005921",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 262305,
+      "box_xywh": [
+        1328,
+        261,
+        603,
+        435
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005921",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 260496,
+      "box_xywh": [
+        1338,
+        283,
+        603,
+        432
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000016",
+      "frame_ts": "000000000000000085",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 259458,
+      "box_xywh": [
+        1549,
+        231,
+        498,
+        521
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000016",
+      "frame_ts": "000000000000000135",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 259449,
+      "box_xywh": [
+        1608,
+        191,
+        439,
+        591
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005505",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 247566,
+      "box_xywh": [
+        0,
+        0,
+        242,
+        1023
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001880",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 241128,
+      "box_xywh": [
+        168,
+        249,
+        612,
+        394
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002927",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_02_flashing",
+      "area_px2": 237690,
+      "box_xywh": [
+        91,
+        340,
+        695,
+        342
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005214",
+      "frame_ts": "000000000000000025",
+      "class_id": 47,
+      "vtype": "bus_school_01",
+      "area_px2": 229467,
+      "box_xywh": [
+        0,
+        325,
+        669,
+        343
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000110",
+      "frame_ts": "000000000000000095",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 229245,
+      "box_xywh": [
+        0,
+        172,
+        435,
+        527
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002064",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 218428,
+      "box_xywh": [
+        0,
+        257,
+        538,
+        406
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003383",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 216980,
+      "box_xywh": [
+        0,
+        314,
+        571,
+        380
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003694",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 216941,
+      "box_xywh": [
+        1363,
+        300,
+        541,
+        401
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001569",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 216223,
+      "box_xywh": [
+        1412,
+        286,
+        553,
+        391
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000110",
+      "frame_ts": "000000000000000105",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 216070,
+      "box_xywh": [
+        0,
+        171,
+        410,
+        527
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000016",
+      "frame_ts": "000000000000000165",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 212613,
+      "box_xywh": [
+        1654,
+        197,
+        393,
+        541
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004535",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 212603,
+      "box_xywh": [
+        0,
+        239,
+        491,
+        433
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005832",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 207444,
+      "box_xywh": [
+        1811,
+        22,
+        236,
+        879
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000308",
+      "frame_ts": "000000000000000025",
+      "class_id": 47,
+      "vtype": "bus_school_04",
+      "area_px2": 206829,
+      "box_xywh": [
+        1444,
+        243,
+        603,
+        343
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005657",
+      "frame_ts": "000000000000000025",
+      "class_id": 47,
+      "vtype": "bus_school_04_flashing",
+      "area_px2": 204180,
+      "box_xywh": [
+        0,
+        0,
+        249,
+        820
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001472",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 202557,
+      "box_xywh": [
+        0,
+        270,
+        269,
+        753
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001319",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 196735,
+      "box_xywh": [
+        0,
+        301,
+        511,
+        385
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000110",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 196156,
+      "box_xywh": [
+        0,
+        153,
+        356,
+        551
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000028",
+      "frame_ts": "000000000000000135",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 193800,
+      "box_xywh": [
+        0,
+        283,
+        510,
+        380
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000028",
+      "frame_ts": "000000000000000115",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 192600,
+      "box_xywh": [
+        0,
+        303,
+        535,
+        360
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000028",
+      "frame_ts": "000000000000000155",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 192079,
+      "box_xywh": [
+        0,
+        266,
+        479,
+        401
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000256",
+      "frame_ts": "000000000000000155",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 191160,
+      "box_xywh": [
+        0,
+        150,
+        360,
+        531
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000256",
+      "frame_ts": "000000000000000145",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 189392,
+      "box_xywh": [
+        0,
+        150,
+        356,
+        532
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000028",
+      "frame_ts": "000000000000000105",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 189350,
+      "box_xywh": [
+        0,
+        313,
+        541,
+        350
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000063",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 188670,
+      "box_xywh": [
+        54,
+        296,
+        570,
+        331
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000256",
+      "frame_ts": "000000000000000215",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 187250,
+      "box_xywh": [
+        0,
+        157,
+        350,
+        535
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000063",
+      "frame_ts": "000000000000000195",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 176152,
+      "box_xywh": [
+        0,
+        196,
+        388,
+        454
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001515",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 175272,
+      "box_xywh": [
+        111,
+        373,
+        804,
+        218
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003383",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 171808,
+      "box_xywh": [
+        0,
+        247,
+        364,
+        472
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005916",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 169333,
+      "box_xywh": [
+        118,
+        339,
+        541,
+        313
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000016",
+      "frame_ts": "000000000000000205",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 169332,
+      "box_xywh": [
+        1738,
+        197,
+        309,
+        548
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004374",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 168630,
+      "box_xywh": [
+        1585,
+        296,
+        462,
+        365
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003444",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_01",
+      "area_px2": 165066,
+      "box_xywh": [
+        0,
+        236,
+        366,
+        451
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003230",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 163254,
+      "box_xywh": [
+        181,
+        319,
+        507,
+        322
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001559",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 161931,
+      "box_xywh": [
+        0,
+        128,
+        231,
+        701
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000028",
+      "frame_ts": "000000000000000045",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 161728,
+      "box_xywh": [
+        0,
+        351,
+        532,
+        304
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004046",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 160489,
+      "box_xywh": [
+        0,
+        0,
+        227,
+        707
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000063",
+      "frame_ts": "000000000000000115",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 158620,
+      "box_xywh": [
+        130,
+        311,
+        515,
+        308
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000028",
+      "frame_ts": "000000000000000035",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 156748,
+      "box_xywh": [
+        0,
+        353,
+        526,
+        298
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000274",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 146533,
+      "box_xywh": [
+        1513,
+        309,
+        529,
+        277
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000110",
+      "frame_ts": "000000000000000155",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 145605,
+      "box_xywh": [
+        0,
+        165,
+        255,
+        571
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003645",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 142400,
+      "box_xywh": [
+        0,
+        198,
+        200,
+        712
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001852",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 142215,
+      "box_xywh": [
+        126,
+        307,
+        499,
+        285
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001397",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 142006,
+      "box_xywh": [
+        1845,
+        320,
+        202,
+        703
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": true
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002639",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 138575,
+      "box_xywh": [
+        1444,
+        342,
+        575,
+        241
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004513",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 137214,
+      "box_xywh": [
+        1684,
+        295,
+        363,
+        378
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003163",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 133934,
+      "box_xywh": [
+        1713,
+        310,
+        334,
+        401
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002639",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 132342,
+      "box_xywh": [
+        1564,
+        331,
+        483,
+        274
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001246",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 130260,
+      "box_xywh": [
+        1891,
+        0,
+        156,
+        835
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002034",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_01",
+      "area_px2": 129822,
+      "box_xywh": [
+        62,
+        351,
+        462,
+        281
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005835",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 129064,
+      "box_xywh": [
+        0,
+        305,
+        442,
+        292
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003080",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 127075,
+      "box_xywh": [
+        1472,
+        360,
+        575,
+        221
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001203",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 123930,
+      "box_xywh": [
+        3,
+        369,
+        510,
+        243
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005373",
+      "frame_ts": "000000000000000025",
+      "class_id": 47,
+      "vtype": "bus_school_03",
+      "area_px2": 123096,
+      "box_xywh": [
+        0,
+        0,
+        138,
+        892
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001268",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 121600,
+      "box_xywh": [
+        0,
+        347,
+        380,
+        320
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000799",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 121088,
+      "box_xywh": [
+        1242,
+        436,
+        688,
+        176
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000110",
+      "frame_ts": "000000000000000165",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 121045,
+      "box_xywh": [
+        0,
+        166,
+        215,
+        563
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000265",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 120600,
+      "box_xywh": [
+        1645,
+        290,
+        402,
+        300
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000274",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 119476,
+      "box_xywh": [
+        1565,
+        331,
+        476,
+        251
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004276",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 116640,
+      "box_xywh": [
+        0,
+        269,
+        270,
+        432
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004635",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 110366,
+      "box_xywh": [
+        0,
+        359,
+        397,
+        278
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004528",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 109728,
+      "box_xywh": [
+        1615,
+        373,
+        432,
+        254
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002387",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 106140,
+      "box_xywh": [
+        0,
+        440,
+        610,
+        174
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004635",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 106020,
+      "box_xywh": [
+        46,
+        400,
+        465,
+        228
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003163",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 105544,
+      "box_xywh": [
+        1731,
+        429,
+        316,
+        334
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000113",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 105244,
+      "box_xywh": [
+        195,
+        384,
+        634,
+        166
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000038",
+      "frame_ts": "000000000000000115",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 102422,
+      "box_xywh": [
+        0,
+        169,
+        166,
+        617
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001393",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 100764,
+      "box_xywh": [
+        0,
+        275,
+        324,
+        311
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004611",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 100224,
+      "box_xywh": [
+        100,
+        379,
+        432,
+        232
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004549",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_04_flashing",
+      "area_px2": 99997,
+      "box_xywh": [
+        0,
+        369,
+        361,
+        277
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000150",
+      "frame_ts": "000000000000000035",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 99540,
+      "box_xywh": [
+        1732,
+        265,
+        315,
+        316
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004579",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_03_flashing",
+      "area_px2": 99414,
+      "box_xywh": [
+        0,
+        347,
+        378,
+        263
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004584",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 97672,
+      "box_xywh": [
+        121,
+        380,
+        421,
+        232
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003010",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 94354,
+      "box_xywh": [
+        0,
+        373,
+        494,
+        191
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004288",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_03",
+      "area_px2": 94176,
+      "box_xywh": [
+        42,
+        427,
+        436,
+        216
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001261",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 88193,
+      "box_xywh": [
+        0,
+        319,
+        293,
+        301
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004288",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_03",
+      "area_px2": 86388,
+      "box_xywh": [
+        0,
+        372,
+        313,
+        276
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006264",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 83580,
+      "box_xywh": [
+        115,
+        383,
+        398,
+        210
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004540",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 82820,
+      "box_xywh": [
+        0,
+        383,
+        404,
+        205
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001875",
+      "frame_ts": "000000000000000025",
+      "class_id": 47,
+      "vtype": "bus_school_02_flashing",
+      "area_px2": 82680,
+      "box_xywh": [
+        1891,
+        210,
+        156,
+        530
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004255",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 82474,
+      "box_xywh": [
+        0,
+        371,
+        301,
+        274
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006261",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 82350,
+      "box_xywh": [
+        116,
+        378,
+        366,
+        225
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006267",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 82320,
+      "box_xywh": [
+        0,
+        333,
+        294,
+        280
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004279",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 81838,
+      "box_xywh": [
+        0,
+        233,
+        166,
+        493
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000339",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 81600,
+      "box_xywh": [
+        1537,
+        376,
+        510,
+        160
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004555",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_03",
+      "area_px2": 81532,
+      "box_xywh": [
+        1611,
+        356,
+        436,
+        187
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001601",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 80984,
+      "box_xywh": [
+        1623,
+        449,
+        424,
+        191
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000132",
+      "frame_ts": "000000000000000025",
+      "class_id": 47,
+      "vtype": "bus_school_04",
+      "area_px2": 79534,
+      "box_xywh": [
+        1367,
+        450,
+        494,
+        161
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001601",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 79515,
+      "box_xywh": [
+        1582,
+        448,
+        465,
+        171
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000090",
+      "frame_ts": "000000000000000105",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 79488,
+      "box_xywh": [
+        0,
+        402,
+        432,
+        184
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003054",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 78939,
+      "box_xywh": [
+        144,
+        402,
+        537,
+        147
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004519",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 78195,
+      "box_xywh": [
+        21,
+        385,
+        401,
+        195
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000105",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 77106,
+      "box_xywh": [
+        0,
+        460,
+        543,
+        142
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003621",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 76176,
+      "box_xywh": [
+        1476,
+        438,
+        552,
+        138
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001198",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 74860,
+      "box_xywh": [
+        190,
+        431,
+        380,
+        197
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003493",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 74820,
+      "box_xywh": [
+        1612,
+        457,
+        435,
+        172
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002692",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 73508,
+      "box_xywh": [
+        1656,
+        372,
+        391,
+        188
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003493",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 73108,
+      "box_xywh": [
+        1674,
+        437,
+        373,
+        196
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003645",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 72520,
+      "box_xywh": [
+        0,
+        396,
+        148,
+        490
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004487",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 71905,
+      "box_xywh": [
+        177,
+        392,
+        365,
+        197
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000074",
+      "frame_ts": "000000000000000045",
+      "class_id": 47,
+      "vtype": "bus_school_04",
+      "area_px2": 71550,
+      "box_xywh": [
+        1777,
+        490,
+        270,
+        265
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000105",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 71154,
+      "box_xywh": [
+        179,
+        442,
+        531,
+        134
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000090",
+      "frame_ts": "000000000000000135",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 70929,
+      "box_xywh": [
+        0,
+        361,
+        333,
+        213
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005963",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 70074,
+      "box_xywh": [
+        0,
+        394,
+        306,
+        229
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003080",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 67830,
+      "box_xywh": [
+        1724,
+        358,
+        323,
+        210
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001374",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_03_flashing",
+      "area_px2": 67450,
+      "box_xywh": [
+        1572,
+        467,
+        475,
+        142
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001666",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 66830,
+      "box_xywh": [
+        1884,
+        260,
+        163,
+        410
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004635",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 65664,
+      "box_xywh": [
+        0,
+        347,
+        228,
+        288
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002044",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 65636,
+      "box_xywh": [
+        0,
+        361,
+        269,
+        244
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000092",
+      "frame_ts": "000000000000000185",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 65120,
+      "box_xywh": [
+        81,
+        418,
+        352,
+        185
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000119",
+      "frame_ts": "000000000000000195",
+      "class_id": 47,
+      "vtype": "bus_school_03_stopped",
+      "area_px2": 64960,
+      "box_xywh": [
+        0,
+        479,
+        320,
+        203
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002073",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 63933,
+      "box_xywh": [
+        1744,
+        410,
+        303,
+        211
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002277",
+      "frame_ts": "000000000000000025",
+      "class_id": 47,
+      "vtype": "bus_school_04",
+      "area_px2": 62909,
+      "box_xywh": [
+        1746,
+        415,
+        301,
+        209
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001374",
+      "frame_ts": "000000000000000025",
+      "class_id": 47,
+      "vtype": "bus_school_03_flashing",
+      "area_px2": 62510,
+      "box_xywh": [
+        1568,
+        452,
+        470,
+        133
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001314",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 61248,
+      "box_xywh": [
+        71,
+        396,
+        352,
+        174
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000110",
+      "frame_ts": "000000000000000185",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 59880,
+      "box_xywh": [
+        0,
+        166,
+        120,
+        499
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005911",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 59136,
+      "box_xywh": [
+        69,
+        446,
+        352,
+        168
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000259",
+      "frame_ts": "000000000000000045",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 58236,
+      "box_xywh": [
+        1669,
+        366,
+        276,
+        211
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002290",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 57687,
+      "box_xywh": [
+        1398,
+        460,
+        469,
+        123
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005835",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 57267,
+      "box_xywh": [
+        0,
+        301,
+        189,
+        303
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004576",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 55670,
+      "box_xywh": [
+        126,
+        423,
+        293,
+        190
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001667",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_01",
+      "area_px2": 55577,
+      "box_xywh": [
+        1569,
+        472,
+        373,
+        149
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001245",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 55414,
+      "box_xywh": [
+        0,
+        430,
+        269,
+        206
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006226",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 55198,
+      "box_xywh": [
+        1854,
+        293,
+        193,
+        286
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000259",
+      "frame_ts": "000000000000000055",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 53592,
+      "box_xywh": [
+        1657,
+        370,
+        264,
+        203
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000369",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 52800,
+      "box_xywh": [
+        84,
+        415,
+        480,
+        110
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000024",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 52746,
+      "box_xywh": [
+        1600,
+        368,
+        447,
+        118
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002073",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 52452,
+      "box_xywh": [
+        1859,
+        306,
+        188,
+        279
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000369",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 51615,
+      "box_xywh": [
+        0,
+        415,
+        465,
+        111
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000117",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 51330,
+      "box_xywh": [
+        1508,
+        392,
+        435,
+        118
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000461",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_01",
+      "area_px2": 50949,
+      "box_xywh": [
+        1714,
+        355,
+        333,
+        153
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003443",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_03",
+      "area_px2": 50736,
+      "box_xywh": [
+        13,
+        435,
+        453,
+        112
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000119",
+      "frame_ts": "000000000000000155",
+      "class_id": 47,
+      "vtype": "bus_school_03_stopped",
+      "area_px2": 50008,
+      "box_xywh": [
+        0,
+        492,
+        266,
+        188
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004555",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_03",
+      "area_px2": 49610,
+      "box_xywh": [
+        1805,
+        289,
+        242,
+        205
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004586",
+      "frame_ts": "000000000000000025",
+      "class_id": 47,
+      "vtype": "bus_school_04",
+      "area_px2": 49484,
+      "box_xywh": [
+        1769,
+        410,
+        278,
+        178
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002372",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 48195,
+      "box_xywh": [
+        0,
+        486,
+        405,
+        119
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000134",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 47988,
+      "box_xywh": [
+        1861,
+        332,
+        186,
+        258
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000308",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_04",
+      "area_px2": 47866,
+      "box_xywh": [
+        1865,
+        272,
+        182,
+        263
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000164",
+      "frame_ts": "000000000000000095",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 47759,
+      "box_xywh": [
+        0,
+        378,
+        163,
+        293
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005814",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 47531,
+      "box_xywh": [
+        1728,
+        161,
+        319,
+        149
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000312",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 46762,
+      "box_xywh": [
+        158,
+        455,
+        454,
+        103
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001390",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 46636,
+      "box_xywh": [
+        1691,
+        426,
+        356,
+        131
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003443",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_03",
+      "area_px2": 46545,
+      "box_xywh": [
+        54,
+        435,
+        435,
+        107
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003062",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 46280,
+      "box_xywh": [
+        160,
+        437,
+        356,
+        130
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005984",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_01",
+      "area_px2": 46170,
+      "box_xywh": [
+        0,
+        440,
+        285,
+        162
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004254",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 46053,
+      "box_xywh": [
+        159,
+        438,
+        301,
+        153
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000740",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 45765,
+      "box_xywh": [
+        1588,
+        427,
+        405,
+        113
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000318",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 45186,
+      "box_xywh": [
+        1574,
+        471,
+        443,
+        102
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000740",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 45087,
+      "box_xywh": [
+        1570,
+        435,
+        399,
+        113
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002173",
+      "frame_ts": "000000000000000025",
+      "class_id": 47,
+      "vtype": "bus_school_03",
+      "area_px2": 45018,
+      "box_xywh": [
+        0,
+        41,
+        183,
+        246
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000318",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 44880,
+      "box_xywh": [
+        1580,
+        463,
+        440,
+        102
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000205",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 44556,
+      "box_xywh": [
+        0,
+        440,
+        316,
+        141
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005920",
+      "frame_ts": "000000000000000025",
+      "class_id": 47,
+      "vtype": "bus_school_01_flashing",
+      "area_px2": 44215,
+      "box_xywh": [
+        0,
+        397,
+        239,
+        185
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000165",
+      "frame_ts": "000000000000000155",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 43790,
+      "box_xywh": [
+        140,
+        419,
+        302,
+        145
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004643",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 43400,
+      "box_xywh": [
+        17,
+        389,
+        310,
+        140
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003819",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 43168,
+      "box_xywh": [
+        1763,
+        417,
+        284,
+        152
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006035",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_03_flashing",
+      "area_px2": 42606,
+      "box_xywh": [
+        0,
+        406,
+        263,
+        162
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004577",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 42560,
+      "box_xywh": [
+        0,
+        377,
+        224,
+        190
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000377",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 41818,
+      "box_xywh": [
+        1525,
+        439,
+        406,
+        103
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000377",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 41412,
+      "box_xywh": [
+        1525,
+        441,
+        406,
+        102
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001344",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 41385,
+      "box_xywh": [
+        52,
+        420,
+        267,
+        155
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000236",
+      "frame_ts": "000000000000000155",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 41124,
+      "box_xywh": [
+        0,
+        433,
+        298,
+        138
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004308",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_03_stopped",
+      "area_px2": 41097,
+      "box_xywh": [
+        0,
+        276,
+        103,
+        399
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001390",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 40898,
+      "box_xywh": [
+        1761,
+        411,
+        286,
+        143
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006024",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 40482,
+      "box_xywh": [
+        1701,
+        493,
+        346,
+        117
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001255",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_01",
+      "area_px2": 40053,
+      "box_xywh": [
+        0,
+        472,
+        237,
+        169
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000341",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 39664,
+      "box_xywh": [
+        1751,
+        425,
+        296,
+        134
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000017",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 39528,
+      "box_xywh": [
+        18,
+        476,
+        324,
+        122
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000205",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 39416,
+      "box_xywh": [
+        0,
+        430,
+        379,
+        104
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005890",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 39312,
+      "box_xywh": [
+        0,
+        392,
+        234,
+        168
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000205",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 39000,
+      "box_xywh": [
+        0,
+        440,
+        300,
+        130
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001518",
+      "frame_ts": "000000000000000025",
+      "class_id": 47,
+      "vtype": "bus_school_02_flashing",
+      "area_px2": 38808,
+      "box_xywh": [
+        1593,
+        463,
+        308,
+        126
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000356",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_04",
+      "area_px2": 38448,
+      "box_xywh": [
+        1691,
+        442,
+        356,
+        108
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000236",
+      "frame_ts": "000000000000000165",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 38304,
+      "box_xywh": [
+        0,
+        431,
+        266,
+        144
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001618",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 37534,
+      "box_xywh": [
+        76,
+        444,
+        383,
+        98
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002455",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_03",
+      "area_px2": 37323,
+      "box_xywh": [
+        1656,
+        541,
+        377,
+        99
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000024",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 36160,
+      "box_xywh": [
+        1726,
+        373,
+        320,
+        113
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000121",
+      "frame_ts": "000000000000000115",
+      "class_id": 47,
+      "vtype": "bus_school_01_flashing",
+      "area_px2": 36096,
+      "box_xywh": [
+        1765,
+        428,
+        282,
+        128
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006116",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 36040,
+      "box_xywh": [
+        0,
+        479,
+        340,
+        106
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005856",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 34875,
+      "box_xywh": [
+        149,
+        475,
+        279,
+        125
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001247",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 34606,
+      "box_xywh": [
+        1805,
+        430,
+        242,
+        143
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001247",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 34048,
+      "box_xywh": [
+        1791,
+        426,
+        256,
+        133
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001549",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 33908,
+      "box_xywh": [
+        83,
+        452,
+        346,
+        98
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000356",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_04",
+      "area_px2": 33277,
+      "box_xywh": [
+        1736,
+        442,
+        311,
+        107
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000017",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 33264,
+      "box_xywh": [
+        100,
+        475,
+        297,
+        112
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001808",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 33110,
+      "box_xywh": [
+        1746,
+        400,
+        301,
+        110
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006044",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 32791,
+      "box_xywh": [
+        2,
+        420,
+        271,
+        121
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003676",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 31948,
+      "box_xywh": [
+        24,
+        439,
+        326,
+        98
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004643",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 31354,
+      "box_xywh": [
+        168,
+        426,
+        257,
+        122
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000012",
+      "frame_ts": "000000000000000195",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 30660,
+      "box_xywh": [
+        170,
+        471,
+        365,
+        84
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000017",
+      "frame_ts": "000000000000000095",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 30564,
+      "box_xywh": [
+        142,
+        485,
+        283,
+        108
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000004",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 30360,
+      "box_xywh": [
+        1687,
+        414,
+        165,
+        184
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000252",
+      "frame_ts": "000000000000000095",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 29970,
+      "box_xywh": [
+        1828,
+        420,
+        185,
+        162
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000008",
+      "frame_ts": "000000000000000155",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 29744,
+      "box_xywh": [
+        1515,
+        439,
+        338,
+        88
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001482",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 29325,
+      "box_xywh": [
+        0,
+        355,
+        115,
+        255
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004606",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_04",
+      "area_px2": 29146,
+      "box_xywh": [
+        0,
+        390,
+        118,
+        247
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000119",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_03_stopped",
+      "area_px2": 28864,
+      "box_xywh": [
+        0,
+        547,
+        176,
+        164
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006151",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 28850,
+      "box_xywh": [
+        0,
+        174,
+        50,
+        577
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005890",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 28220,
+      "box_xywh": [
+        0,
+        404,
+        170,
+        166
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000017",
+      "frame_ts": "000000000000000065",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 28016,
+      "box_xywh": [
+        177,
+        492,
+        272,
+        103
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000012",
+      "frame_ts": "000000000000000145",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 27920,
+      "box_xywh": [
+        146,
+        479,
+        349,
+        80
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003034",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 27604,
+      "box_xywh": [
+        1913,
+        442,
+        134,
+        206
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000121",
+      "frame_ts": "000000000000000135",
+      "class_id": 47,
+      "vtype": "bus_school_01_flashing",
+      "area_px2": 27560,
+      "box_xywh": [
+        1835,
+        425,
+        212,
+        130
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001290",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 27552,
+      "box_xywh": [
+        63,
+        471,
+        246,
+        112
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006319",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 27225,
+      "box_xywh": [
+        0,
+        408,
+        165,
+        165
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000012",
+      "frame_ts": "000000000000000115",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 27097,
+      "box_xywh": [
+        125,
+        482,
+        343,
+        79
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000164",
+      "frame_ts": "000000000000000105",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 26700,
+      "box_xywh": [
+        0,
+        400,
+        100,
+        267
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000012",
+      "frame_ts": "000000000000000105",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 26598,
+      "box_xywh": [
+        117,
+        485,
+        341,
+        78
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000038",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 26055,
+      "box_xywh": [
+        0,
+        174,
+        45,
+        579
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002239",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_03",
+      "area_px2": 25482,
+      "box_xywh": [
+        0,
+        445,
+        274,
+        93
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000012",
+      "frame_ts": "000000000000000045",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 25004,
+      "box_xywh": [
+        64,
+        469,
+        329,
+        76
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001214",
+      "frame_ts": "000000000000000025",
+      "class_id": 47,
+      "vtype": "bus_school_04",
+      "area_px2": 24716,
+      "box_xywh": [
+        143,
+        460,
+        167,
+        148
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006249",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 24521,
+      "box_xywh": [
+        1681,
+        454,
+        217,
+        113
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003167",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 24208,
+      "box_xywh": [
+        1869,
+        424,
+        178,
+        136
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001334",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 24072,
+      "box_xywh": [
+        1870,
+        459,
+        177,
+        136
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001244",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 23874,
+      "box_xywh": [
+        1978,
+        446,
+        69,
+        346
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006078",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 23793,
+      "box_xywh": [
+        59,
+        515,
+        231,
+        103
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005984",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 23780,
+      "box_xywh": [
+        62,
+        326,
+        290,
+        82
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002107",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_01",
+      "area_px2": 23529,
+      "box_xywh": [
+        95,
+        432,
+        253,
+        93
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006045",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 23400,
+      "box_xywh": [
+        1743,
+        452,
+        200,
+        117
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000003",
+      "frame_ts": "000000000000000025",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 23349,
+      "box_xywh": [
+        1866,
+        460,
+        181,
+        129
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000124",
+      "frame_ts": "000000000000000055",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 23310,
+      "box_xywh": [
+        1788,
+        431,
+        259,
+        90
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001590",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 23104,
+      "box_xywh": [
+        1662,
+        462,
+        304,
+        76
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000121",
+      "frame_ts": "000000000000000145",
+      "class_id": 47,
+      "vtype": "bus_school_01_flashing",
+      "area_px2": 22880,
+      "box_xywh": [
+        1871,
+        428,
+        176,
+        130
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004447",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 22860,
+      "box_xywh": [
+        0,
+        491,
+        180,
+        127
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000007",
+      "frame_ts": "000000000000000025",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 22698,
+      "box_xywh": [
+        59,
+        543,
+        234,
+        97
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000044",
+      "frame_ts": "000000000000000105",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 22422,
+      "box_xywh": [
+        1946,
+        339,
+        101,
+        222
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000012",
+      "frame_ts": "000000000000000195",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 22304,
+      "box_xywh": [
+        0,
+        476,
+        272,
+        82
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002323",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 22072,
+      "box_xywh": [
+        0,
+        389,
+        124,
+        178
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001620",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 21948,
+      "box_xywh": [
+        1649,
+        468,
+        236,
+        93
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005274",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 21845,
+      "box_xywh": [
+        0,
+        446,
+        257,
+        85
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004509",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 21840,
+      "box_xywh": [
+        0,
+        470,
+        208,
+        105
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001190",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 21266,
+      "box_xywh": [
+        1737,
+        502,
+        217,
+        98
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002621",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 21097,
+      "box_xywh": [
+        1642,
+        488,
+        289,
+        73
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006262",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_03",
+      "area_px2": 20819,
+      "box_xywh": [
+        84,
+        202,
+        191,
+        109
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003595",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 20698,
+      "box_xywh": [
+        1697,
+        456,
+        262,
+        79
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000195",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_02_stopped",
+      "area_px2": 20680,
+      "box_xywh": [
+        186,
+        437,
+        235,
+        88
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005086",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 20562,
+      "box_xywh": [
+        1661,
+        474,
+        298,
+        69
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000012",
+      "frame_ts": "000000000000000145",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 20436,
+      "box_xywh": [
+        0,
+        485,
+        262,
+        78
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004339",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 20300,
+      "box_xywh": [
+        0,
+        466,
+        175,
+        116
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003399",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 19950,
+      "box_xywh": [
+        165,
+        542,
+        285,
+        70
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006082",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 19926,
+      "box_xywh": [
+        14,
+        473,
+        243,
+        82
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001303",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 19923,
+      "box_xywh": [
+        54,
+        464,
+        229,
+        87
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006333",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 19809,
+      "box_xywh": [
+        20,
+        468,
+        213,
+        93
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003595",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 19734,
+      "box_xywh": [
+        1757,
+        451,
+        253,
+        78
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002081",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 19536,
+      "box_xywh": [
+        37,
+        398,
+        148,
+        132
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003399",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 19448,
+      "box_xywh": [
+        82,
+        531,
+        286,
+        68
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_2",
+      "scene": "scene_000012",
+      "frame_ts": "000000000000000115",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 19327,
+      "box_xywh": [
+        0,
+        488,
+        251,
+        77
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002239",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_03",
+      "area_px2": 19158,
+      "box_xywh": [
+        0,
+        456,
+        206,
+        93
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003595",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 18924,
+      "box_xywh": [
+        1795,
+        441,
+        249,
+        76
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000785",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 18720,
+      "box_xywh": [
+        1641,
+        463,
+        240,
+        78
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005931",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 18360,
+      "box_xywh": [
+        0,
+        394,
+        108,
+        170
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000785",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 18330,
+      "box_xywh": [
+        1687,
+        452,
+        235,
+        78
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005963",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 18144,
+      "box_xywh": [
+        0,
+        406,
+        84,
+        216
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000121",
+      "frame_ts": "000000000000000155",
+      "class_id": 47,
+      "vtype": "bus_school_01_flashing",
+      "area_px2": 18078,
+      "box_xywh": [
+        1909,
+        432,
+        138,
+        131
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005923",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 17974,
+      "box_xywh": [
+        1785,
+        472,
+        209,
+        86
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005703",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 17850,
+      "box_xywh": [
+        0,
+        509,
+        175,
+        102
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001466",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 17630,
+      "box_xywh": [
+        157,
+        456,
+        215,
+        82
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000252",
+      "frame_ts": "000000000000000045",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 17550,
+      "box_xywh": [
+        1930,
+        411,
+        117,
+        150
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001303",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 17480,
+      "box_xywh": [
+        0,
+        448,
+        184,
+        95
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001190",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 17266,
+      "box_xywh": [
+        1681,
+        509,
+        194,
+        89
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000117",
+      "frame_ts": "000000000000000055",
+      "class_id": 47,
+      "vtype": "bus_school_02_stopped",
+      "area_px2": 17064,
+      "box_xywh": [
+        24,
+        521,
+        216,
+        79
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003791",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 16898,
+      "box_xywh": [
+        1706,
+        427,
+        142,
+        119
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000117",
+      "frame_ts": "000000000000000045",
+      "class_id": 47,
+      "vtype": "bus_school_02_stopped",
+      "area_px2": 16827,
+      "box_xywh": [
+        46,
+        517,
+        213,
+        79
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000117",
+      "frame_ts": "000000000000000035",
+      "class_id": 47,
+      "vtype": "bus_school_02_stopped",
+      "area_px2": 16748,
+      "box_xywh": [
+        67,
+        512,
+        212,
+        79
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004447",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 16700,
+      "box_xywh": [
+        142,
+        504,
+        167,
+        100
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004398",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 16560,
+      "box_xywh": [
+        1867,
+        509,
+        180,
+        92
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001208",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 16198,
+      "box_xywh": [
+        87,
+        480,
+        182,
+        89
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005390",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_01",
+      "area_px2": 16119,
+      "box_xywh": [
+        20,
+        358,
+        199,
+        81
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005155",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 16104,
+      "box_xywh": [
+        1803,
+        482,
+        244,
+        66
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005984",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 15912,
+      "box_xywh": [
+        0,
+        337,
+        204,
+        78
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004030",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_01",
+      "area_px2": 15250,
+      "box_xywh": [
+        1925,
+        460,
+        122,
+        125
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002086",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 15052,
+      "box_xywh": [
+        1994,
+        200,
+        53,
+        284
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005755",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_01_flashing",
+      "area_px2": 14596,
+      "box_xywh": [
+        140,
+        468,
+        164,
+        89
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_001175",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_02_flashing",
+      "area_px2": 14400,
+      "box_xywh": [
+        0,
+        454,
+        80,
+        180
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005898",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 14399,
+      "box_xywh": [
+        0,
+        399,
+        121,
+        119
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "adverse_weather_batch_1",
+      "scene": "scene_000006",
+      "frame_ts": "000000000000000095",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 13802,
+      "box_xywh": [
+        0,
+        480,
+        134,
+        103
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004127",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 13144,
+      "box_xywh": [
+        1736,
+        510,
+        124,
+        106
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004127",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 12810,
+      "box_xywh": [
+        1925,
+        523,
+        122,
+        105
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004294",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 11842,
+      "box_xywh": [
+        1985,
+        418,
+        62,
+        191
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004170",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 11620,
+      "box_xywh": [
+        1881,
+        469,
+        166,
+        70
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006212",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 11556,
+      "box_xywh": [
+        1841,
+        458,
+        108,
+        107
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006212",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 11016,
+      "box_xywh": [
+        0,
+        351,
+        162,
+        68
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004279",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 10696,
+      "box_xywh": [
+        0,
+        305,
+        28,
+        382
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005335",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 10292,
+      "box_xywh": [
+        0,
+        386,
+        124,
+        83
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005193",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 10185,
+      "box_xywh": [
+        159,
+        427,
+        97,
+        105
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005344",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 9991,
+      "box_xywh": [
+        0,
+        447,
+        103,
+        97
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006252",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 9775,
+      "box_xywh": [
+        0,
+        466,
+        85,
+        115
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003772",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_04_flashing",
+      "area_px2": 9702,
+      "box_xywh": [
+        198,
+        505,
+        147,
+        66
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005963",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 9120,
+      "box_xywh": [
+        0,
+        0,
+        40,
+        228
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": true,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005984",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 9028,
+      "box_xywh": [
+        0,
+        335,
+        122,
+        74
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004509",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 8925,
+      "box_xywh": [
+        0,
+        460,
+        85,
+        105
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004391",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_02_flashing",
+      "area_px2": 8905,
+      "box_xywh": [
+        1740,
+        348,
+        137,
+        65
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003778",
+      "frame_ts": "000000000000000175",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 8694,
+      "box_xywh": [
+        1815,
+        419,
+        161,
+        54
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006088",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_02_stopped",
+      "area_px2": 7752,
+      "box_xywh": [
+        1971,
+        508,
+        76,
+        102
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003352",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_02_stopped",
+      "area_px2": 7645,
+      "box_xywh": [
+        57,
+        495,
+        139,
+        55
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005883",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_02",
+      "area_px2": 7220,
+      "box_xywh": [
+        1897,
+        488,
+        95,
+        76
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006036",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 7125,
+      "box_xywh": [
+        0,
+        497,
+        95,
+        75
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_002604",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 6804,
+      "box_xywh": [
+        1881,
+        446,
+        81,
+        84
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003352",
+      "frame_ts": "000000000000000175",
+      "class_id": 47,
+      "vtype": "bus_school_02_stopped",
+      "area_px2": 6215,
+      "box_xywh": [
+        0,
+        494,
+        113,
+        55
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_004162",
+      "frame_ts": "000000000000000075",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 6120,
+      "box_xywh": [
+        0,
+        456,
+        90,
+        68
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005931",
+      "frame_ts": "000000000000000075",
+      "class_id": 47,
+      "vtype": "bus_school_03_flashing",
+      "area_px2": 5989,
+      "box_xywh": [
+        1806,
+        540,
+        113,
+        53
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_005858",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 5733,
+      "box_xywh": [
+        26,
+        453,
+        91,
+        63
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006082",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 5715,
+      "box_xywh": [
+        2002,
+        434,
+        45,
+        127
+      ],
+      "edge_flags": {
+        "left": false,
+        "right": true,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003834",
+      "frame_ts": "000000000000000125",
+      "class_id": 47,
+      "vtype": "bus_school_01_flashing",
+      "area_px2": 5508,
+      "box_xywh": [
+        0,
+        454,
+        81,
+        68
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_003595",
+      "frame_ts": "000000000000000025",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 5439,
+      "box_xywh": [
+        0,
+        437,
+        49,
+        111
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_006082",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_coach_01",
+      "area_px2": 5332,
+      "box_xywh": [
+        0,
+        457,
+        62,
+        86
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    },
+    {
+      "split": "normal_weather_sampled",
+      "scene": "scene_000301",
+      "frame_ts": "000000000000000125",
+      "class_id": 4,
+      "vtype": "bus_city_01",
+      "area_px2": 5254,
+      "box_xywh": [
+        171,
+        463,
+        74,
+        71
+      ],
+      "edge_flags": {
+        "left": true,
+        "right": false,
+        "top": false,
+        "bottom": false
+      }
+    }
+  ]
+}
