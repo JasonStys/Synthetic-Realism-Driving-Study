@@ -8,6 +8,12 @@
 # local scratch / exports (not versioned)
 organized/
 
+# Repo-root one-off scripts (notebook patches, audits); force-add with git add -f if needed
+/_*.py
+
+# Scratch notebook render checks
+phase1_model_training/notebooks/_check_nb*.png
+
 # python
 __pycache__/
 *.pyc
