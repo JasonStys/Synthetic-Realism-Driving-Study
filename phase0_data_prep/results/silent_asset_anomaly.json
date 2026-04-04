@@ -1,0 +1,333 @@
+{
+  "description": "Silent Asset Audit: class_ids present in raw RealDriveSim simulation labels that are absent from the BTL 3-class COCO annotation set. These unannotated objects cause unexplained false-positive penalties in the Safety Robustness evaluation.",
+  "l3_raw_taxonomy": {
+    "1": {
+      "sample_vtypes": [
+        "bicycle_city_01",
+        "bicycle_mountainbike_01",
+        "bicycle_rental_bike_01"
+      ],
+      "btl_mapping": "UNMAPPED",
+      "infrastructure": false
+    },
+    "2": {
+      "sample_vtypes": [
+        "char_alexandra_003",
+        "char_alvin_004",
+        "char_amber_003",
+        "char_beatrice_005",
+        "char_cody_007"
+      ],
+      "btl_mapping": "pedestrian",
+      "infrastructure": false
+    },
+    "4": {
+      "sample_vtypes": [
+        "bus_city_01",
+        "bus_coach_01"
+      ],
+      "btl_mapping": "UNMAPPED",
+      "infrastructure": false
+    },
+    "5": {
+      "sample_vtypes": [
+        "compact_hatchback_01",
+        "compact_hatchback_01_ride",
+        "compact_luxury_001",
+        "compact_mini_01",
+        "compact_mini_02"
+      ],
+      "btl_mapping": "car",
+      "infrastructure": false
+    },
+    "6": {
+      "sample_vtypes": [
+        "caravan_medium_01"
+      ],
+      "btl_mapping": "UNMAPPED",
+      "infrastructure": false
+    },
+    "7": {
+      "sample_vtypes": [
+        "construction_backhoe_01",
+        "construction_front_loader_01"
+      ],
+      "btl_mapping": "UNMAPPED",
+      "infrastructure": false
+    },
+    "8": {
+      "sample_vtypes": [
+        "mesh_segmentation_crosswalk_0",
+        "mesh_segmentation_crosswalk_1",
+        "mesh_segmentation_crosswalk_10",
+        "mesh_segmentation_crosswalk_11",
+        "mesh_segmentation_crosswalk_12"
+      ],
+      "btl_mapping": "UNMAPPED",
+      "infrastructure": true
+    },
+    "10": {
+      "sample_vtypes": [
+        "arm_round_flat_0300l",
+        "arm_round_flat_0550l",
+        "arm_round_flat_0850l"
+      ],
+      "btl_mapping": "UNMAPPED",
+      "infrastructure": true
+    },
+    "13": {
+      "sample_vtypes": [
+        "motorcycle_cruiser_01",
+        "motorcycle_cruiser_02",
+        "motorcycle_custom_01",
+        "motorcycle_moped_01",
+        "motorcycle_moped_02"
+      ],
+      "btl_mapping": "UNMAPPED",
+      "infrastructure": false
+    },
+    "14": {
+      "sample_vtypes": [
+        "char_alexandra_003",
+        "char_alvin_004",
+        "char_amber_003",
+        "char_beatrice_005",
+        "char_cody_007"
+      ],
+      "btl_mapping": "pedestrian",
+      "infrastructure": false
+    },
+    "17": {
+      "sample_vtypes": [
+        "SM_Dumpster_01_VarB",
+        "SM_MessageBoard_Folding_01",
+        "waste_bin_32gal_01_recycle_wornheavy",
+        "waste_bin_64gal_01_recycle_wornheavy"
+      ],
+      "btl_mapping": "UNMAPPED",
+      "infrastructure": false
+    },
+    "22": {
+      "sample_vtypes": [
+        "SK_char_stephen_003",
+        "char_adanna_007",
+        "char_alexandra_003",
+        "char_alvin_004",
+        "char_amber_003"
+      ],
+      "btl_mapping": "pedestrian",
+      "infrastructure": false
+    },
+    "30": {
+      "sample_vtypes": [
+        "SM_TrafficCone_010_12",
+        "SM_TrafficCone_010_18",
+        "SM_TrafficCone_010_28",
+        "SM_TrafficCone_010_38",
+        "SM_TrafficCone_011_18"
+      ],
+      "btl_mapping": "UNMAPPED",
+      "infrastructure": true
+    },
+    "33": {
+      "sample_vtypes": [
+        "trafficLight_2B_11V_12R_mast01",
+        "trafficLight_3B_111V_12R_mast010",
+        "trafficLight_3B_111V_12R_mast010_B",
+        "trafficLight_3B_111V_12R_mast010_BT",
+        "trafficLight_3B_111V_12R_mast100_BT"
+      ],
+      "btl_mapping": "UNMAPPED",
+      "infrastructure": true
+    },
+    "34": {
+      "sample_vtypes": [
+        "sign_us_fed_R1-1_stop_01",
+        "sign_us_fed_R2-1_speedLimit_25_24_01",
+        "sign_us_fed_R2-1_speedLimit_40_24_01",
+        "sign_us_fed_R6-1L_oneWay_01",
+        "sign_us_fed_R6-1R_oneWay_01"
+      ],
+      "btl_mapping": "UNMAPPED",
+      "infrastructure": true
+    },
+    "35": {
+      "sample_vtypes": [
+        "train_city_01"
+      ],
+      "btl_mapping": "UNMAPPED",
+      "infrastructure": false
+    },
+    "36": {
+      "sample_vtypes": [
+        "construction_truck_pickup_01",
+        "truck_ambulance_01",
+        "truck_garbage_rear_loader_01",
+        "truck_semi_01",
+        "truck_semi_02"
+      ],
+      "btl_mapping": "truck",
+      "infrastructure": false
+    },
+    "38": {
+      "sample_vtypes": [
+        "SM_conduit_01A",
+        "SM_utilitypole_01",
+        "post_round_metal_0500h_08r",
+        "post_round_metal_0910h_12r",
+        "post_round_metal_0910h_18r"
+      ],
+      "btl_mapping": "UNMAPPED",
+      "infrastructure": true
+    },
+    "43": {
+      "sample_vtypes": [
+        "SM_TrashCan_Green_01"
+      ],
+      "btl_mapping": "UNMAPPED",
+      "infrastructure": true
+    },
+    "47": {
+      "sample_vtypes": [
+        "bus_school_01",
+        "bus_school_01_flashing",
+        "bus_school_02",
+        "bus_school_04_flashing"
+      ],
+      "btl_mapping": "UNMAPPED",
+      "infrastructure": false
+    },
+    "53": {
+      "sample_vtypes": [
+        "SM_TrashBag_01_Var_A",
+        "SM_TrashBag_01_Var_B",
+        "SM_TrashBag_01_Var_C",
+        "SM_TrashBag_01_Var_D",
+        "SM_TrashBag_Lrg_01"
+      ],
+      "btl_mapping": "UNMAPPED",
+      "infrastructure": true
+    },
+    "62": {
+      "sample_vtypes": [
+        "SM_BikeStand_01",
+        "bike_rack_02",
+        "bike_rack_low_01"
+      ],
+      "btl_mapping": "UNMAPPED",
+      "infrastructure": false
+    },
+    "63": {
+      "sample_vtypes": [
+        "Blueprint''/Game/pd/Blueprints/Environment/Parking/BP_ParkingSpace.BP_ParkingSpace''"
+      ],
+      "btl_mapping": "UNMAPPED",
+      "infrastructure": true
+    },
+    "70": {
+      "sample_vtypes": [
+        "SM_wheel_stopper_L_01",
+        "SM_wheel_stopper_R_01"
+      ],
+      "btl_mapping": "UNMAPPED",
+      "infrastructure": true
+    },
+    "104": {
+      "sample_vtypes": [
+        "construction_dumptruck_01",
+        "truck_cement_mixer_01"
+      ],
+      "btl_mapping": "truck",
+      "infrastructure": false
+    }
+  },
+  "unmapped_object_ids": [
+    1,
+    4,
+    6,
+    7,
+    13,
+    17,
+    35,
+    47,
+    62
+  ],
+  "silent_assets": {
+    "1": {
+      "sample_vtypes": [
+        "bicycle_city_01",
+        "bicycle_mountainbike_01",
+        "bicycle_rental_bike_01"
+      ],
+      "anomaly_label": "bicycle"
+    },
+    "4": {
+      "sample_vtypes": [
+        "bus_city_01",
+        "bus_coach_01"
+      ],
+      "anomaly_label": "bus"
+    },
+    "6": {
+      "sample_vtypes": [
+        "caravan_medium_01"
+      ],
+      "anomaly_label": "caravan"
+    },
+    "7": {
+      "sample_vtypes": [
+        "construction_backhoe_01",
+        "construction_front_loader_01"
+      ],
+      "anomaly_label": "construction_vehicle"
+    },
+    "13": {
+      "sample_vtypes": [
+        "motorcycle_cruiser_01",
+        "motorcycle_cruiser_02",
+        "motorcycle_custom_01",
+        "motorcycle_moped_01",
+        "motorcycle_moped_02"
+      ],
+      "anomaly_label": "motorcycle"
+    },
+    "17": {
+      "sample_vtypes": [
+        "SM_Dumpster_01_VarB",
+        "SM_MessageBoard_Folding_01",
+        "waste_bin_32gal_01_recycle_wornheavy",
+        "waste_bin_64gal_01_recycle_wornheavy"
+      ],
+      "anomaly_label": "other"
+    },
+    "35": {
+      "sample_vtypes": [
+        "train_city_01"
+      ],
+      "anomaly_label": "train"
+    },
+    "47": {
+      "sample_vtypes": [
+        "bus_school_01",
+        "bus_school_01_flashing",
+        "bus_school_02",
+        "bus_school_04_flashing"
+      ],
+      "anomaly_label": "bus"
+    },
+    "62": {
+      "sample_vtypes": [
+        "SM_BikeStand_01",
+        "bike_rack_02",
+        "bike_rack_low_01"
+      ],
+      "anomaly_label": "other"
+    }
+  },
+  "bus_class_ids": [
+    4,
+    47
+  ],
+  "bus_impact_pct_coco": 6.0,
+  "l1_l2_status": "Only car/pedestrian/truck in COCO \u2014 no silent assets"
+}
