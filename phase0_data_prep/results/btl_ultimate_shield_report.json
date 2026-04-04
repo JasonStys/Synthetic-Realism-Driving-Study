@@ -4,7 +4,7 @@
   "gates_fail": 12,
   "gates_warn": 1,
   "gates_total": 90,
-  "shield_time_s": 4.62,
+  "shield_time_s": 4.39,
   "gates": [
     {
       "label": "CUDA available",

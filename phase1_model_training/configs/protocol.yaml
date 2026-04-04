@@ -83,3 +83,46 @@ stage2:
   lidar_verification_threshold: 5         # T >= 5 LiDAR pts to verify a box
   map_baseline_rgb_only: 0.443            # L3 RGB-only reference (44.3%)
   map_target_lidar_fusion: 0.629          # L3 LiDAR-verified target (62.9%)
+
+# ── Phase 2: DSI Style Inversion + L4 Generative Cohort ─────────────────────
+# Full protocol: phase2_generative/docs/DSI_L4_PROTOCOL.md
+
+dsi:
+  # S* = argmin_S  E||ε - ε_θ(z_t, t, C_i(y_S))||²₂
+  config: phase2_generative/configs/dsi_config.yaml
+  base_model: "runwayml/stable-diffusion-v1-5"
+  placeholder_token: "<rds-style>"
+  init_word: "photograph"
+  steps: 3000
+  lr: 5.0e-4
+  batch_size: 4
+  target_domain:
+    - split: realdrivesim_adverse_weather_batch_1
+      n_images: 1000
+    - split: cityscapes_val
+      n_images: 500
+  output_token: phase2_generative/outputs/dsi_token/S_star.pt
+
+l4_generative:
+  config: phase2_generative/configs/l4_generation.yaml
+  base_model: "runwayml/stable-diffusion-v1-5"
+  guidance_scale: 2.0           # Low CFG → maximum background diversity
+  num_inference_steps: 50
+  images_per_class: 2513        # 3 × 2513 = 7539 (matches BTL volume)
+  classes: [car, pedestrian, truck]
+  prompt_template: "class inside background"   # Places365 urban categories
+  wordnet_augmentation: true    # Hypernym + definition injection
+  annotation_method: grounding_dino
+  annotation_threshold: 0.30
+  coco_json: Datasets/cache/btl/phase0_final/generative_l4/train_coco.json
+
+efficiency_bridge:
+  variants:
+    A: {label: "L3 RGB-only",          foundation: L3,    extra: none}
+    B: {label: "L3 + LiDAR fusion",    foundation: L3,    extra: lidar}
+    C: {label: "L3 + DSI alignment",   foundation: L3,    extra: dsi}
+    D: {label: "L4 Generative",        foundation: L4,    extra: none}
+    E: {label: "L3 + L4 joint",        foundation: L3+L4, extra: none}
+  total_configs: 552            # 396 original + 156 L4/DSI configs
+  hypothesis: "H0: DSI (C/D) provides no higher mAP/image than LiDAR (B) at r in [0.1, 0.5]"
+  rejection_criterion: "p < 0.05, Wilcoxon signed-rank across 4 architectures, >=3 consecutive increments"

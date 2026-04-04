@@ -1,0 +1,42 @@
+# DSI Style Token Optimisation — Hyperparameters
+# S* = argmin_S  E||ε - ε_θ(z_t, t, C_i(y_S))||²₂
+
+model:
+  base: "runwayml/stable-diffusion-v1-5"
+  revision: "main"
+  dtype: "float16"             # AMP — fits RTX A5500 at 512²
+
+token:
+  num_tokens: 1                # Single style token per DSI protocol
+  init_word: "photograph"      # Nearest semantic initialisation
+  placeholder: "<rds-style>"   # Placeholder string in vocabulary
+
+target_domain:
+  sources:
+    - split: realdrivesim_adverse_weather_batch_1
+      n_images: 1000
+      root: "Datasets/synthetic/RealDriveSim/images__adverse_weather_batch_1"
+    - split: cityscapes_val
+      n_images: 500
+      root: "Datasets/real/Cityscapes/leftImg8bit/val"
+  image_size: 512              # VAE encode resolution
+  augment: true                # Random horizontal flip + colour jitter
+
+optimisation:
+  steps: 3000
+  optimizer: adamw
+  lr: 5.0e-4
+  lr_scheduler: cosine
+  lr_min: 1.0e-5
+  batch_size: 4
+  gradient_clip: 1.0
+  timestep_sampling: uniform   # t ~ U[1, 1000]
+  seed: 42
+
+checkpointing:
+  interval: 500                # Save S_500, S_1000, …, S_3000
+  output_dir: "phase2_generative/outputs/dsi_token"
+
+logging:
+  log_every: 50
+  loss_window: 100             # Rolling average window for loss reporting
