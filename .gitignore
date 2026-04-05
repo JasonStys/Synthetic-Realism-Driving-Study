@@ -28,6 +28,9 @@ venv/
 .DS_Store
 Thumbs.db
 
+# Root-level PyTorch / Ultralytics checkpoints (large binaries)
+/*.pt
+
 # local datasets — too large for git
 Datasets/
 

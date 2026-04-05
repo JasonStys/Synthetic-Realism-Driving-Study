@@ -57,21 +57,43 @@ def _build_yolov10(pretrained: bool) -> nn.Module:
 
 
 class _UltralyticsWrapper(nn.Module):
-    """Thin wrapper so Ultralytics YOLO plays nicely with DDP + our training loop."""
+    """Thin wrapper so Ultralytics YOLO plays nicely with DDP + our training loop.
+
+    Stores yolo.model (the inner nn.Module) as self.model so that PyTorch's
+    .train(mode) / .parameters() walks work correctly.  The outer YOLO object
+    (which overrides .train() as a training launcher) is kept as a plain
+    Python reference (_yolo_ref) so it is NOT registered as a submodule.
+    """
     def __init__(self, yolo_model, nc: int):
         super().__init__()
-        self.yolo = yolo_model
-        # Override num classes on the detection head
-        self.yolo.model.nc = nc
+        self.model    = yolo_model.model    # inner nn.Module — registered correctly
+        self.model.nc = nc                  # override num classes on Detect head
+        # Store outer YOLO ref outside nn.Module's parameter tracking so that
+        # PyTorch's .train(mode) walk never reaches it (YOLO.train() is not
+        # the standard nn.Module method — it launches a training job).
+        object.__setattr__(self, "_yolo_ref", yolo_model)
+
+        # Ultralytics v8DetectionLoss reads model.args as an attr-accessible
+        # object (hyp.box, hyp.cls, hyp.dfl).  When instantiated outside the
+        # Ultralytics training pipeline, model.args is a bare 5-key dict that
+        # lacks the loss hyperparameters.  Merge in YOLOv8 defaults and wrap.
+        _YOLO_LOSS_DEFAULTS = {"box": 7.5, "cls": 0.5, "dfl": 1.5}
+        base = self.model.args if isinstance(self.model.args, dict) else {}
+        merged = {**_YOLO_LOSS_DEFAULTS, **base}   # base overrides defaults
+        from types import SimpleNamespace
+        self.model.args = SimpleNamespace(**merged)
+
+        # Ultralytics loads YOLO weights with requires_grad=False outside its
+        # own training pipeline.  Enable gradients for all parameters so that
+        # our custom training loop can compute and backprop the loss.
+        for p in self.model.parameters():
+            p.requires_grad_(True)
 
     def forward(self, images: torch.Tensor, targets: list[dict] | None = None):
-        if self.training and targets is not None:
-            # Pass through Ultralytics training path
-            return self.yolo.model(images)
-        return self.yolo.model(images)
+        return self.model(images)
 
     def save_weights(self, path: Path):
-        torch.save(self.yolo.model.state_dict(), path)
+        torch.save(self.model.state_dict(), path)
 
 
 # ---------------------------------------------------------------------------
