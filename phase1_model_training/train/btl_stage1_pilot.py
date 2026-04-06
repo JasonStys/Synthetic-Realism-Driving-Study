@@ -456,6 +456,11 @@ class BTLDataset(Dataset):
         cohort_dir = BTL_COHORT_ROOT / _LEVEL_DIR[level]
         self.level   = level
         self.augment = augment
+        # img_root: parent of the "Datasets/" tree.
+        # COCO file_name is stored as "Datasets/synthetic/..." so we need the
+        # directory that contains "Datasets/".  BTL_COHORT_ROOT lives inside
+        # Datasets/cache/btl/phase0_final so parents[3] is that directory.
+        self._img_root = BTL_COHORT_ROOT.parents[3]
 
         # Load COCO
         coco     = json.loads((cohort_dir / "train_coco.json").read_bytes())
@@ -494,7 +499,7 @@ class BTLDataset(Dataset):
 
     def __getitem__(self, idx: int):
         img_meta = self.images[idx]
-        img_path = WORKSPACE / img_meta["file_name"]
+        img_path = self._img_root / img_meta["file_name"]
 
         img    = self._PIL.open(img_path).convert("RGB")
         w_orig, h_orig = img.size
@@ -899,6 +904,9 @@ def main():
     ap.add_argument("--adapt_ratio",  type=float, default=0.1,
                     help="Fraction of KITTI to use for adaptation (0.1 = 10%%)")
     ap.add_argument("--workspace",    default=".", type=str)
+    ap.add_argument("--data_root",    default=None, type=str,
+                    help="Override Datasets/ root (default: <workspace>/Datasets). "
+                         "Use when data lives outside the repo, e.g. on HPC shared storage.")
     ap.add_argument("--no-wandb",     action="store_true")
     ap.add_argument("--smoke",        action="store_true",
                     help="Smoke test: 1 batch per epoch, no real validation")
@@ -907,6 +915,13 @@ def main():
 
     workspace = Path(args.workspace).resolve()
     cfg       = load_protocol()
+
+    # Override Datasets root if --data_root supplied (e.g. HPC shared storage)
+    if args.data_root is not None:
+        data_root = Path(args.data_root).resolve()
+        global BTL_COHORT_ROOT, KITTI_ROOT
+        BTL_COHORT_ROOT = data_root / "cache" / "btl" / "phase0_final"
+        KITTI_ROOT      = data_root / "real" / "kitti" / "training"
 
     # -----------------------------------------------------------------------
     # DDP init
