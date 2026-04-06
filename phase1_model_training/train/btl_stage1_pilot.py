@@ -404,6 +404,20 @@ _BTL_IMG_MEAN = [0.485, 0.456, 0.406]
 _BTL_IMG_STD  = [0.229, 0.224, 0.225]
 
 
+def _hwc_f32_np_to_chw_torch(img_np: np.ndarray) -> torch.Tensor:
+    """H×W×C float32 ndarray → C×H×W tensor without ``torch.from_numpy``.
+
+    With NumPy 2.x + older PyTorch wheels, ``torch.from_numpy`` can raise
+    ``RuntimeError: Numpy is not available`` inside forked DataLoader workers.
+    Copying via ``tobytes`` + ``torch.frombuffer`` avoids the NumPy C-API bridge.
+    """
+    img_c = np.ascontiguousarray(img_np, dtype=np.float32)
+    # bytearray: writable buffer (torch warns on read-only bytes from tobytes)
+    buf = bytearray(img_c.tobytes(order="C"))
+    t_hwc = torch.frombuffer(buf, dtype=torch.float32, count=img_c.size).reshape(img_c.shape)
+    return t_hwc.permute(2, 0, 1).clone()
+
+
 def _btl_linear(img_np: np.ndarray) -> np.ndarray:
     """L1 physics: strict linear clamp — PBR renders already in linear light."""
     return np.clip(img_np, 0.0, 1.0)
@@ -516,7 +530,7 @@ class BTLDataset(Dataset):
             img_np = np.nan_to_num(img_np, nan=0.0, posinf=1.0, neginf=0.0)
 
         img_t = T.functional.normalize(
-            torch.from_numpy(img_np).permute(2, 0, 1),
+            _hwc_f32_np_to_chw_torch(img_np),
             mean=_BTL_IMG_MEAN, std=_BTL_IMG_STD,
         )
 

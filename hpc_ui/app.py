@@ -12,6 +12,7 @@ Then SSH tunnel from local:
 
 from __future__ import annotations
 
+from html import escape as html_escape
 import json
 import os
 import re
@@ -61,6 +62,11 @@ st.set_page_config(
 # ─────────────────────────────────────────────────────────────────────────────
 # Helpers
 # ─────────────────────────────────────────────────────────────────────────────
+
+def _has_local_nvidia_gpu() -> bool:
+    """True if this machine exposes a GPU device (login nodes usually do not)."""
+    return Path("/dev/nvidia0").exists()
+
 
 def _gpu_info() -> dict:
     """Parse nvidia-smi into structured info."""
@@ -163,6 +169,38 @@ def _is_process_running(search: str) -> bool:
             return False
 
 
+def _pilot_training_running_for_level(level: str) -> bool:
+    """
+    True only if a real btl_stage1_pilot.py training process is alive for this level.
+
+    Broad ``pgrep -f btl_stage1_pilot`` matches editors, ripgrep, Streamlit smoke tests, etc.
+    We require the script path and ``--level L1|L3`` on the same command line.
+    """
+    if level not in ("L1", "L3"):
+        return False
+    needle_level = f"--level {level}"
+    try:
+        out = subprocess.check_output(
+            ["pgrep", "-af", r"btl_stage1_pilot\.py"],
+            stderr=subprocess.DEVNULL,
+            text=True,
+        )
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return False
+    noise = (
+        "streamlit", "grep", "rg ", "vim ", "nvim ", "less ", "more ",
+        "code ", "cursor ", "nano ", "emacs", "git ", "tail ", "head ",
+    )
+    for line in out.strip().splitlines():
+        low = line.lower()
+        if any(n in low for n in noise):
+            continue
+        if "btl_stage1_pilot.py" not in line or needle_level not in line:
+            continue
+        return True
+    return False
+
+
 def _adaptation_matrix() -> pd.DataFrame:
     """Build 396-cell status DataFrame. Checks for output .pt files."""
     rows = []
@@ -252,8 +290,19 @@ with tab1:
     st.subheader("GPU Health (A5500)")
     gpu_info = _gpu_info()
     if not gpu_info["ok"]:
-        st.error(f"nvidia-smi failed: {gpu_info.get('error', 'unknown')}")
-        st.info("Run this dashboard from the GPU allocation node (e.g. gpu002 after salloc).")
+        if not _has_local_nvidia_gpu():
+            st.info(
+                "**GPU panel not available on this host** — no `/dev/nvidia0` (normal on "
+                "**login / CPU nodes**). COCO and KITTI checks below still apply.\n\n"
+                "For live A5500 stats, start Streamlit on a GPU node (e.g. inside "
+                "`salloc` on **gpu002**), then SSH-tunnel to **that** machine’s "
+                "`localhost:8501` (tunneling only to the login node will not reach it)."
+            )
+            with st.expander("Technical detail (nvidia-smi)"):
+                st.code(str(gpu_info.get("error", "unknown")), language="text")
+        else:
+            st.error(f"nvidia-smi failed: {gpu_info.get('error', 'unknown')}")
+            st.warning("GPU device node exists but `nvidia-smi` failed — check driver / permissions.")
     else:
         gpus = gpu_info["gpus"]
         if not gpus:
@@ -279,6 +328,8 @@ with tab1:
         st.success("2× A5500 detected — dual-GPU DDP available (`--nproc_per_node=2`)")
     elif gpu_info["ok"] and len(gpu_info.get("gpus", [])) == 1:
         st.info("1× GPU detected — single-GPU mode (`--nproc_per_node=1`)")
+    elif not _has_local_nvidia_gpu():
+        st.info("NCCL / multi-GPU: N/A on this host (no local GPU).")
     else:
         st.warning("GPU status unknown — NCCL check skipped")
 
@@ -386,7 +437,7 @@ with tab2:
         else:
             st.info(f"Verdict: {l1_verdict}")
 
-        l1_running = _is_process_running("btl_stage1_pilot") and _pilot_log(arch_sel, "L1").exists()
+        l1_running = _pilot_training_running_for_level("L1")
         if l1_running:
             st.warning("Pilot running…")
         else:
@@ -407,7 +458,7 @@ with tab2:
         else:
             st.info(f"Verdict: {l3_verdict}")
 
-        l3_running = _is_process_running("btl_stage1_pilot") and _pilot_log(arch_sel, "L3").exists()
+        l3_running = _pilot_training_running_for_level("L3")
         if l3_running:
             st.warning("Pilot running…")
         else:
@@ -613,13 +664,21 @@ with tab4:
 
     bridge_pivot = df_bridge.pivot(index="arch", columns="level", values="bridged")
     bridge_display = bridge_pivot.map(lambda x: "DONE" if x else "PENDING")
-    _style_fn = lambda v: (
-        "background-color: #1a7a1a; color: white" if v == "DONE"
-        else "background-color: #7a1a1a; color: white"
-    )
-    st.dataframe(
-        bridge_display.style.map(_style_fn),
-        use_container_width=True,
+    # Avoid pandas Styler — requires jinja2 (often missing with user-site pandas).
+    _cols = "".join(f"<th>{html_escape(str(c))}</th>" for c in bridge_display.columns)
+    _rows = []
+    for arch in bridge_display.index:
+        tds = f"<td><b>{html_escape(str(arch))}</b></td>"
+        for level in bridge_display.columns:
+            v = bridge_display.loc[arch, level]
+            bg = "#1a7a1a" if v == "DONE" else "#7a1a1a"
+            tds += f"<td style='background:{bg};color:#fff;padding:8px;text-align:center'>{html_escape(str(v))}</td>"
+        _rows.append(f"<tr>{tds}</tr>")
+    st.markdown(
+        "<table style='width:100%;border-collapse:collapse'>"
+        f"<thead><tr><th>arch</th>{_cols}</tr></thead>"
+        f"<tbody>{''.join(_rows)}</tbody></table>",
+        unsafe_allow_html=True,
     )
 
     # ── Adaptation grid ──────────────────────────────────────────────────
