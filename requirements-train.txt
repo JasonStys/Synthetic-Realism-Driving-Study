@@ -2,6 +2,7 @@
 torch>=2.0
 ultralytics>=8.0.200
 torchmetrics>=1.4.0
+pycocotools>=2.0.6
 PyYAML>=6.0
 # HEIF/HEIC support — avoids Ultralytics auto-pip mid-run when opening some assets
 pi-heif>=1.0
