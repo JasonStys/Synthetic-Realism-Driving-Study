@@ -32,6 +32,7 @@ import streamlit as st
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PILOT_OUTPUTS = REPO_ROOT / "phase1_model_training" / "outputs" / "pilot"
 FOUNDATION_OUTPUTS = REPO_ROOT / "phase1_model_training" / "outputs" / "foundation"
+WANDB_RUN_IDS_DIR = REPO_ROOT / "phase1_model_training" / "outputs" / "wandb_run_ids"
 ADAPT_OUTPUTS = REPO_ROOT / "phase1_model_training" / "outputs" / "adaptation"
 PHASE0_ROOT = REPO_ROOT / "Datasets" / "cache" / "btl" / "phase0_final"
 KITTI_ROOT = REPO_ROOT / "Datasets" / "real" / "kitti" / "training"
@@ -636,9 +637,39 @@ with tab3:
 
     # ── W&B / MLflow links ─────────────────────────────────────────────────
     st.subheader("W&B / MLflow Integration")
+    st.caption(
+        "Foundation runs write `phase1_model_training/outputs/wandb_run_ids/<arch>_<level>.json` "
+        "(run_id + URL) on successful `wandb.init` — use the table below for one-click opens."
+    )
+    if WANDB_RUN_IDS_DIR.is_dir():
+        rows = []
+        for p in sorted(WANDB_RUN_IDS_DIR.glob("*.json")):
+            try:
+                d = json.loads(p.read_text(encoding="utf-8", errors="replace"))
+                rows.append(
+                    {
+                        "run": p.stem,
+                        "run_id": d.get("run_id", ""),
+                        "url": d.get("run_url", ""),
+                    }
+                )
+            except Exception:
+                continue
+        if rows:
+            st.markdown("**Registered W&B runs (Foundation)**")
+            for r in rows:
+                url = r.get("url") or ""
+                if url:
+                    st.markdown(f"- `{r['run']}` — `{r['run_id']}` — [open run]({url})")
+                else:
+                    st.markdown(f"- `{r['run']}` — `{r['run_id']}`")
+        else:
+            st.info("No `*.json` sidecars yet — start a foundation job with W&B enabled.")
+    else:
+        st.info(f"Directory not found yet: `{WANDB_RUN_IDS_DIR}`")
+
     st.info(
-        "Paste your W&B run URL below to track Mixup discriminative power gains.\n"
-        "Or configure `wandb_run_id` in `protocol.yaml` to auto-link."
+        "Manual link: paste a W&B run URL to bookmark a run not yet in the sidecar table."
     )
     wb_url = st.text_input("W&B run URL", placeholder="https://wandb.ai/…")
     if wb_url:

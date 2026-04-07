@@ -67,6 +67,10 @@ logging:
   metrics: [mAP50, mAP50_95, per_class_AP50, per_class_F1]
   pedestrian_pivot_threshold: 0.60   # F1 alert if Pedestrian F1 < 60%
   checkpoint_interval: 10            # epochs
+  # Optional: point MLflow at fast cluster scratch (default: <repo>/mlflow file store)
+  # mlflow_tracking_uri: "file:///scratch/$USER/mlflow"
+  # Optional W&B project override (default: experiment.name = btl_phase1_foundation)
+  # wandb_project: btl_phase1_foundation
 
 output:
   weights_dir: phase1_model_training/outputs/weights

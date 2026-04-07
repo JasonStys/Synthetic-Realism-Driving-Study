@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import logging
 import os
 import random
@@ -83,9 +84,14 @@ def _mlflow_run_id_path(workspace: Path, run_name: str) -> Path:
 def _init_mlflow(cfg: dict, run_name: str, workspace: Path):
     try:
         import mlflow
+        log_cfg = cfg.get("logging") or {}
+        custom_uri = log_cfg.get("mlflow_tracking_uri")
         mlflow_dir = workspace / "mlflow"
-        mlflow_dir.mkdir(exist_ok=True)
-        mlflow.set_tracking_uri(f"file://{mlflow_dir}")
+        mlflow_dir.mkdir(parents=True, exist_ok=True)
+        if custom_uri:
+            mlflow.set_tracking_uri(custom_uri)
+        else:
+            mlflow.set_tracking_uri(f"file://{mlflow_dir.resolve()}")
         mlflow.set_experiment(cfg["experiment"]["name"])
 
         # Resume existing run if run_id sidecar exists
@@ -115,21 +121,32 @@ def _init_mlflow(cfg: dict, run_name: str, workspace: Path):
         return None
 
 
-def _init_wandb(cfg: dict, run_name: str):
+def _init_wandb(cfg: dict, run_name: str, arch: str, level: str):
+    """
+    Partition runs in the W&B UI by foundation level (group) and architecture
+    (job_type + tags) to avoid cross-level collisions in ROI / matrix views.
+    """
     try:
         import wandb
+        log_cfg = cfg.get("logging") or {}
+        project = log_cfg.get("wandb_project") or cfg["experiment"]["name"]
         wandb.init(
-            project=cfg["experiment"]["name"],
+            project=project,
             name=run_name,
+            group=f"Foundation-{level}",
+            job_type=arch,
+            tags=[arch, level, "stage1_foundation"],
             config={
-                "lr":           cfg["training"]["lr"],
-                "weight_decay": cfg["training"]["weight_decay"],
-                "batch_size":   cfg["training"]["base_batch_size"],
-                "grad_accum":   cfg["training"]["grad_accum_steps"],
-                "mixup_alpha":  cfg["augmentation"]["mixup_alpha"],
-                "epochs":       cfg["experiment"]["epochs"],
-                "image_size":   cfg["data"]["image_size"],
-                "amp":          cfg["training"]["amp"],
+                "architecture":     arch,
+                "foundation_level": level,
+                "lr":               cfg["training"]["lr"],
+                "weight_decay":     cfg["training"]["weight_decay"],
+                "batch_size":       cfg["training"]["base_batch_size"],
+                "grad_accum":       cfg["training"]["grad_accum_steps"],
+                "mixup_alpha":      cfg["augmentation"]["mixup_alpha"],
+                "epochs":           cfg["experiment"]["epochs"],
+                "image_size":       cfg["data"]["image_size"],
+                "amp":              cfg["training"]["amp"],
             },
             resume="allow",
         )
@@ -138,6 +155,22 @@ def _init_wandb(cfg: dict, run_name: str):
     except Exception as e:
         log.warning(f"W&B init failed (non-fatal): {e}")
         return None
+
+
+def _persist_wandb_run_link(workspace: Path, run_name: str, wandb_mod) -> None:
+    """Write run id + URL for Streamlit / ops (local JSON sidecar)."""
+    try:
+        run = wandb_mod.run
+        if run is None:
+            return
+        out_dir = workspace / "phase1_model_training" / "outputs" / "wandb_run_ids"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        url = getattr(run, "url", None)
+        payload = {"run_name": run_name, "run_id": run.id, "run_url": url}
+        (out_dir / f"{run_name}.json").write_text(json.dumps(payload, indent=2))
+        log.info(f"W&B run link -> {out_dir / (run_name + '.json')}")
+    except Exception as e:
+        log.warning(f"W&B sidecar write failed (non-fatal): {e}")
 
 
 def _log_metrics(mlflow, wandb, metrics: dict, step: int):
@@ -465,10 +498,18 @@ def main():
     if is_main():
         mlflow_run = _init_mlflow(cfg, run_name, workspace)
         if not args.no_wandb:
-            wandb_run = _init_wandb(cfg, run_name)
+            wandb_run = _init_wandb(cfg, run_name, args.arch, args.level)
+            if wandb_run:
+                _persist_wandb_run_link(workspace, run_name, wandb_run)
         runs_dir = workspace / cfg["output"]["runs_dir"] / run_name
         runs_dir.mkdir(parents=True, exist_ok=True)
         writer = SummaryWriter(runs_dir)
+        log.info(
+            f"[LOGGING_HEARTBEAT] MLflow={'CONNECTED' if mlflow_run else 'OFF'} | "
+            f"W&B={'CONNECTED' if wandb_run else 'OFF'} | "
+            f"mixup_alpha={cfg['augmentation']['mixup_alpha']} | "
+            f"epochs={epochs} (protocol lock)"
+        )
 
     # Data — find local TARs or stream from HuggingFace
     tar_paths = find_local_tars(workspace, cohort["name"])
