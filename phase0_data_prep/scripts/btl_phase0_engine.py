@@ -43,8 +43,15 @@ Run
 ---
   python phase0_data_prep/scripts/btl_phase0_engine.py --workspace .
 
-  # Standardize only (no upload):
+  # Standardize only (JSON/COCO audit — does NOT create .tar shards):
   python phase0_data_prep/scripts/btl_phase0_engine.py --workspace . --standardize-only
+
+  # Materialize WebDataset .tar shards locally (no Hugging Face) for Stage 1 foundation.
+  # Requires train_coco.json + train_frames.json under each cohort (run standardization first if missing):
+  python phase0_data_prep/scripts/btl_phase0_engine.py --workspace . --materialize-tars-local
+
+  # One-shot: standardize then write shards into phase0_final/<cohort>/*.tar
+  python phase0_data_prep/scripts/btl_phase0_engine.py --workspace . --standardize-only --materialize-tars-local
 
   # Upload only (uses existing phase0_final output):
   python phase0_data_prep/scripts/btl_phase0_engine.py --workspace . --upload-only
@@ -1224,6 +1231,70 @@ def _resolve_calib(rds_root: Path, scene_id: str, split: str) -> Path | None:
 
 
 # ============================================================================
+#  LOCAL WEBDATASET MATERIALIZATION (no HF — Stage 1 foundation I/O)
+# ============================================================================
+def run_materialize_local_shards(ws: Path, phase0_dir: Path) -> None:
+    """
+    Build shard-*.tar files under phase0_final/<cohort>/ using the same
+    scale factors and build_tar_shard() path as HF upload, without network I/O.
+
+    btl_stage1_foundation.find_local_tars() globs ``*.tar`` in each cohort dir.
+    """
+    print("\n" + "=" * 64)
+    print("PHASE 0: LOCAL WEBDATASET SHARDS (materialize-tars-local)")
+    print("=" * 64)
+
+    DATASETS_LOCAL = [
+        ("urbansyn", "L2"),
+        ("synscapes", "L1"),
+        ("realdrivesim", "L3"),
+    ]
+    _KNOWN_SCALES = {
+        ds_key: _read_scale_factor(phase0_dir / ds_key, ds_key)
+        for ds_key in ("urbansyn", "synscapes", "realdrivesim")
+    }
+
+    for ds_key, btl_level in DATASETS_LOCAL:
+        ds_dir = phase0_dir / ds_key
+        coco_p = ds_dir / "train_coco.json"
+        frames_p = ds_dir / "train_frames.json"
+        if not coco_p.is_file():
+            print(f"\nSKIP {ds_key} — no {coco_p.name} in {ds_dir}")
+            continue
+        if not frames_p.is_file():
+            print(f"\nSKIP {ds_key} — no {frames_p.name} in {ds_dir}")
+            continue
+
+        scale_f = _KNOWN_SCALES[ds_key]
+        is_rds = ds_key == "realdrivesim"
+        frames = _iter_frames_from_manifest(frames_p, ws)
+        for fr in frames:
+            fr["btl_level"] = btl_level
+            fr["dataset_name"] = ds_key
+
+        n_shards = math.ceil(len(frames) / SHARD_SIZE)
+        print(f"\n{ds_key} ({btl_level})  |  {len(frames):,} frames  |  {n_shards} shards  |  scale={scale_f:.6f}")
+
+        for si in range(n_shards):
+            chunk = frames[si * SHARD_SIZE : (si + 1) * SHARD_SIZE]
+            shard_name = f"shard-{si:06d}-of-{n_shards:06d}.tar"
+            shard_path = ds_dir / shard_name
+            print(f"  [{si + 1:>4}/{n_shards}] {shard_name} ... ", end="", flush=True)
+            try:
+                n_written, sha256 = build_tar_shard(
+                    chunk, shard_path, scale_f, ws, coco_p, is_rds
+                )
+            except Exception as e:
+                print(f"BUILD FAILED: {e}")
+                continue
+            shard_mb = shard_path.stat().st_size / 1e6
+            print(f"{n_written} frames  {shard_mb:.0f} MB  sha={sha256[:12]}...")
+            (ds_dir / f"{shard_name}.sha256").write_text(sha256)
+
+        print(f"  -> wrote {n_shards} shard(s) under {ds_dir}")
+
+
+# ============================================================================
 #  HF UPLOAD ENGINE
 # ============================================================================
 def _sha256_file(path: Path) -> str:
@@ -1382,7 +1453,11 @@ def main() -> None:
     ap.add_argument("--temp-dir",          type=Path, default=Path("hf_phase0_temp"))
     ap.add_argument("--progress-file",     type=Path, default=Path("phase0_data_prep/hf_phase0_progress.json"))
     ap.add_argument("--balance-trials",    type=int,  default=BALANCE_TRIALS)
-    ap.add_argument("--standardize-only",  action="store_true")
+    ap.add_argument("--standardize-only",  action="store_true",
+                    help="Write JSON/COCO manifests + audit only (no .tar, no HF).")
+    ap.add_argument("--materialize-tars-local", action="store_true",
+                    help="Build WebDataset *.tar under phase0_final/<cohort>/ (no HF). "
+                         "Pair with --standardize-only to run both in one process.")
     ap.add_argument("--upload-only",       action="store_true")
     ap.add_argument("--reset-progress",    type=str,  default=None,
                     help="Comma-separated dataset keys to reset (e.g. realdrivesim,synscapes)")
@@ -1416,14 +1491,11 @@ def main() -> None:
 
     stats: dict[str, dict] = {}
 
-    if not args.upload_only:
-        print("\n" + "="*64)
-        print("PHASE 0: STANDARDIZATION")
-        print("="*64)
-        stats = run_standardization(WORKSPACE_ROOT, out_dir, args.balance_trials)
-        write_audit_csv(stats, audit_csv)
+    if args.upload_only and args.materialize_tars_local:
+        print("ERROR: use either --upload-only or --materialize-tars-local, not both.")
+        return
 
-    if not args.standardize_only:
+    if args.upload_only:
         print("\n" + "="*64)
         print("PHASE 0: HUGGINGFACE UPLOAD")
         print("="*64)
@@ -1431,6 +1503,43 @@ def main() -> None:
             print("ERROR: huggingface_hub not installed. pip install huggingface_hub")
             return
         run_upload(WORKSPACE_ROOT, out_dir, temp_dir, progress_file)
+        print("\nDone.")
+        return
+
+    if args.materialize_tars_local:
+        if args.standardize_only:
+            print("\n" + "="*64)
+            print("PHASE 0: STANDARDIZATION")
+            print("="*64)
+            stats = run_standardization(WORKSPACE_ROOT, out_dir, args.balance_trials)
+            write_audit_csv(stats, audit_csv)
+        run_materialize_local_shards(WORKSPACE_ROOT, out_dir)
+        print("\nDone.")
+        return
+
+    if args.standardize_only:
+        print("\n" + "="*64)
+        print("PHASE 0: STANDARDIZATION")
+        print("="*64)
+        stats = run_standardization(WORKSPACE_ROOT, out_dir, args.balance_trials)
+        write_audit_csv(stats, audit_csv)
+        print("\nDone.")
+        return
+
+    # Default: standardize + HF upload
+    print("\n" + "="*64)
+    print("PHASE 0: STANDARDIZATION")
+    print("="*64)
+    stats = run_standardization(WORKSPACE_ROOT, out_dir, args.balance_trials)
+    write_audit_csv(stats, audit_csv)
+
+    print("\n" + "="*64)
+    print("PHASE 0: HUGGINGFACE UPLOAD")
+    print("="*64)
+    if not _HAS_HF:
+        print("ERROR: huggingface_hub not installed. pip install huggingface_hub")
+        return
+    run_upload(WORKSPACE_ROOT, out_dir, temp_dir, progress_file)
 
     print("\nDone.")
 
