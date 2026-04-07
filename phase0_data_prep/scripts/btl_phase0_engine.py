@@ -799,7 +799,9 @@ def run_standardization(ws: Path, out_dir: Path, trials: int) -> dict[str, dict]
     """
     rds_root = ws / "Datasets/synthetic/RealDriveSim"
     us_root  = ws / "Datasets/synthetic/UrbanSyn"
-    syn_coco = ws / "Datasets/cache/btl/hf_unified_7539/synscapes/train_coco.json"
+    syn_coco_hf = ws / "Datasets/cache/btl/hf_unified_7539/synscapes/train_coco.json"
+    syn_coco_fb = out_dir / "synscapes" / "train_coco.json"
+    syn_coco = syn_coco_hf if syn_coco_hf.is_file() else syn_coco_fb
     syn_img  = ws / "Datasets/synthetic/Synscapes"
 
     out_dir.mkdir(parents=True, exist_ok=True)
