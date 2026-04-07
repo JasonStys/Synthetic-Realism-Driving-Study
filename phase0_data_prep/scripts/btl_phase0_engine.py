@@ -764,6 +764,43 @@ def _build_synscapes_inventory(coco_path: Path, img_root: Path) -> list[Synscape
     return frames
 
 
+def _synscapes_coco_usable(path: Path) -> bool:
+    """True if file looks like a full COCO manifest, not an empty writer stub."""
+    if not path.is_file():
+        return False
+    try:
+        sz = path.stat().st_size
+    except OSError:
+        return False
+    # Unified Synscapes COCO is tens of MB; avoid parsing large files.
+    if sz >= 500_000:
+        return True
+    try:
+        with open(path, encoding="utf-8") as f:
+            coco = json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return False
+    return len(coco.get("images", [])) >= 100
+
+
+def _resolve_synscapes_coco(ws: Path, out_dir: Path) -> Path:
+    """Pick input COCO for inventory. Skips truncated train_coco.json if backups exist."""
+    syn_dir = out_dir / "synscapes"
+    candidates = [
+        ws / "Datasets/cache/btl/hf_unified_7539/synscapes/train_coco.json",
+        syn_dir / "train_coco.bak.json",
+        syn_dir / "train_coco.pre_oob_clip.json",
+        syn_dir / "train_coco.json",
+    ]
+    for p in candidates:
+        if _synscapes_coco_usable(p):
+            return p.resolve()
+    tried = "\n".join(f"    {c}" for c in candidates)
+    raise FileNotFoundError(
+        "No usable Synscapes COCO (need HF export or a multi-image train_coco). Tried:\n" + tried
+    )
+
+
 # ============================================================================
 #  VOLUME + JSD BALANCER  (best-of-N random subsets)
 # ============================================================================
@@ -799,9 +836,7 @@ def run_standardization(ws: Path, out_dir: Path, trials: int) -> dict[str, dict]
     """
     rds_root = ws / "Datasets/synthetic/RealDriveSim"
     us_root  = ws / "Datasets/synthetic/UrbanSyn"
-    syn_coco_hf = ws / "Datasets/cache/btl/hf_unified_7539/synscapes/train_coco.json"
-    syn_coco_fb = out_dir / "synscapes" / "train_coco.json"
-    syn_coco = syn_coco_hf if syn_coco_hf.is_file() else syn_coco_fb
+    syn_coco = _resolve_synscapes_coco(ws, out_dir)
     syn_img  = ws / "Datasets/synthetic/Synscapes"
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -838,6 +873,7 @@ def run_standardization(ws: Path, out_dir: Path, trials: int) -> dict[str, dict]
     # L1 - Synscapes
     # ------------------------------------------------------------------
     print("\n[L1] Synscapes")
+    print(f"  COCO source: {syn_coco}")
     syn_frames = _build_synscapes_inventory(syn_coco, syn_img)
     sel_syn = _best_subset(syn_frames, UNIFIED_N, target_hist_norm, trials, seed=42)
     med_syn = _median_area(sel_syn)
