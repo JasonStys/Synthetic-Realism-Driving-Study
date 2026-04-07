@@ -724,11 +724,21 @@ def _build_synscapes_inventory(coco_path: Path, img_root: Path) -> list[Synscape
 
     frames = []
     for im in coco.get("images", []):
-        fn  = im.get("file_name", "")
-        rel = Path(fn)
-        if len(rel.parts) > 2:
-            rel = Path(*rel.parts[2:])
-        p = img_root / rel
+        fn = im.get("file_name", "")
+        if not fn:
+            continue
+        # COCO file_name is often workspace-relative, e.g.
+        # Datasets/synthetic/Synscapes/Synscapes/img/rgb/15659.png
+        # img_root is .../Datasets/synthetic/Synscapes → RGB lives at img_root/Synscapes/img/rgb/...
+        syn_rel_prefix = "Datasets/synthetic/Synscapes/"
+        if syn_rel_prefix in fn.replace("\\", "/"):
+            norm = fn.replace("\\", "/")
+            p = img_root / norm.split(syn_rel_prefix, 1)[1]
+        else:
+            rel = Path(fn)
+            if len(rel.parts) > 2:
+                rel = Path(*rel.parts[2:])
+            p = img_root / rel
         if not p.is_file():
             continue
         raw_anns = id2anns.get(im["id"], [])
