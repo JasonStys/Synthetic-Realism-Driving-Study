@@ -806,6 +806,55 @@ def train_one_epoch(
 # Validation  (mAP50 proxy via IoU-matched TP/FP counting)
 # ---------------------------------------------------------------------------
 
+def _yolo_predict_boxes_batch(
+    model: nn.Module, images: torch.Tensor, device: torch.device
+) -> list[dict]:
+    """
+    Decode YOLOv8 detections for the pilot validator.
+
+    Training feeds **ImageNet-normalized** tensors (values can exceed 1.0).
+    ``YOLO.predict()`` treats any tensor with max>1 as 0–255 and divides by 255,
+    which destroys those inputs and yields ~0 mAP.  We instead run the inner
+    ``DetectionModel`` (same as training) and apply Ultralytics NMS; xyxy are in
+    the same 640×640 space as KITTI targets.
+    """
+    inner = getattr(model, "model", None)
+    if inner is None:
+        return []
+    from ultralytics.utils import nms as u_nms
+
+    imgs = images.detach().float()
+    if imgs.device != device:
+        imgs = imgs.to(device)
+    raw = inner(imgs)
+    if isinstance(raw, (list, tuple)):
+        raw = raw[0]
+    # conf low so weak early checkpoints still contribute to the proxy metric
+    det_batch = u_nms.non_max_suppression(
+        raw,
+        conf_thres=0.001,
+        iou_thres=0.45,
+        classes=None,
+        agnostic=False,
+        multi_label=True,
+        max_det=300,
+        nc=0,
+    )
+    preds: list[dict] = []
+    for d in det_batch:
+        if d is None or len(d) == 0:
+            preds.append({
+                "boxes":  torch.zeros(0, 4, device=device),
+                "scores": torch.zeros(0, device=device),
+            })
+        else:
+            preds.append({
+                "boxes":  d[:, :4],
+                "scores": d[:, 4],
+            })
+    return preds
+
+
 @torch.no_grad()
 def validate(model: nn.Module, loader: DataLoader, device: torch.device) -> dict:
     """
@@ -819,8 +868,18 @@ def validate(model: nn.Module, loader: DataLoader, device: torch.device) -> dict
 
     for images, targets in loader:
         images = images.to(device, non_blocking=True)
-        with autocast(enabled=True):
-            preds = model(images)   # inference mode: returns list of detections
+        preds = _yolo_predict_boxes_batch(model, images, device)
+        if getattr(model, "model", None) is None:
+            raise RuntimeError(
+                "btl_stage1_pilot.validate expects YOLOv8 (_UltralyticsWrapper with inner .model)."
+            )
+        B = len(targets)
+        while len(preds) < B:
+            preds.append({
+                "boxes": torch.zeros(0, 4, device=device),
+                "scores": torch.zeros(0, device=device),
+            })
+        preds = preds[:B]
 
         for pred, tgt in zip(preds, targets):
             gt_boxes  = tgt["boxes"].to(device)   # [G, 4] x1y1x2y2
