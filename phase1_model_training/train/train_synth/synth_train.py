@@ -1,0 +1,473 @@
+# -*- coding: utf-8 -*-
+"""
+synth_train.py — Synthetic-Only DINO & Faster R-CNN Training Pipeline
+
+Trains on 100% of the selected synthetic cohort, validates on 100% of the KITTI
+training split each epoch. Saves run_summary.json and best epoch per_image_results.json.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+import random
+import time
+from pathlib import Path
+from typing import Optional
+
+import numpy as np
+import torch
+import torch.distributed as dist
+import torch.nn as nn
+from torch.cuda.amp import GradScaler, autocast
+from torch.nn.parallel import DistributedDataParallel as DDP
+from torch.utils.data import DataLoader, Dataset
+from torchvision import transforms as T
+
+from augment import DetectionAugment, DINOMultiCrop, mixup_batch
+from dataset import make_loader
+from lidar_projection import LiDARProjector, verify_detections_batch, lidar_verification_stats
+from metrics import BTLMetrics
+from models import build_model
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    datefmt="%H:%M:%S",
+)
+log = logging.getLogger(__name__)
+
+# KITTI class -> BTL category_id mapping
+KITTI_TO_BTL: dict[str, int] = {
+    "Car":            1,
+    "Van":            1,
+    "Pedestrian":     2,
+    "Person_sitting": 2,
+    "Truck":          3,
+}
+
+# ---------------------------------------------------------------------------
+# DDP helpers
+# ---------------------------------------------------------------------------
+def is_ddp() -> bool:
+    return dist.is_available() and dist.is_initialized()
+
+def is_main() -> bool:
+    if not is_ddp():
+        return True
+    return dist.get_rank() == 0
+
+def local_rank() -> int:
+    return int(os.environ.get("LOCAL_RANK", 0))
+
+def world_size() -> int:
+    if is_ddp():
+        return dist.get_world_size()
+    return 1
+
+def set_seed(seed: int):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+def load_protocol(workspace: Path) -> dict:
+    import yaml
+    cfg_path = workspace / "phase1_model_training" / "configs" / "protocol.yaml"
+    with open(cfg_path) as f:
+        return yaml.safe_load(f)
+
+# ---------------------------------------------------------------------------
+# KITTI Dataset (100% Validation)
+# ---------------------------------------------------------------------------
+class KITTIDataset(Dataset):
+    IMG_SIZE = (640, 640)
+    
+    def __init__(self, img_dir: Path, lbl_dir: Path):
+        self.img_paths = sorted(list(img_dir.glob("*.png")))
+        self.lbl_dir = lbl_dir
+        self.transform = T.Compose([
+            T.ToTensor(),
+            T.Resize(self.IMG_SIZE, antialias=True),
+            T.Normalize(mean=[0.485, 0.456, 0.406],
+                        std =[0.229, 0.224, 0.225]),
+        ])
+
+    def __len__(self) -> int:
+        return len(self.img_paths)
+
+    def __getitem__(self, idx: int):
+        from PIL import Image
+        img_path = self.img_paths[idx]
+        lbl_path = self.lbl_dir / img_path.with_suffix(".txt").name
+        
+        img = Image.open(img_path).convert("RGB")
+        w_orig, h_orig = img.width, img.height
+        img_t = self.transform(img)
+        
+        sx = self.IMG_SIZE[1] / w_orig
+        sy = self.IMG_SIZE[0] / h_orig
+        
+        boxes, labels = [], []
+        if lbl_path.exists():
+            for line in lbl_path.read_text().strip().splitlines():
+                parts = line.split()
+                if len(parts) < 9:
+                    continue
+                cls_str = parts[0]
+                btl_id = KITTI_TO_BTL.get(cls_str)
+                if btl_id is None:
+                    continue
+                x1, y1, x2, y2 = float(parts[4]), float(parts[5]), float(parts[6]), float(parts[7])
+                x1 *= sx; x2 *= sx; y1 *= sy; y2 *= sy
+                if x2 > x1 and y2 > y1:
+                    boxes.append([x1, y1, x2, y2])
+                    labels.append(btl_id)
+                    
+        targets = {
+            "boxes":  torch.tensor(boxes,  dtype=torch.float32) if boxes else torch.zeros((0, 4), dtype=torch.float32),
+            "labels": torch.tensor(labels, dtype=torch.int64)   if labels else torch.zeros((0,),  dtype=torch.int64),
+            "filename": img_path.name
+        }
+        return img_t, targets
+
+def _kitti_collate(batch):
+    images = torch.stack([b[0] for b in batch])
+    targets = [b[1] for b in batch]
+    return images, targets
+
+def make_kitti_loader(data_dir: Path, batch_size: int, num_workers: int = 4) -> Optional[DataLoader]:
+    img_dir = data_dir / "real" / "kitti" / "training" / "image_2"
+    lbl_dir = data_dir / "real" / "kitti" / "training" / "label_2"
+    
+    if not img_dir.exists():
+        log.warning(f"KITTI image_2 not found at {img_dir}")
+        return None
+        
+    dataset = KITTIDataset(img_dir, lbl_dir)
+    sampler = torch.utils.data.distributed.DistributedSampler(dataset, shuffle=False) if is_ddp() else None
+    
+    return DataLoader(
+        dataset,
+        batch_size=batch_size,
+        sampler=sampler,
+        shuffle=False,
+        num_workers=num_workers,
+        pin_memory=True,
+        drop_last=False,
+        collate_fn=_kitti_collate,
+    )
+
+def _find_local_tars(data_dir: Path, cohort_name: str) -> list[str]:
+    base = (data_dir / "cache" / "btl" / "phase0_final" / cohort_name).resolve()
+    tars = sorted(base.rglob("*.tar"))
+    if not tars:
+        raise FileNotFoundError(f"CRITICAL HPC DATA ERROR: No .tar files found anywhere inside {base}! "
+                                f"Peter's folders exist, but nothing in them ends in '.tar'.")
+    return [str(s) for s in tars]
+
+# ---------------------------------------------------------------------------
+# Training step
+# ---------------------------------------------------------------------------
+def train_step(
+    model: nn.Module, batch: dict, optimizer: torch.optim.Optimizer,
+    scaler: GradScaler, augmentor: DetectionAugment, cfg: dict, step: int,
+    device: torch.device, dino_multicrop: Optional[DINOMultiCrop] = None,
+) -> tuple[float, bool]:
+    images = batch["images"].to(device, non_blocking=True)
+    boxes  = [b.to(device) for b in batch["boxes"]]
+    labels = [l.to(device) for l in batch["labels"]]
+
+    if dino_multicrop is not None:
+        from PIL import Image as PILImage
+        global_images = []
+        for img_t in images:
+            pil = PILImage.fromarray((img_t.permute(1, 2, 0).cpu().numpy() * 255).clip(0, 255).astype("uint8"))
+            crops = dino_multicrop(pil)
+            global_images.append(crops[0].to(device))
+        images = torch.stack(global_images)
+
+    for i in range(len(images)):
+        images[i], boxes[i] = augmentor(images[i], boxes[i])
+
+    if cfg["augmentation"]["mixup_alpha"] > 0:
+        images, boxes, labels, _ = mixup_batch(images, boxes, labels, alpha=cfg["augmentation"]["mixup_alpha"])
+
+    grad_accum = cfg["training"]["grad_accum_steps"]
+    targets = [{"boxes": b, "labels": l} for b, l in zip(boxes, labels)]
+
+    with autocast(enabled=cfg["training"]["amp"]):
+        loss_dict = model(images, targets)
+        loss = sum(loss_dict.values()) / grad_accum
+
+    scaler.scale(loss).backward()
+    
+    # NaN guard
+    if not torch.isfinite(loss):
+        return float('nan'), True
+
+    if (step + 1) % grad_accum == 0:
+        scaler.unscale_(optimizer)
+        torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=10.0)
+        scaler.step(optimizer)
+        scaler.update()
+        optimizer.zero_grad(set_to_none=True)
+
+    return float(loss) * grad_accum, False
+
+# ---------------------------------------------------------------------------
+# Validation step
+# ---------------------------------------------------------------------------
+def run_validation(
+    model: nn.Module, loader: DataLoader, metrics: BTLMetrics, device: torch.device,
+    cfg: dict, lidar_projector: Optional[LiDARProjector] = None, img_w: int = 1024, img_h: int = 768,
+    return_per_image: bool = False
+) -> tuple[dict[str, float], list[dict]]:
+    model.eval()
+    metrics.reset()
+    per_image_results = []
+
+    with torch.no_grad():
+        for i, (images, targets) in enumerate(loader):
+            images = images.to(device, non_blocking=True)
+            
+            with autocast(enabled=cfg["training"]["amp"]):
+                outputs = model(images)
+            
+            if isinstance(outputs, (list, tuple)) and len(outputs) > 0 and isinstance(outputs[0], dict):
+                preds = [{
+                    "boxes":  o.get("boxes",  torch.zeros((0,4), device=device)),
+                    "scores": o.get("scores", torch.zeros(0, device=device)),
+                    "labels": o.get("labels", torch.zeros(0, dtype=torch.long, device=device)),
+                } for o in outputs]
+            else:
+                preds = []
+
+            if preds:
+                tgts = [{"boxes": tgt["boxes"].to(device), "labels": tgt["labels"].to(device)} for tgt in targets]
+                metrics.update(preds, tgts)
+                
+                if return_per_image:
+                    from torchmetrics.detection.mean_ap import MeanAveragePrecision
+                    for pred, tgt in zip(preds, targets):
+                        single_metric = MeanAveragePrecision(iou_type="bbox", 
+                            iou_thresholds=[0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95],
+                            class_metrics=True).to(device)
+                        single_metric.update([pred], [{"boxes": tgt["boxes"].to(device), "labels": tgt["labels"].to(device)}])
+                        raw = single_metric.compute()
+                        
+                        img_res = {
+                            "filename": tgt.get("filename", "unknown"),
+                            "mAP50": float(raw.get("map_50", 0.0)),
+                            "mAP50_95": float(raw.get("map", 0.0)),
+                            "num_gt_boxes": len(tgt["boxes"]),
+                            "num_pred_boxes": len(pred["boxes"])
+                        }
+                        
+                        CLASS_NAMES = ["car", "pedestrian", "truck"]
+                        per_ap = raw.get("map_per_class", torch.zeros(len(CLASS_NAMES)))
+                        per_ar = raw.get("mar_100_per_class", torch.zeros(len(CLASS_NAMES)))
+                        
+                        for idx, name in enumerate(CLASS_NAMES):
+                            ap = float(per_ap[idx]) if idx < len(per_ap) else 0.0
+                            ar = float(per_ar[idx]) if idx < len(per_ar) else 0.0
+                            f1 = 2 * ap * ar / (ap + ar + 1e-6)
+                            img_res[f"AP50_{name}"] = ap
+                            img_res[f"F1_{name}"] = f1
+                            
+                        per_image_results.append(img_res)
+
+    result = metrics.compute()
+    return result, per_image_results
+
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--arch", required=True, choices=["faster_rcnn", "dino"])
+    ap.add_argument("--level", required=True, choices=["L1", "L2", "L3"])
+    ap.add_argument("--workspace", default=".", type=str)
+    ap.add_argument("--data_dir", default=None, type=str, help="Path to Datasets root (if outside workspace)")
+    ap.add_argument("--epochs", type=int, default=-1)
+    ap.add_argument("--smoke", action="store_true")
+    args = ap.parse_args()
+
+    workspace = Path(args.workspace).resolve()
+    # Support decoupled data directory for HPC
+    data_dir = Path(args.data_dir).resolve() if args.data_dir else workspace / "Datasets"
+    
+    cfg = load_protocol(workspace)
+    if args.epochs == -1:
+        args.epochs = cfg["experiment"]["epochs"]
+
+    if torch.cuda.device_count() > 1 and "LOCAL_RANK" in os.environ:
+        dist.init_process_group(backend="nccl")
+        torch.cuda.set_device(local_rank())
+    
+    device = torch.device(f"cuda:{local_rank()}" if torch.cuda.is_available() else "cpu")
+    num_gpus = max(world_size(), 1)
+    
+    run_name = f"{args.arch}_{args.level}"
+    out_dir = workspace / "phase1_model_training" / "train_synth" / "results"
+    
+    if is_main():
+        out_dir.mkdir(parents=True, exist_ok=True)
+        log.info(f"Starting {run_name} (Synthetic-Only)")
+
+    set_seed(cfg["experiment"]["seed"] + local_rank())
+
+    cohort = cfg["data"]["cohorts"][args.level]
+    tar_paths = _find_local_tars(data_dir, cohort["name"])
+    
+    H, W = cfg["data"]["image_size"]
+    train_loader = make_loader(
+        tar_paths, target_size=(H, W), level=args.level,
+        batch_size=cfg["training"]["base_batch_size"], num_workers=4
+    )
+    
+    val_loader = make_kitti_loader(
+        data_dir, batch_size=cfg["training"]["base_batch_size"], num_workers=2
+    )
+
+    model = build_model(args.arch, pretrained=True).to(device)
+    if is_ddp():
+        model = DDP(model, device_ids=[local_rank()], find_unused_parameters=True)
+
+    base_vbatch = 64
+    actual_vbatch = cfg["training"]["base_batch_size"] * num_gpus * cfg["training"]["grad_accum_steps"]
+    scaled_lr = cfg["training"]["lr"] * (actual_vbatch / base_vbatch)
+
+    optimizer = torch.optim.SGD(
+        model.parameters(), lr=scaled_lr, momentum=cfg["training"]["momentum"],
+        nesterov=cfg["training"]["nesterov"], weight_decay=cfg["training"]["weight_decay"]
+    )
+    
+    warmup_epochs = cfg["training"]["warmup_epochs"]
+    scheduler = torch.optim.lr_scheduler.SequentialLR(
+        optimizer,
+        schedulers=[
+            torch.optim.lr_scheduler.LinearLR(optimizer, start_factor=0.01, total_iters=warmup_epochs),
+            torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(args.epochs - warmup_epochs, 1), eta_min=scaled_lr * 0.01),
+        ],
+        milestones=[warmup_epochs]
+    )
+    scaler = GradScaler(enabled=cfg["training"]["amp"])
+    augmentor = DetectionAugment()
+    
+    dino_multicrop = None
+    if args.arch == "dino":
+        mc_cfg = cfg["augmentation"]["dino_multicrop"]
+        dino_multicrop = DINOMultiCrop(
+            global_scale=tuple(mc_cfg["global_scale"]),
+            local_scale=tuple(mc_cfg["local_scale"]),
+            n_local=mc_cfg["local_crops"]
+        )
+
+    metrics = BTLMetrics(device, num_gpus=num_gpus)
+    metrics.start_timer()
+
+    best_map = -1.0
+    best_results = None
+    best_epoch = -1
+    epoch_hist = []
+    
+    # -----------------------------------------------------------------------
+    # Training Loop
+    # -----------------------------------------------------------------------
+    for epoch in range(args.epochs):
+        model.train()
+        epoch_loss = 0.0
+        nan_detected = False
+        
+        for step, batch in enumerate(train_loader):
+            loss, is_nan = train_step(
+                model, batch, optimizer, scaler, augmentor, cfg, step, device, dino_multicrop
+            )
+            if is_nan:
+                nan_detected = True
+                if is_main():
+                    log.error(f"NaN detected at epoch {epoch+1}, step {step}. Aborting training.")
+                break
+            epoch_loss += loss
+            if args.smoke and step == 0:
+                break
+                
+        if nan_detected:
+            break
+            
+        scheduler.step()
+        epoch_loss /= max(step + 1, 1)
+
+        val_results, _ = run_validation(model, val_loader, metrics, device, cfg, return_per_image=False)
+        current_map = val_results["mAP50_95"]
+
+        epoch_data = {"epoch": epoch + 1, "train_loss": epoch_loss, 
+                      "val_mAP50": val_results["mAP50"], "val_mAP50_95": current_map}
+        epoch_hist.append(epoch_data)
+
+        if is_main():
+            log.info(f"Epoch {epoch+1:03d}/{args.epochs} | loss={epoch_loss:.4f} | "
+                     f"val_mAP50={val_results['mAP50']:.3f} | val_mAP50_95={current_map:.3f}")
+
+        if current_map > best_map:
+            best_map = current_map
+            best_epoch = epoch + 1
+            best_results = val_results.copy()
+            if is_main():
+                m = model.module if is_ddp() else model
+                torch.save(m.state_dict(), out_dir / f"{run_name}_best_model_tmp.pt")
+                
+        if args.smoke:
+            break
+
+    # -----------------------------------------------------------------------
+    # Finalize
+    # -----------------------------------------------------------------------
+    if is_main():
+        if best_epoch != -1 and (out_dir / f"{run_name}_best_model_tmp.pt").exists():
+            m = model.module if is_ddp() else model
+            m.load_state_dict(torch.load(out_dir / f"{run_name}_best_model_tmp.pt", map_location=device, weights_only=True))
+            os.remove(out_dir / f"{run_name}_best_model_tmp.pt")
+            
+            _, per_image = run_validation(model, val_loader, metrics, device, cfg, return_per_image=True)
+            
+            final_metrics = metrics.compute()
+            pi_json = {
+                "arch": args.arch,
+                "level": args.level,
+                "best_epoch": best_epoch,
+                "validation_dataset": "KITTI",
+                "training_time_s": final_metrics["training_time_s"],
+                "gpu_hours_total": final_metrics["gpu_hours_total"],
+                "images": per_image
+            }
+            (out_dir / f"{run_name}_per_image_results.json").write_text(json.dumps(pi_json, indent=2))
+        else:
+            final_metrics = metrics.compute()
+            
+        summary = {
+            "arch": args.arch,
+            "level": args.level,
+            "run_name": run_name,
+            "epochs_trained": len(epoch_hist),
+            "best_epoch": best_epoch,
+            "training_time_s": final_metrics["training_time_s"],
+            "gpu_hours_total": final_metrics["gpu_hours_total"],
+            "num_gpus": num_gpus,
+            "validation_dataset": "KITTI",
+            "best_val": best_results if best_results else {},
+            "epoch_history": epoch_hist
+        }
+        (out_dir / f"{run_name}_run_summary.json").write_text(json.dumps(summary, indent=2))
+        
+        log.info(f"Done. Wrote results to {out_dir.relative_to(workspace)}")
+
+    if is_ddp():
+        dist.destroy_process_group()
+
+if __name__ == "__main__":
+    main()
