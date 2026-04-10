@@ -1,7 +1,9 @@
 # Repository Sanitization Report — BTL++ High-Throughput Factory
 **Principal AI Forensic Engineer**  
 **Date:** 2026-04-06  
-**Status:** ✅ CLEANED
+**Status:** ✅ CLEANED  
+
+**Update (2026-04-09):** The `hpc_ui/` Streamlit dashboard was removed; monitor runs via training logs and CLI only.
 
 ---
 
@@ -12,7 +14,6 @@ The repository has been surgically remediated to enforce **Protocol SSOT** and e
 1. **Phase 0:** Standardized data (7,539-image cohorts, COCO JSONs, audit reports)
 2. **Phase 1:** Foundation training (100-epoch BTL++ pretraining)
 3. **Phase 2:** Adaptation matrix (396 configs, Stage 2 incremental learning)
-4. **Research Command Center:** Minimalist Streamlit dashboard (forensic edition)
 
 ---
 
@@ -29,28 +30,13 @@ The repository has been surgically remediated to enforce **Protocol SSOT** and e
 
 ---
 
-### ✅ **Action 2: UI Consolidation (Streamlit)**
+### ✅ **Action 2: UI removal (Streamlit)**
 
-**Deleted:**
-- `f:/vscode/Synthetic_Realism_Study/hpc_ui/app.py` (old 4-module version)
-  - Reason: Superseded by forensic edition; "Zero-Clutter" mandate
-  - Size recovered: ~24 KB
+**Deleted (2026-04-09):**
+- `hpc_ui/app.py`, `hpc_ui/requirements.txt`
+  - Reason: Dashboard not required for protocol execution; reduces surface area and dependencies.
 
-**Renamed:**
-- `hpc_ui/app_v2_forensic.py` → `hpc_ui/app.py` (canonical)
-  - Reason: Single source of truth for Research Command Center
-  - Features: Minimalist header, 2 action buttons, 396-cell ROI heatmap, forensic log console
-
-**Updated:**
-- `hpc_ui/app.py` docstring (launch command: `app_v2_forensic.py` → `app.py`)
-
-**Result:** 
-```
-hpc_ui/
-├── app.py                    (canonical, forensic edition)
-├── requirements.txt          (streamlit>=1.32.0, pandas>=1.5.0)
-└── [no legacy code]
-```
+**Monitoring:** Use `tail -f` on pilot/foundation/adaptation logs and checkpoint directories under `phase1_model_training/outputs/`.
 
 ---
 
@@ -144,11 +130,6 @@ Synthetic-Realism-Study/
 │   ├── FINDINGS_AND_PROCESS.md                (Phase 0 findings)
 │   └── REPOSITORY_SANITIZATION_REPORT.md      (this document)
 │
-├── [Research Command Center]
-│   └── hpc_ui/
-│       ├── app.py                             (canonical forensic edition)
-│       └── requirements.txt                   (streamlit, pandas)
-│
 ├── [Phase 0: Data Standardization — COMPLETE]
 │   └── phase0_data_prep/
 │       ├── figures/                           (37 audit figures)
@@ -225,7 +206,7 @@ Synthetic-Realism-Study/
 |------|--------|----------|
 | PreSIL removed | ✅ CLEAN | No references found |
 | Legacy debug scripts removed | ✅ DONE | btl_rds_anomaly_debug.py deleted |
-| UI consolidated | ✅ DONE | Old 4-module app deleted; v2_forensic → app.py |
+| Streamlit UI | ✅ REMOVED | `hpc_ui/` deleted (2026-04-09); log-based monitoring |
 | Phase 1 scripts verified | ✅ PASS | All 9 scripts conforming (no test/debug) |
 | Data structure verified | ✅ PASS | Cache contains only COCO JSONs + metadata |
 | Weights audit | ✅ PASS | Official checkpoints retained, no partial files |
@@ -236,9 +217,8 @@ Synthetic-Realism-Study/
 
 ## Disk Space Freed
 
-- `hpc_ui/app.py` (old): 24 KB
 - `phase0_data_prep/scripts/btl_rds_anomaly_debug.py`: 15 KB
-- **Total: ~40 KB** (negligible; kept for documentation)
+- **Total: ~15 KB** (negligible; kept for documentation)
 
 ---
 
@@ -249,11 +229,6 @@ Synthetic-Realism-Study/
 cd ~/projects/Synthetic-Realism-Study
 torchrun --nproc_per_node=1 phase1_model_training/train/btl_stage1_pilot.py \
   --arch yolov8 --level L1 --epochs 10 --adapt_ratio 0.1
-```
-
-### Research Command Center (GPU node, gpu002)
-```bash
-streamlit run hpc_ui/app.py --server.port 8501 --client.toolbarMode minimal
 ```
 
 ### Full Stage 1 Foundation (100 epochs, ~17.6 days, if canary GO)
@@ -277,16 +252,16 @@ torchrun --nproc_per_node=2 phase1_model_training/train/btl_stage2_adaptation.py
 - **Authorized architectures:** YOLOv8, YOLOv10, Faster R-CNN, DINO
 - **Authorized stages:** Stage 1 (100-epoch foundation), Stage 2 (396-config adaptation)
 - **Data integrity:** 7,539-image cohorts, 3,632 px² scale, 3-class labels (Car/Ped/Truck)
-- **Research command center:** Zero-clutter Streamlit dashboard (forensic edition)
+- **Monitoring:** Training logs and `phase1_model_training/outputs/` (no web UI in-repo)
 - **Technical debt:** Eliminated (debug scripts, legacy UIs removed)
-- **SSOT enforcement:** README.md (research), protocol.yaml (execution), app.py (monitoring)
+- **SSOT enforcement:** README.md (research), protocol.yaml (execution)
 
 ---
 
 ## Next Steps
 
 1. **Run canary pilot** (awaiting authorization or immediate execution)
-2. **Monitor via Streamlit dashboard** (hpc_ui/app.py)
+2. **Monitor via log files** (`tail -f` on the pilot/foundation process output)
 3. **Await GO verdict** (ΔmAP50 ≥ +2.0 pp)
 4. **If GO:** Launch Stage 1 foundation (17.6 days)
 5. **If PASS:** Execute Stage 2 adaptation (396 configs, 60 days)

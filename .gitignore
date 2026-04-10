@@ -53,8 +53,6 @@ pilot_*.log.*
 pilot_*.out
 nohup.out
 scp
-hpc_ui/streamlit*.log
-hpc_ui/streamlit_*.log
 
 # Phase 1 training runs (Ultralytics / local checkpoints)
 phase1_model_training/outputs/

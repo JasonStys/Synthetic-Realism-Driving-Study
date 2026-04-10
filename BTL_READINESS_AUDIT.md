@@ -529,10 +529,6 @@ python phase1_model_training/train/btl_stage1_pilot.py \
 | Mixup regularization | ✅ PASS | btl_stage1_foundation.py augmentation |
 | DDP + AMP + GradScaler | ✅ PASS | btl_stage1_foundation.py:~180-220 |
 | Pedestrian Pivot (F1 ≥ 0.60) | ✅ PASS | metrics.py:19, btl_stage1_foundation.py logging |
-| Module 1 (Integrity) | ✅ PASS | hpc_ui/app.py:Tab 1 |
-| Module 2 (Canary) | ✅ PASS | hpc_ui/app.py:Tab 2 |
-| Module 3 (Foundation) | ✅ PASS | hpc_ui/app.py:Tab 3 |
-| Module 4 (Adaptation) | ✅ PASS | hpc_ui/app.py:Tab 4 |
 | Runbook documentation | ✅ PASS | A5500_LAUNCH_RUNBOOK.md |
 | NumPy 1.x downgrade | ✅ PASS | pip install "numpy<2" |
 | Data symlinks (HPC) | ✅ PASS | ln -s setup confirmed |
@@ -563,7 +559,7 @@ python phase1_model_training/train/btl_stage1_pilot.py \
    ```
 
 2. **Wait for verdict (~2–4 hours):**
-   - Check dashboard Module 2 for ΔmAP50 result
+   - Inspect the pilot log and `phase1_model_training/outputs/pilot/*_pilot_report.json` for ΔmAP50
    - If GO: proceed to foundation cycle
    - If NO-GO: investigate (try L3, increase adapt_ratio, check data)
 
@@ -629,10 +625,6 @@ python phase1_model_training/train/btl_stage1_pilot.py \
 - `phase1_model_training/train/btl_stage1_pilot.py:448` — BTLDataset (direct COCO read)
 - `phase1_model_training/train/models.py` — Model factory (YOLOv8, YOLOv10, Faster R-CNN, DINO)
 - `phase1_model_training/train/metrics.py` — mAP50 + per-class F1, pedestrian pivot
-
-**UI / Monitoring:**
-- `hpc_ui/app.py` — Streamlit dashboard (4 modules)
-- `hpc_ui/requirements.txt` — Dependencies (streamlit>=1.32.0, pandas>=1.5.0)
 
 **Documentation:**
 - `A5500_LAUNCH_RUNBOOK.md` — Step-by-step launch guide

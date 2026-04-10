@@ -250,16 +250,17 @@ python btl_stage1_foundation.py \
   --arch yolov8 --level L1 --epochs 100 --lr 0.001
 ```
 
-**UI Integration (hpc_ui/app_v2_forensic.py)**
-```python
-# Forensic Log Console will display:
-# [NaN WATCHDOG] Strike 1/3 — overflow detected
-# [NaN WATCHDOG] Strike 2/3 — overflow detected
-# [NaN WATCHDOG] ABORT — 3 strikes reached
+**Log output (training stdout/stderr)**
 
-# Prompts user to open Emergency Checkpoint Recovery dialog
-# (not auto-implemented; manual intervention required)
+NaN watchdog messages appear in the training log, for example:
+
 ```
+[NaN WATCHDOG] Strike 1/3 — overflow detected
+[NaN WATCHDOG] Strike 2/3 — overflow detected
+[NaN WATCHDOG] ABORT — 3 strikes reached
+```
+
+Use checkpoint recovery manually (`--resume` where supported); there is no in-repo dashboard for this.
 
 ### Related Protections
 
