@@ -280,6 +280,60 @@ def find_local_tars(workspace: Path, cohort_name: str) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
+# Ultralytics loss batch (inner DetectionModel.loss — wrapper forward ignores targets)
+# ---------------------------------------------------------------------------
+
+def _build_yolo_loss_batch(images: torch.Tensor, targets: list[dict], device: torch.device) -> dict:
+    """
+    Convert (images [B,3,H,W], targets list[{boxes,labels}]) to the dict
+    expected by Ultralytics DetectionModel.loss().  BTL dataset labels are
+    already 0-indexed (car/ped/truck).
+    """
+    H, W = images.shape[2], images.shape[3]
+    batch_idx_list, cls_list, bbox_list = [], [], []
+    for i, tgt in enumerate(targets):
+        boxes = tgt["boxes"]
+        labels = tgt["labels"]
+        n = int(boxes.shape[0])
+        if n == 0:
+            continue
+        batch_idx_list.append(torch.full((n,), float(i), dtype=torch.float32))
+        cls_list.append(labels.float())
+        x_c = ((boxes[:, 0] + boxes[:, 2]) / 2) / W
+        y_c = ((boxes[:, 1] + boxes[:, 3]) / 2) / H
+        bw = (boxes[:, 2] - boxes[:, 0]) / W
+        bh = (boxes[:, 3] - boxes[:, 1]) / H
+        bbox_list.append(torch.stack([x_c, y_c, bw, bh], dim=1))
+
+    if batch_idx_list:
+        batch_idx = torch.cat(batch_idx_list).to(device)
+        cls = torch.cat(cls_list).to(device)
+        bboxes = torch.cat(bbox_list).to(device)
+    else:
+        batch_idx = torch.zeros(0, device=device)
+        cls = torch.zeros(0, device=device)
+        bboxes = torch.zeros((0, 4), device=device)
+
+    return {
+        "img": images.to(device, non_blocking=True),
+        "batch_idx": batch_idx,
+        "cls": cls,
+        "bboxes": bboxes,
+    }
+
+
+def _compute_yolo_loss(model: nn.Module, images: torch.Tensor, targets: list[dict], device: torch.device) -> torch.Tensor:
+    """Scalar loss tensor via Ultralytics v8DetectionLoss (same path as btl_stage1_pilot)."""
+    batch = _build_yolo_loss_batch(images, targets, device)
+    wrapper = model.module if hasattr(model, "module") else model
+    inner = wrapper.model
+    result = inner.loss(batch)
+    if isinstance(result, (tuple, list)):
+        return result[0].sum()
+    return result.sum()
+
+
+# ---------------------------------------------------------------------------
 # Training step (YOLOv10-specific — DINO multi-crop path removed)
 # ---------------------------------------------------------------------------
 
@@ -307,11 +361,8 @@ def train_step(
     targets = [{"boxes": b, "labels": l} for b, l in zip(boxes, labels)]
 
     with autocast(enabled=BTL_AMP):
-        loss_dict = model(images, targets)
-        if isinstance(loss_dict, dict):
-            loss = sum(loss_dict.values()) / BTL_GRAD_ACCUM
-        else:
-            loss = loss_dict / BTL_GRAD_ACCUM
+        loss = _compute_yolo_loss(model, images, targets, device)
+        loss = loss / BTL_GRAD_ACCUM
 
     scaler.scale(loss).backward()
 
@@ -322,7 +373,7 @@ def train_step(
         scaler.update()
         optimizer.zero_grad(set_to_none=True)
 
-    return float(loss) * BTL_GRAD_ACCUM
+    return float(loss.detach()) * BTL_GRAD_ACCUM
 
 
 # ---------------------------------------------------------------------------
@@ -357,10 +408,9 @@ def run_validation(
             labels = [l.to(device) for l in batch["labels"]]
 
             with autocast(enabled=BTL_AMP):
-                outputs = model(images)
+                preds = _yolo_val_preds_nms(model, images, device)
 
-            preds = _normalize_predictions(outputs, device)
-            tgts  = [{"boxes": b, "labels": l} for b, l in zip(boxes, labels)]
+            tgts = [{"boxes": b, "labels": l} for b, l in zip(boxes, labels)]
 
             # L3: LiDAR sensor redundancy filter
             if lidar_projector is not None and preds:
@@ -387,23 +437,55 @@ def run_validation(
     return result
 
 
-def _normalize_predictions(outputs, device) -> list[dict]:
-    """Convert Ultralytics YOLO output to torchmetrics list-of-dicts."""
-    if outputs is None:
+def _yolo_val_preds_nms(model: nn.Module, images: torch.Tensor, device: torch.device) -> list[dict]:
+    """
+    ImageNet-normalized tensors: run inner DetectionModel + NMS (not YOLO.predict).
+    Returns torchmetrics-style dicts with boxes, scores, labels.
+    """
+    from ultralytics.utils import nms as u_nms
+
+    wrapper = model.module if hasattr(model, "module") else model
+    inner = getattr(wrapper, "model", None)
+    if inner is None:
         return []
-    # Ultralytics YOLO: list of Results objects
-    if hasattr(outputs, "__iter__") and hasattr(outputs, "__len__"):
-        preds = []
-        for o in outputs:
-            if hasattr(o, "boxes") and o.boxes is not None:
-                b = o.boxes
-                preds.append({
-                    "boxes":  b.xyxy.to(device) if hasattr(b, "xyxy") else torch.zeros((0, 4), device=device),
-                    "scores": b.conf.to(device)  if hasattr(b, "conf") else torch.zeros(0, device=device),
-                    "labels": b.cls.long().to(device) if hasattr(b, "cls") else torch.zeros(0, dtype=torch.long, device=device),
-                })
-        return preds
-    return []
+
+    imgs = images.detach().float()
+    raw = inner(imgs)
+    if isinstance(raw, (list, tuple)):
+        raw = raw[0]
+    det_batch = u_nms.non_max_suppression(
+        raw,
+        conf_thres=0.001,
+        iou_thres=0.45,
+        classes=None,
+        agnostic=False,
+        multi_label=True,
+        max_det=300,
+        nc=0,
+    )
+    preds: list[dict] = []
+    for d in det_batch:
+        if d is None or len(d) == 0:
+            preds.append({
+                "boxes": torch.zeros(0, 4, device=device),
+                "scores": torch.zeros(0, device=device),
+                "labels": torch.zeros(0, dtype=torch.long, device=device),
+            })
+        else:
+            lab = d[:, 5].long().clamp(min=0) if d.shape[1] > 5 else torch.zeros(len(d), dtype=torch.long, device=device)
+            preds.append({
+                "boxes": d[:, :4].to(device),
+                "scores": d[:, 4].to(device),
+                "labels": lab.to(device),
+            })
+    B = images.shape[0]
+    while len(preds) < B:
+        preds.append({
+            "boxes": torch.zeros(0, 4, device=device),
+            "scores": torch.zeros(0, device=device),
+            "labels": torch.zeros(0, dtype=torch.long, device=device),
+        })
+    return preds[:B]
 
 
 # ---------------------------------------------------------------------------
