@@ -7,6 +7,9 @@
 #   bash phase1_model_training/scripts/submit_yolo_remaining_5.sh
 #
 # Requires: sbatch, cluster partition/GRES match your site (edit slurm_yolo_foundation.sbatch if needed).
+#
+# YOLOv10: place weights at phase1_model_training/outputs/weights/pretrained/yolov10m.pt
+# if compute nodes cannot reach GitHub (Ultralytics download).
 
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

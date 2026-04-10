@@ -23,7 +23,13 @@ else
   TR=(torchrun)
 fi
 
+# Each Slurm job must use its own port; parallel jobs default to 29500 → "Address already in use".
+MASTER_PORT="${MASTER_PORT:-$((29600 + SLURM_JOB_ID % 36000))}"
+export MASTER_ADDR="${MASTER_ADDR:-127.0.0.1}"
+export MASTER_PORT
+
 export PYTHONUNBUFFERED=1
 exec "${TR[@]}" --nproc_per_node=2 \
+  --master_addr="${MASTER_ADDR}" --master_port="${MASTER_PORT}" \
   phase1_model_training/train/btl_stage1_${BTL_YOLO}.py \
   --level "${BTL_LEVEL}" --workspace . --no-wandb
