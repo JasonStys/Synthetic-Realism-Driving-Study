@@ -99,9 +99,26 @@ def _build_dino(pretrained: bool) -> nn.Module:
     wrapped_backbone.out_channels = 384
     
     from torchvision.models.detection import FasterRCNN
+    from torchvision.models.detection.anchor_utils import AnchorGenerator
+    from torchvision.ops import MultiScaleRoIAlign
+    
+    # Custom anchor generator for a single feature map (since DINO only outputs {"0": feat_map})
+    anchor_generator = AnchorGenerator(
+        sizes=((32, 64, 128, 256, 512),),
+        aspect_ratios=((0.5, 1.0, 2.0),)
+    )
+    
+    roi_pooler = MultiScaleRoIAlign(
+        featmap_names=['0'],
+        output_size=7,
+        sampling_ratio=2
+    )
+
     model = FasterRCNN(
         wrapped_backbone,
         num_classes=NUM_CLASSES + 1,
+        rpn_anchor_generator=anchor_generator,
+        box_roi_pool=roi_pooler,
         image_mean=[0.485, 0.456, 0.406],
         image_std=[0.229, 0.224, 0.225],
     )

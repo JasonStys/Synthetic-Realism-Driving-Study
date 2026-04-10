@@ -15,7 +15,12 @@ export PYTHONUNBUFFERED=1
 # ---------------------------------------------------------
 # Environment Setup (Uncomment and adjust for your HPC)
 # ---------------------------------------------------------
+# Ensure environment starts clean
+module purge
 module load anaconda3/2023.09_pytorch
+
+# Point PyTorch to a persistent user directory to bypass compute node temporary folder wipes
+export TORCH_HOME="$HOME/torch_cache"
 # source activate your_env_name
 
 # Read architecture and level from command line arguments

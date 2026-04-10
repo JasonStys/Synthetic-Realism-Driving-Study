@@ -225,6 +225,15 @@ def main():
     workspace = Path(args.workspace).resolve()
     data_dir = Path(args.data_dir).resolve() if args.data_dir else workspace / "Datasets"
     cfg = load_protocol(workspace)
+    
+    # --- DINO Out-of-Memory Mitigation ---
+    # ViT attention maps scale quadratically with image size. 
+    # To fit high-res images on 24GB GPUs, we lower batch size and mathematically compensate with gradient accumulation.
+    if args.arch == "dino":
+        old_bs = cfg["training"]["base_batch_size"]
+        new_bs = min(4, old_bs)  # Force a max batch size of 4 for DINO
+        cfg["training"]["grad_accum_steps"] *= max(1, old_bs // new_bs)
+        cfg["training"]["base_batch_size"] = new_bs
 
     if torch.cuda.device_count() > 1 and "LOCAL_RANK" in os.environ:
         dist.init_process_group(backend="nccl")
