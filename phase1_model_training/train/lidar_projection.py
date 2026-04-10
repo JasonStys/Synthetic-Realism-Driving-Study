@@ -164,7 +164,11 @@ class LiDARProjector:
 
         # Path 1: full camera-relative P_proj from LiDAR extrinsic (HDL-32E = index 1)
         if len(extrinsics) > 1 and "P_proj" in extrinsics[1]:
-            P = torch.tensor(extrinsics[1]["P_proj"], dtype=torch.float32)  # [3, 4]
+            P = torch.tensor(
+                extrinsics[1]["P_proj"],
+                dtype=torch.float32,
+                device=points.device,
+            )
             return LiDARProjector.project_with_pmatrix(points, P, img_w, img_h)
 
         # Path 2: intrinsics-only fallback (legacy or non-RDS calib)
@@ -215,9 +219,16 @@ def verify_detections(
     """
     N = boxes.shape[0]
     if N == 0:
-        return scores, torch.zeros(0, dtype=torch.long)
+        return scores, torch.zeros(0, dtype=torch.long, device=scores.device)
 
-    counts = torch.zeros(N, dtype=torch.long)
+    # LiDAR projection often leaves uv on CPU (collate) while DDP preds are on GPU.
+    dev = boxes.device
+    if uv.numel() > 0:
+        uv = uv.to(device=dev, dtype=torch.float32)
+    else:
+        uv = torch.zeros((0, 2), device=dev, dtype=torch.float32)
+
+    counts = torch.zeros(N, dtype=torch.long, device=dev)
     for i in range(N):
         counts[i] = count_lidar_in_box(uv, boxes[i])
 
@@ -258,14 +269,15 @@ def verify_detections_batch(
     ):
         if lidar is None or calib is None or lidar.numel() == 0:
             # No LiDAR available — return detections unchanged
+            dev = boxes.device if boxes.numel() else scores.device
             results.append({
                 "boxes":        boxes,
                 "scores":       scores,
-                "point_counts": torch.zeros(len(boxes), dtype=torch.long),
-                "verified":     torch.zeros(len(boxes), dtype=torch.bool),
+                "point_counts": torch.zeros(len(boxes), dtype=torch.long, device=dev),
+                "verified":     torch.zeros(len(boxes), dtype=torch.bool, device=dev),
                 "n_verified":   0,
                 "n_total":      len(boxes),
-                "projected_uv": torch.zeros((0, 2)),
+                "projected_uv": torch.zeros((0, 2), device=dev, dtype=torch.float32),
             })
             continue
 

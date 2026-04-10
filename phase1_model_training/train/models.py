@@ -14,6 +14,7 @@ per BTL++ protocol (Stage 1 / Synthetic Foundation).
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import torch
@@ -40,14 +41,26 @@ def build_model(arch: str, pretrained: bool = True) -> nn.Module:
 # YOLOv8
 # ---------------------------------------------------------------------------
 
-_PRETRAINED_DIR = Path(__file__).resolve().parents[2] / "outputs" / "weights" / "pretrained"
+# Under phase1_model_training/outputs/... (not repo-root outputs/)
+_PRETRAINED_DIR = Path(__file__).resolve().parents[1] / "outputs" / "weights" / "pretrained"
+
+
+def _ultralytics_weight_file(filename: str, env_override: str | None) -> str:
+    """Prefer repo pretrained dir, then optional env path, else Ultralytics hub name."""
+    local = _PRETRAINED_DIR / filename
+    if local.is_file():
+        return str(local)
+    if env_override:
+        alt = os.environ.get(env_override, "").strip()
+        if alt and Path(alt).is_file():
+            return alt
+    return filename
 
 
 def _build_yolov8(pretrained: bool) -> nn.Module:
     from ultralytics import YOLO
     if pretrained:
-        local = _PRETRAINED_DIR / "yolov8m.pt"
-        weights = str(local) if local.exists() else "yolov8m.pt"
+        weights = _ultralytics_weight_file("yolov8m.pt", "BTL_YOLOV8_PT")
     else:
         weights = "yolov8m.yaml"
     model = YOLO(weights)
@@ -59,8 +72,7 @@ def _build_yolov8(pretrained: bool) -> nn.Module:
 def _build_yolov10(pretrained: bool) -> nn.Module:
     from ultralytics import YOLO
     if pretrained:
-        local = _PRETRAINED_DIR / "yolov10m.pt"
-        weights = str(local) if local.exists() else "yolov10m.pt"
+        weights = _ultralytics_weight_file("yolov10m.pt", "BTL_YOLOV10_PT")
     else:
         weights = "yolov10m.yaml"
     model = YOLO(weights)
