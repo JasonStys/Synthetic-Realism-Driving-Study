@@ -40,9 +40,16 @@ def build_model(arch: str, pretrained: bool = True) -> nn.Module:
 # YOLOv8
 # ---------------------------------------------------------------------------
 
+_PRETRAINED_DIR = Path(__file__).resolve().parents[2] / "outputs" / "weights" / "pretrained"
+
+
 def _build_yolov8(pretrained: bool) -> nn.Module:
     from ultralytics import YOLO
-    weights = "yolov8m.pt" if pretrained else "yolov8m.yaml"
+    if pretrained:
+        local = _PRETRAINED_DIR / "yolov8m.pt"
+        weights = str(local) if local.exists() else "yolov8m.pt"
+    else:
+        weights = "yolov8m.yaml"
     model = YOLO(weights)
     # Ultralytics wraps nn.Module; return the inner model for DDP wrapping
     # We subclass to expose standard forward(images) -> loss dict interface
@@ -51,7 +58,11 @@ def _build_yolov8(pretrained: bool) -> nn.Module:
 
 def _build_yolov10(pretrained: bool) -> nn.Module:
     from ultralytics import YOLO
-    weights = "yolov10m.pt" if pretrained else "yolov10m.yaml"
+    if pretrained:
+        local = _PRETRAINED_DIR / "yolov10m.pt"
+        weights = str(local) if local.exists() else "yolov10m.pt"
+    else:
+        weights = "yolov10m.yaml"
     model = YOLO(weights)
     return _UltralyticsWrapper(model, nc=NUM_CLASSES)
 
