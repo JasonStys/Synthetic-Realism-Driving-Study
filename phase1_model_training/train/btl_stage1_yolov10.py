@@ -43,8 +43,14 @@ Outputs
 -------
   phase1_model_training/outputs/weights/yolov10_{level}_foundation.pt
   phase1_model_training/outputs/runs/yolov10_{level}/  (TensorBoard)
+  phase1_model_training/outputs/eval_reports/yolov10_{level}_summary.json
+  phase1_model_training/outputs/eval_reports/yolov10_{level}_per_image.json
   mlflow/                                               (local MLflow store)
   W&B dashboard                                         (wandb.ai)
+
+  Regenerate JSON only (no training), from repo root with GPU:
+    python phase1_model_training/train/btl_stage1_yolov10.py --level L1 --workspace . \\
+      --eval-export-only --weights phase1_model_training/outputs/weights/yolov10_L1_best.pt
 
 Scientific SSOT
 ---------------
@@ -522,6 +528,22 @@ def make_eval_dump_loader(
     )
 
 
+def _resolve_weight_path(workspace: Path, path_str: str) -> Path:
+    """Resolve --weights: try cwd, then workspace-relative (common when launching from train/)."""
+    p = Path(path_str).expanduser()
+    if p.is_file():
+        return p.resolve()
+    candidates = [
+        (workspace / path_str).resolve(),
+        p.resolve(),
+        (Path.cwd() / path_str).resolve(),
+    ]
+    for c in candidates:
+        if c.is_file():
+            return c
+    return p.resolve()
+
+
 def _load_yolo_weights(m: nn.Module, path: Path, device: torch.device) -> None:
     raw = torch.load(path, map_location=device, weights_only=False)
     if isinstance(raw, dict) and "model" in raw:
@@ -699,7 +721,10 @@ def main():
             log.error("No local TAR shards found; cannot run per-image export.")
             return
         H, W = cfg["data"]["image_size"]
-        wpath = Path(args.weights).resolve()
+        wpath = _resolve_weight_path(workspace, args.weights)
+        if not wpath.is_file():
+            log.error(f"Weights not found: {args.weights!r} (tried workspace-relative under {workspace})")
+            return
         m = build_model(ARCH, pretrained=False)
         _load_yolo_weights(m, wpath, device)
         eval_dir = workspace / "phase1_model_training" / "outputs" / "eval_reports"
@@ -713,7 +738,11 @@ def main():
         best_val = raw_ck.get("val", {}) if raw_ck else {}
         ep = raw_ck.get("epoch", -1)
         stopped = int(ep) + 1 if isinstance(ep, int) and ep >= 0 else 0
-        bm = float(best_val.get("mAP50_95", 0.0))
+        bm = float(
+            raw_ck.get("best_map", best_val.get("mAP50_95", 0.0))
+            if raw_ck
+            else best_val.get("mAP50_95", 0.0)
+        )
         _write_run_summary_json(
             eval_dir / f"{run_name}_summary.json",
             run_name=run_name,
@@ -1032,6 +1061,9 @@ def main():
                     wandb_run.summary["stopped_epoch"] = epoch + 1
             break
 
+    if world_size > 1:
+        dist.barrier()
+
     # ---- Save final foundation weights + verify integrity --------------------
     if is_main():
         final_name = cfg["output"]["naming"].format(model=ARCH, level=args.level)
@@ -1067,7 +1099,7 @@ def main():
             arch=ARCH,
             level=args.level,
             stopped_epoch_1based=epoch + 1,
-            best_map50_95=float(best_map),
+            best_map50_95=float(max(best_map, stopper.best)),
             foundation_path=final_path,
             best_ckpt_path=best_pt,
             cfg=cfg,
@@ -1106,6 +1138,7 @@ def main():
         log.info(f"[DONE] {run_name} — best mAP50_95={best_map:.4f}")
 
     if world_size > 1:
+        dist.barrier()
         dist.destroy_process_group()
 
 
