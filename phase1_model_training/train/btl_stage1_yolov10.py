@@ -57,24 +57,28 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import logging
 import os
 import random
 import time
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 import numpy as np
 import torch
 import torch.distributed as dist
 import torch.nn as nn
+import webdataset as wds
 import yaml
 from torch.cuda.amp import GradScaler, autocast
 from torch.nn.parallel import DistributedDataParallel as DDP
+from torch.utils.data import DataLoader
 from torch.utils.tensorboard import SummaryWriter
 
 from augment import DetectionAugment, mixup_batch
-from dataset import make_loader
+from dataset import _collate, _decode_sample, make_loader
 from lidar_projection import LiDARProjector, verify_detections_batch, lidar_verification_stats
 from metrics import BTLMetrics
 from models import build_model
@@ -104,6 +108,7 @@ BTL_AMP           = True            # Float16 GradScaler
 BTL_NAN_STRIKES   = 3              # NaN watchdog abort threshold
 BTL_GRAD_CLIP     = 10.0            # max gradient norm
 BTL_DDP_BACKEND   = "nccl"          # multi-GPU backend
+BTL_EVAL_DUMP_BATCHES = 100         # per-image JSON export (first N val-style batches, main only)
 
 
 # ---------------------------------------------------------------------------
@@ -488,6 +493,139 @@ def _yolo_val_preds_nms(model: nn.Module, images: torch.Tensor, device: torch.de
     return preds[:B]
 
 
+def _decode_sample_with_key(sample: dict, target_size: tuple[int, int], level: str) -> dict:
+    out = _decode_sample(sample, target_size, level)
+    meta = dict(out["meta"])
+    meta["shard_sample_key"] = sample.get("__key__", "")
+    out["meta"] = meta
+    return out
+
+
+def make_eval_dump_loader(
+    tar_paths: list[str],
+    target_size: tuple[int, int],
+    level: str,
+    batch_size: int,
+    num_workers: int = 2,
+) -> DataLoader:
+    """All shards on one process (no DDP split) for eval export."""
+    ds = wds.WebDataset(tar_paths, nodesplitter=None, shardshuffle=False).map(
+        lambda s: _decode_sample_with_key(s, target_size, level)
+    )
+    return DataLoader(
+        ds,
+        batch_size=batch_size,
+        num_workers=num_workers,
+        collate_fn=_collate,
+        pin_memory=True,
+        drop_last=False,
+    )
+
+
+def _load_yolo_weights(m: nn.Module, path: Path, device: torch.device) -> None:
+    raw = torch.load(path, map_location=device, weights_only=False)
+    if isinstance(raw, dict) and "model" in raw:
+        m.load_state_dict(raw["model"])
+    else:
+        m.model.load_state_dict(raw)
+    m.to(device)
+
+
+def _write_run_summary_json(
+    path: Path,
+    *,
+    run_name: str,
+    arch: str,
+    level: str,
+    stopped_epoch_1based: int,
+    best_map50_95: float,
+    foundation_path: Path,
+    best_ckpt_path: Path,
+    cfg: dict,
+    last_val: dict[str, Any],
+    best_val: dict[str, Any],
+    early_stopped: bool,
+) -> None:
+    payload = {
+        "run_name": run_name,
+        "arch": arch,
+        "level": level,
+        "generated_utc": datetime.now(timezone.utc).isoformat(),
+        "stopped_epoch": stopped_epoch_1based,
+        "early_stopped": early_stopped,
+        "best_mAP50_95": best_map50_95,
+        "summary_metrics_at_best_checkpoint": best_val,
+        "summary_metrics_last_validation_epoch": last_val,
+        "artifacts": {
+            "foundation_weights": str(foundation_path.resolve()),
+            "best_checkpoint": str(best_ckpt_path.resolve()) if best_ckpt_path.is_file() else None,
+        },
+        "protocol": {
+            "epochs_planned": BTL_EPOCHS,
+            "warmup_epochs": BTL_WARMUP_EPOCHS,
+            "early_stop_patience": BTL_EARLY_STOP,
+            "mixup_alpha": BTL_MIXUP_ALPHA,
+            "virtual_batch": BTL_VIRTUAL_BATCH,
+            "image_size": list(cfg.get("data", {}).get("image_size", [])),
+            "cohort": (cfg.get("data", {}).get("cohorts", {}).get(level) or {}).get("name"),
+        },
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2, default=str))
+    log.info(f"Wrote run summary JSON -> {path}")
+
+
+def _dump_per_image_eval_json(
+    model: nn.Module,
+    tar_paths: list[str],
+    target_size: tuple[int, int],
+    level: str,
+    device: torch.device,
+    out_path: Path,
+    max_batches: int,
+) -> None:
+    """Image-level preds vs GT for partner handoff (JSON array under key 'per_image')."""
+    loader = make_eval_dump_loader(
+        tar_paths, target_size, level, batch_size=BTL_BASE_BATCH, num_workers=2
+    )
+    model.eval()
+    rows: list[dict[str, Any]] = []
+    with torch.no_grad():
+        for b_idx, batch in enumerate(loader):
+            if b_idx >= max_batches:
+                break
+            images = batch["images"].to(device, non_blocking=True)
+            boxes = batch["boxes"]
+            labels = batch["labels"]
+            metas = batch["meta"]
+            with autocast(enabled=BTL_AMP):
+                preds = _yolo_val_preds_nms(model, images, device)
+            B = images.shape[0]
+            for i in range(B):
+                pr = preds[i] if i < len(preds) else {}
+                bx = boxes[i] if i < len(boxes) else torch.zeros(0, 4)
+                lb = labels[i] if i < len(labels) else torch.zeros(0, dtype=torch.long)
+                rows.append({
+                    "batch_idx": b_idx,
+                    "in_batch_idx": i,
+                    "meta": metas[i] if i < len(metas) else {},
+                    "gt_boxes_xyxy": bx.detach().cpu().tolist(),
+                    "gt_labels": lb.detach().cpu().tolist(),
+                    "pred_boxes_xyxy": pr.get("boxes", torch.zeros(0, 4)).detach().cpu().tolist(),
+                    "pred_scores": pr.get("scores", torch.zeros(0)).detach().cpu().tolist(),
+                    "pred_labels": pr.get("labels", torch.zeros(0, dtype=torch.long)).detach().cpu().tolist(),
+                })
+    out = {
+        "run_note": "Per-image predictions vs GT; subset = first max_batches from full-shard stream (export loader).",
+        "max_batches": max_batches,
+        "batch_size": BTL_BASE_BATCH,
+        "per_image": rows,
+    }
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(out, indent=2, default=str))
+    log.info(f"Wrote per-image eval JSON -> {out_path} ({len(rows)} images)")
+
+
 # ---------------------------------------------------------------------------
 # Early stopping
 # ---------------------------------------------------------------------------
@@ -526,10 +664,84 @@ def main():
     ap.add_argument("--workspace", default=".", type=str)
     ap.add_argument("--resume",   default=None, type=str)
     ap.add_argument("--no-wandb", action="store_true", help="disable W&B logging")
+    ap.add_argument(
+        "--eval-export-only",
+        action="store_true",
+        help="Load --weights and write summary + per-image JSON under outputs/eval_reports/ (no training).",
+    )
+    ap.add_argument(
+        "--weights",
+        default=None,
+        type=str,
+        help="Foundation .pt or checkpoint .pt for --eval-export-only.",
+    )
+    ap.add_argument(
+        "--eval-dump-batches",
+        type=int,
+        default=BTL_EVAL_DUMP_BATCHES,
+        help="Max batches for per-image JSON export.",
+    )
     args = ap.parse_args()
 
     workspace = Path(args.workspace).resolve()
     cfg       = load_protocol(workspace)
+
+    if args.eval_export_only:
+        if not args.weights:
+            log.error("--eval-export-only requires --weights <path/to.pt>")
+            return
+        device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+        if torch.cuda.is_available():
+            torch.cuda.set_device(device)
+        cohort = cfg["data"]["cohorts"][args.level]
+        tar_paths = find_local_tars(workspace, cohort["name"])
+        if not tar_paths:
+            log.error("No local TAR shards found; cannot run per-image export.")
+            return
+        H, W = cfg["data"]["image_size"]
+        wpath = Path(args.weights).resolve()
+        m = build_model(ARCH, pretrained=False)
+        _load_yolo_weights(m, wpath, device)
+        eval_dir = workspace / "phase1_model_training" / "outputs" / "eval_reports"
+        run_name = f"{ARCH}_{args.level}"
+        raw_ck: dict = {}
+        try:
+            loaded = torch.load(wpath, map_location="cpu", weights_only=False)
+            raw_ck = loaded if isinstance(loaded, dict) else {}
+        except Exception:
+            pass
+        best_val = raw_ck.get("val", {}) if raw_ck else {}
+        ep = raw_ck.get("epoch", -1)
+        stopped = int(ep) + 1 if isinstance(ep, int) and ep >= 0 else 0
+        bm = float(best_val.get("mAP50_95", 0.0))
+        _write_run_summary_json(
+            eval_dir / f"{run_name}_summary.json",
+            run_name=run_name,
+            arch=ARCH,
+            level=args.level,
+            stopped_epoch_1based=stopped,
+            best_map50_95=bm,
+            foundation_path=wpath,
+            best_ckpt_path=wpath,
+            cfg=cfg,
+            last_val=best_val,
+            best_val=best_val,
+            early_stopped=False,
+        )
+        try:
+            _dump_per_image_eval_json(
+                m,
+                tar_paths,
+                (H, W),
+                args.level,
+                device,
+                eval_dir / f"{run_name}_per_image.json",
+                max_batches=args.eval_dump_batches,
+            )
+        except Exception as e:
+            log.warning(f"Per-image export failed: {e}")
+        log.info("[DONE] eval-export-only")
+        return
 
     # DDP init — NCCL backend, torchrun synchronization (Dual RTX A5500)
     local_rank = int(os.environ.get("LOCAL_RANK", 0))
@@ -673,6 +885,7 @@ def main():
     best_map       = stopper.best
     best_ckpt_path = None
     epoch          = start_epoch - 1   # safe default for final-save fallback
+    last_val_results: dict[str, Any] = {}
 
     # ---- Training loop -------------------------------------------------------
     for epoch in range(start_epoch, BTL_EPOCHS):
@@ -736,6 +949,7 @@ def main():
             img_w=W, img_h=H,
         )
         current_map = val_results["mAP50_95"]
+        last_val_results = val_results
 
         if is_main():
             log.info(
@@ -839,6 +1053,41 @@ def main():
             log.error(f"INTEGRITY CHECK FAILED for {final_path} — do NOT pass to FC Reinit")
         else:
             log.info(f"Foundation weights verified and ready for FC Reinit: {final_path}")
+
+        eval_dir = workspace / "phase1_model_training" / "outputs" / "eval_reports"
+        eval_dir.mkdir(parents=True, exist_ok=True)
+        best_pt = weight_dir / f"{run_name}_best.pt"
+        best_val_metrics: dict[str, Any] = {}
+        if best_pt.is_file():
+            bck = torch.load(best_pt, map_location="cpu", weights_only=False)
+            best_val_metrics = dict(bck.get("val", {}) or {})
+        _write_run_summary_json(
+            eval_dir / f"{run_name}_summary.json",
+            run_name=run_name,
+            arch=ARCH,
+            level=args.level,
+            stopped_epoch_1based=epoch + 1,
+            best_map50_95=float(best_map),
+            foundation_path=final_path,
+            best_ckpt_path=best_pt,
+            cfg=cfg,
+            last_val=last_val_results,
+            best_val=best_val_metrics,
+            early_stopped=stopper.triggered,
+        )
+        m_eval = model.module if hasattr(model, "module") else model
+        try:
+            _dump_per_image_eval_json(
+                m_eval,
+                tar_paths,
+                (H, W),
+                args.level,
+                device,
+                eval_dir / f"{run_name}_per_image.json",
+                max_batches=args.eval_dump_batches,
+            )
+        except Exception as e:
+            log.warning(f"Per-image eval export failed (non-fatal): {e}")
 
         if mlflow_run:
             try:
