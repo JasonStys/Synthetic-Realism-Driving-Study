@@ -4,6 +4,15 @@
 # editor / AI tooling
 .cursor/
 .claude/
+CLAUDE.md
+
+# internal ops / process documents (not research output)
+REPOSITORY_SANITIZATION_REPORT.md
+BTL_READINESS_AUDIT.md
+BTL_FORENSIC_QA.md
+# HPC-specific runbooks (machine paths, cluster config)
+A5500_LAUNCH_RUNBOOK.md
+**/A5500_LAUNCH_RUNBOOK.md
 
 # local scratch / exports (not versioned)
 organized/
