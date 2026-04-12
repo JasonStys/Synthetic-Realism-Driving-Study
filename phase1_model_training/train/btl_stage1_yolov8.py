@@ -886,9 +886,10 @@ def main():
     if is_main():
         weight_dir.mkdir(parents=True, exist_ok=True)
 
-    # Resume (load into unwrapped module — checkpoints save m.state_dict() pre-DDP)
+    # Resume (load into unwrapped module — checkpoints save m.state_dict() pre-DDP).
+    # Entire checkpoint on CPU: map_location=cuda breaks torch.set_rng_state (needs CPU ByteTensor).
     if args.resume:
-        ckpt = torch.load(args.resume, map_location=device, weights_only=False)
+        ckpt = torch.load(args.resume, map_location="cpu", weights_only=False)
         _raw = model.module if hasattr(model, "module") else model
         _raw.load_state_dict(ckpt["model"])
         optimizer.load_state_dict(ckpt["optimizer"])

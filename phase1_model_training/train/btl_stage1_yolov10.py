@@ -888,7 +888,7 @@ def main():
 
     # Resume
     if args.resume:
-        ckpt = torch.load(args.resume, map_location=device, weights_only=False)
+        ckpt = torch.load(args.resume, map_location="cpu", weights_only=False)
         _raw = model.module if hasattr(model, "module") else model
         _raw.load_state_dict(ckpt["model"])
         optimizer.load_state_dict(ckpt["optimizer"])
