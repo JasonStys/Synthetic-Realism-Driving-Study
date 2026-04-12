@@ -1058,7 +1058,14 @@ def main():
                     f"(best={stopper.best:.4f}) — stopping at epoch {epoch+1}"
                 )
                 if mlflow_run:
-                    mlflow_run.log_param("stopped_epoch", epoch + 1)
+                    try:
+                        # Params are immutable in MLflow; resume reuses run_id and may
+                        # have logged stopped_epoch in a prior segment — use tags.
+                        mlflow_run.set_tag(
+                            "stopped_epoch", str(epoch + 1)
+                        )
+                    except Exception as e:
+                        log.warning(f"MLflow stopped_epoch tag failed (non-fatal): {e}")
                 if wandb_run:
                     wandb_run.summary["stopped_epoch"] = epoch + 1
             break
