@@ -84,7 +84,7 @@ stage2:
   epochs_per_increment: 10
   increments: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
   efficiency_bridge_gain_threshold: 0.01   # <1% mAP gain = bridge found
-  lidar_verification_threshold: 5         # T >= 5 LiDAR pts to verify a box
+  lidar_verification_threshold: 5         # T >= 5 LiDAR pts to verify a box; mAP50_95_lidar_penalized = Safety Robustness Reliability Floor
   map_baseline_rgb_only: 0.443            # L3 RGB-only reference (44.3%)
   map_target_lidar_fusion: 0.629          # L3 LiDAR-verified target (62.9%)
 

@@ -290,6 +290,31 @@ def find_local_tars(workspace: Path, cohort_name: str) -> list[str]:
     return [str(s) for s in shards]
 
 
+def _split_shards(
+    tar_paths: list[str],
+    val_fraction: float = 0.1,
+    seed: int = 42,
+) -> tuple[list[str], list[str]]:
+    """
+    Deterministic 90/10 train/val shard split by fixed seed.
+
+    Shards are canonically sorted then shuffled once by seed — the split is
+    stable across runs and independent of the streaming shuffle buffer.
+    HF streaming pipe: paths are returned unchanged for both splits.
+
+    Returns:
+        (train_shards, val_shards)
+    """
+    local = [p for p in tar_paths if not p.startswith("pipe:")]
+    if not local:
+        return tar_paths, tar_paths   # streaming fallback: no deterministic split possible
+    rng = random.Random(seed)
+    shuffled = sorted(local)          # canonical sort first → reproducible baseline
+    rng.shuffle(shuffled)
+    n_val = max(1, round(len(shuffled) * val_fraction))
+    return shuffled[n_val:], shuffled[:n_val]   # train, val
+
+
 # ---------------------------------------------------------------------------
 # Ultralytics loss batch (inner DetectionModel.loss — wrapper forward ignores targets)
 # ---------------------------------------------------------------------------
@@ -404,11 +429,21 @@ def run_validation(
 ) -> dict[str, float]:
     """
     Run validation on up to max_batches batches, return metric dict.
-    L3: applies LiDAR sensor redundancy filter and logs verification stats.
+
+    L3 dual-metric mode (lidar_projector is not None):
+      mAP50_95_rgb_raw        — pure RGB detections, no score adjustment
+      mAP50_95_lidar_penalized — after LiDAR sensor redundancy penalty
+                                 (Safety Robustness Reliability Floor per BTL++ protocol)
+      lidar_verified_pct      — fraction of detections clearing T>=5 LiDAR point threshold
+
+    L1/L2: single-metric pass; dual keys are absent from the returned dict.
     """
     model.eval()
     metrics.reset()
     lidar_stats_accum: list[dict] = []
+
+    # L3 dual-metric: second BTLMetrics instance accumulates pre-LiDAR (RGB-raw) scores
+    rgb_metrics: Optional[BTLMetrics] = BTLMetrics(device) if lidar_projector is not None else None
 
     with torch.no_grad():
         for i, batch in enumerate(loader):
@@ -423,27 +458,43 @@ def run_validation(
 
             tgts = [{"boxes": b, "labels": l} for b, l in zip(boxes, labels)]
 
-            # L3: LiDAR sensor redundancy filter
+            # L3: LiDAR sensor redundancy filter — dual metric path
             if lidar_projector is not None and preds:
                 lidar_batch = batch.get("lidar", [None] * len(preds))
                 calib_batch = batch.get("meta",  [{}]   * len(preds))
                 pred_boxes  = [p["boxes"]  for p in preds]
                 pred_scores = [p["scores"] for p in preds]
-                verified    = verify_detections_batch(
+
+                # Snapshot RGB-raw scores before in-place LiDAR overwrite
+                preds_rgb = [
+                    {"boxes": p["boxes"], "scores": p["scores"].clone(), "labels": p["labels"]}
+                    for p in preds
+                ]
+
+                verified = verify_detections_batch(
                     lidar_projector, lidar_batch, calib_batch,
                     pred_boxes, pred_scores, img_w=img_w, img_h=img_h,
                 )
                 for j, v in enumerate(verified):
-                    preds[j]["scores"] = v["scores"]
+                    preds[j]["scores"] = v["scores"]   # LiDAR-penalized scores in-place
                 lidar_stats_accum.extend(verified)
+
+                rgb_metrics.update(preds_rgb, tgts)    # RGB-raw pass (pre-LiDAR)
 
             if preds:
                 metrics.update(preds, tgts)
 
+    # Compute LiDAR-penalized (or plain L1/L2) metrics
     result = metrics.compute()
 
     if lidar_stats_accum:
         result.update(lidar_verification_stats(lidar_stats_accum))
+
+    # L3: merge dual metric keys for scientific comparability
+    if rgb_metrics is not None:
+        rgb_result = rgb_metrics.compute()
+        result["mAP50_95_rgb_raw"]         = rgb_result.get("mAP50_95", float("nan"))
+        result["mAP50_95_lidar_penalized"]  = result.get("mAP50_95",    float("nan"))
 
     return result
 
@@ -817,20 +868,31 @@ def main():
             log.warning(f"No local TARs — streaming from HuggingFace ({hf_repo})")
 
     H, W = cfg["data"]["image_size"]
+
+    # Deterministic 90/10 train/val shard split — fixed seed, not streaming shuffle
+    train_shards, val_shards = _split_shards(
+        tar_paths, val_fraction=0.1, seed=cfg["experiment"]["seed"]
+    )
+    if is_main():
+        log.info(
+            f"Shard split (seed={cfg['experiment']['seed']}): "
+            f"{len(train_shards)} train / {len(val_shards)} val "
+            f"(total={len(tar_paths)})"
+        )
+
     train_loader = make_loader(
-        tar_paths,
+        train_shards,
         target_size=(H, W),
         level=args.level,
         batch_size=BTL_BASE_BATCH,
         num_workers=4,
     )
     val_loader = make_loader(
-        tar_paths,
+        val_shards,
         target_size=(H, W),
         level=args.level,
         batch_size=BTL_BASE_BATCH,
         num_workers=2,
-        shuffle_buffer=100,
     )
 
     # Model — YOLOv10m, pretrained backbone, all parameters trainable
@@ -982,10 +1044,16 @@ def main():
         last_val_results = val_results
 
         if is_main():
+            # L3: append dual-metric suffix when keys are present
+            _dual_str = (
+                f" | rgb={val_results['mAP50_95_rgb_raw']:.3f}"
+                f" pen={val_results['mAP50_95_lidar_penalized']:.3f}"
+                if "mAP50_95_rgb_raw" in val_results else ""
+            )
             log.info(
                 f"[{run_name}] epoch {epoch+1:03d}/{BTL_EPOCHS} | "
                 f"loss={epoch_loss:.4f} | mAP50={val_results['mAP50']:.3f} | "
-                f"mAP50_95={current_map:.3f} | "
+                f"mAP50_95={current_map:.3f}{_dual_str} | "
                 f"F1_ped={val_results.get('F1_pedestrian', 0):.3f} | "
                 f"{elapsed:.1f}s"
             )
@@ -993,19 +1061,22 @@ def main():
             telemetry = _gpu_telemetry()
 
             log_payload = {
-                "train/loss":             epoch_loss,
-                "train/lr":               scheduler.get_last_lr()[0],
-                "val/mAP50":              val_results["mAP50"],
-                "val/mAP50_95":           current_map,
-                "val/AP50_car":           val_results.get("AP50_car",        0),
-                "val/AP50_ped":           val_results.get("AP50_pedestrian", 0),
-                "val/AP50_truck":         val_results.get("AP50_truck",      0),
-                "val/F1_car":             val_results.get("F1_car",          0),
-                "val/F1_ped":             val_results.get("F1_pedestrian",   0),
-                "val/F1_truck":           val_results.get("F1_truck",        0),
-                "val/ped_pivot_ok":       val_results.get("pedestrian_pivot_ok",  0),
-                "val/lidar_verified_pct": val_results.get("lidar_verified_pct",   0),
-                "epoch":                  epoch + 1,
+                "train/loss":                   epoch_loss,
+                "train/lr":                     scheduler.get_last_lr()[0],
+                "val/mAP50":                    val_results["mAP50"],
+                "val/mAP50_95":                 current_map,
+                "val/AP50_car":                 val_results.get("AP50_car",                 0),
+                "val/AP50_ped":                 val_results.get("AP50_pedestrian",           0),
+                "val/AP50_truck":               val_results.get("AP50_truck",               0),
+                "val/F1_car":                   val_results.get("F1_car",                   0),
+                "val/F1_ped":                   val_results.get("F1_pedestrian",             0),
+                "val/F1_truck":                 val_results.get("F1_truck",                 0),
+                "val/ped_pivot_ok":             val_results.get("pedestrian_pivot_ok",       0),
+                "val/lidar_verified_pct":       val_results.get("lidar_verified_pct",        0),
+                # L3 dual-metric (non-zero only for level=L3; guarded by is_main())
+                "val/mAP50_95_rgb_raw":         val_results.get("mAP50_95_rgb_raw",         0),
+                "val/mAP50_95_lidar_penalized": val_results.get("mAP50_95_lidar_penalized", 0),
+                "epoch":                        epoch + 1,
                 **{f"hw/{k}": v for k, v in telemetry.items()},
             }
             for k, v in log_payload.items():
