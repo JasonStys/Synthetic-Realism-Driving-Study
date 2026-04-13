@@ -1,0 +1,18 @@
+{
+  "run_name": "faster_rcnn_L1_pilot",
+  "best_epoch": 4,
+  "gpu_hours_total": 0.1994918493859263,
+  "best_val": {
+    "mAP50": 2.877817678381689e-05,
+    "mAP50_95": 4.684761734097265e-06,
+    "AP50_car": 1.4054284292797092e-05,
+    "F1_car": 2.8038022120544635e-05,
+    "AP50_pedestrian": 0.0,
+    "F1_pedestrian": 0.0,
+    "AP50_truck": 0.0,
+    "F1_truck": 0.0,
+    "pedestrian_pivot_ok": 0.0,
+    "training_time_s": 267.1083659939468,
+    "gpu_hours_total": 0.07419676833165188
+  }
+}

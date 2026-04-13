@@ -84,11 +84,11 @@ def load_protocol(workspace: Path) -> dict:
 # KITTI Dataset (100% Validation)
 # ---------------------------------------------------------------------------
 class KITTIDataset(Dataset):
-    IMG_SIZE = (640, 640)
     
-    def __init__(self, img_dir: Path, lbl_dir: Path):
+    def __init__(self, img_dir: Path, lbl_dir: Path, target_size: tuple[int, int]):
         self.img_paths = sorted(list(img_dir.glob("*.png")))
         self.lbl_dir = lbl_dir
+        self.IMG_SIZE = target_size
         self.transform = T.Compose([
             T.ToTensor(),
             T.Resize(self.IMG_SIZE, antialias=True),
@@ -139,7 +139,7 @@ def _kitti_collate(batch):
     targets = [b[1] for b in batch]
     return images, targets
 
-def make_kitti_loader(data_dir: Path, batch_size: int, num_workers: int = 4) -> Optional[DataLoader]:
+def make_kitti_loader(data_dir: Path, batch_size: int, target_size: tuple[int, int], num_workers: int = 4) -> Optional[DataLoader]:
     img_dir = data_dir / "real" / "kitti" / "training" / "image_2"
     lbl_dir = data_dir / "real" / "kitti" / "training" / "label_2"
     
@@ -147,7 +147,7 @@ def make_kitti_loader(data_dir: Path, batch_size: int, num_workers: int = 4) -> 
         log.warning(f"KITTI image_2 not found at {img_dir}")
         return None
         
-    dataset = KITTIDataset(img_dir, lbl_dir)
+    dataset = KITTIDataset(img_dir, lbl_dir, target_size=target_size)
     sampler = torch.utils.data.distributed.DistributedSampler(dataset, shuffle=False) if is_ddp() else None
     
     return DataLoader(
@@ -271,6 +271,10 @@ def run_validation(
                         per_ap = raw.get("map_per_class", torch.zeros(len(CLASS_NAMES)))
                         per_ar = raw.get("mar_100_per_class", torch.zeros(len(CLASS_NAMES)))
                         
+                        # Fix 0-d tensor len() crash if torchmetrics returns a scalar for a single class image
+                        per_ap = torch.atleast_1d(per_ap) if isinstance(per_ap, torch.Tensor) else torch.tensor([per_ap])
+                        per_ar = torch.atleast_1d(per_ar) if isinstance(per_ar, torch.Tensor) else torch.tensor([per_ar])
+                        
                         for idx, name in enumerate(CLASS_NAMES):
                             ap = float(per_ap[idx]) if idx < len(per_ap) else 0.0
                             ar = float(per_ar[idx]) if idx < len(per_ar) else 0.0
@@ -339,7 +343,7 @@ def main():
     )
     
     val_loader = make_kitti_loader(
-        data_dir, batch_size=cfg["training"]["base_batch_size"], num_workers=2
+        data_dir, batch_size=cfg["training"]["base_batch_size"], target_size=(H, W), num_workers=2
     )
 
     model = build_model(args.arch, pretrained=True).to(device)

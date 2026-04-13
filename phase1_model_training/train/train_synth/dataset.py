@@ -25,7 +25,7 @@ import webdataset as wds
 from PIL import Image
 from torch.utils.data import DataLoader
 
-_CLASS_IDS = {1: 0, 2: 1, 3: 2}   # COCO category_id -> 0=car, 1=ped, 2=truck
+_CLASS_IDS = {1: 1, 2: 2, 3: 3}   # COCO category_id -> 1=car, 2=ped, 3=truck (0 reserved for PyTorch Background)
 
 IMG_MEAN = [0.485, 0.456, 0.406]
 IMG_STD  = [0.229, 0.224, 0.225]

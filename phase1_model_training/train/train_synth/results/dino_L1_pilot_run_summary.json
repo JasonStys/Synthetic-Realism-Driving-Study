@@ -1,0 +1,18 @@
+{
+  "run_name": "dino_L1_pilot",
+  "best_epoch": 2,
+  "gpu_hours_total": 0.1198758355440158,
+  "best_val": {
+    "mAP50": 3.427449337323196e-05,
+    "mAP50_95": 9.546216460876167e-06,
+    "AP50_car": 1.6313766536768526e-05,
+    "F1_car": 3.251376853621456e-05,
+    "AP50_pedestrian": 1.2324883755354676e-05,
+    "F1_pedestrian": 2.4488787790966118e-05,
+    "AP50_truck": 0.0,
+    "F1_truck": 0.0,
+    "pedestrian_pivot_ok": 0.0,
+    "training_time_s": 90.80302798375487,
+    "gpu_hours_total": 0.025223063328820797
+  }
+}
