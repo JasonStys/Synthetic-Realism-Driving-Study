@@ -27,6 +27,7 @@ class BTLMetrics:
             iou_type="bbox",
             iou_thresholds=[0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95],
             class_metrics=True,
+            max_detection_thresholds=[1, 10, 300],  # BTL++ dense urban scenes (default 100 silently drops dets)
         ).to(device)
 
     def update(self, preds: list[dict], targets: list[dict]):
@@ -46,7 +47,7 @@ class BTLMetrics:
 
         # Per-class AP50 + F1
         per_ap = raw.get("map_per_class",  torch.zeros(len(CLASS_NAMES)))
-        per_ar = raw.get("mar_100_per_class", torch.zeros(len(CLASS_NAMES)))
+        per_ar = raw.get("mar_300_per_class", raw.get("mar_100_per_class", torch.zeros(len(CLASS_NAMES))))
 
         for i, name in enumerate(CLASS_NAMES):
             ap  = float(per_ap[i]) if i < len(per_ap) else 0.0

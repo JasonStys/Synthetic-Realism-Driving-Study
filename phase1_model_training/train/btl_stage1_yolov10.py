@@ -125,7 +125,14 @@ def _mlflow_run_id_path(workspace: Path, run_name: str) -> Path:
     return workspace / "mlflow" / f"{run_name}.run_id"
 
 
-def _init_mlflow(cfg: dict, run_name: str, workspace: Path):
+def _init_mlflow(cfg: dict, run_name: str, workspace: Path, is_resume: bool = False):
+    """
+    Initialize or resume an MLflow run.
+
+    On fresh start: logs all immutable protocol parameters.
+    On resume (is_resume=True): only resumes the existing run — params are
+    immutable in MLflow; re-logging them raises MlflowException.
+    """
     try:
         import mlflow
         mlflow_dir = workspace / "mlflow"
@@ -138,24 +145,28 @@ def _init_mlflow(cfg: dict, run_name: str, workspace: Path):
         mlflow.start_run(run_name=run_name, run_id=existing_run_id)
         run_id_path.write_text(mlflow.active_run().info.run_id)
 
-        mlflow.log_params({
-            "arch":                ARCH,
-            "level":               run_name.split("_")[1],
-            "epochs":              BTL_EPOCHS,
-            "lr":                  cfg["training"]["lr"],
-            "weight_decay":        BTL_WEIGHT_DECAY,
-            "momentum":            BTL_MOMENTUM,
-            "nesterov":            BTL_NESTEROV,
-            "batch_size":          BTL_BASE_BATCH,
-            "grad_accum":          BTL_GRAD_ACCUM,
-            "virtual_batch":       BTL_VIRTUAL_BATCH,
-            "mixup_alpha":         BTL_MIXUP_ALPHA,
-            "amp":                 BTL_AMP,
-            "image_size":          str(cfg["data"]["image_size"]),
-            "early_stop_patience": BTL_EARLY_STOP,
-            "nan_strike_limit":    BTL_NAN_STRIKES,
-        })
-        log.info("MLflow initialized")
+        if not is_resume:
+            # Params are immutable — only log on a fresh run, never on resume
+            mlflow.log_params({
+                "arch":                ARCH,
+                "level":               run_name.split("_")[1],
+                "epochs":              BTL_EPOCHS,
+                "lr":                  cfg["training"]["lr"],
+                "weight_decay":        BTL_WEIGHT_DECAY,
+                "momentum":            BTL_MOMENTUM,
+                "nesterov":            BTL_NESTEROV,
+                "batch_size":          BTL_BASE_BATCH,
+                "grad_accum":          BTL_GRAD_ACCUM,
+                "virtual_batch":       BTL_VIRTUAL_BATCH,
+                "mixup_alpha":         BTL_MIXUP_ALPHA,
+                "amp":                 BTL_AMP,
+                "image_size":          str(cfg["data"]["image_size"]),
+                "early_stop_patience": BTL_EARLY_STOP,
+                "nan_strike_limit":    BTL_NAN_STRIKES,
+            })
+            log.info("MLflow initialized (fresh run)")
+        else:
+            log.info(f"MLflow resumed (run_id={mlflow.active_run().info.run_id})")
         return mlflow
     except Exception as e:
         log.warning(f"MLflow init failed (non-fatal): {e}")
@@ -851,7 +862,7 @@ def main():
     wandb_run  = None
     writer     = None
     if is_main():
-        mlflow_run = _init_mlflow(cfg, run_name, workspace)
+        mlflow_run = _init_mlflow(cfg, run_name, workspace, is_resume=bool(args.resume))
         if not args.no_wandb:
             wandb_run = _init_wandb(cfg, run_name)
         runs_dir = workspace / cfg["output"]["runs_dir"] / run_name

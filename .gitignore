@@ -72,6 +72,7 @@ phase2_generative/outputs/
 # Experiment tracking — local run data (never commit W&B or MLflow stores)
 wandb/
 mlflow/
+mlruns/
 
 # Checkpoint integrity sidecars (local verification only)
 *.sha256
