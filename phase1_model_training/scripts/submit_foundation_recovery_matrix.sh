@@ -6,7 +6,15 @@
 # Requires: sbatch, YOLOv10 weights at outputs/weights/pretrained/yolov10m.pt
 # Logs: phase1_model_training/logs/foundation/
 #
-# Usage: bash phase1_model_training/scripts/submit_foundation_recovery_matrix.sh
+# GPU / cluster hygiene (claim before you flood the queue):
+#   1. Inspect partition load:  sinfo -p GPU -N -o "%P %a %D %t %C"
+#   2. Your running jobs:       squeue -u "$USER"
+#   3. Engine jobs (Faster R-CNN, DINO) need torchvision/torch.hub weights cached on
+#      shared HOME *before* compute runs — compute nodes often cannot download HTTPS.
+#      Place files under ~/.cache/torch/hub/checkpoints/ (see failed job logs if missing).
+#
+# Usage: BTL_SKIP_GPU_PREFLIGHT=1 bash ...   # skip the checks below
+#        bash phase1_model_training/scripts/submit_foundation_recovery_matrix.sh
 
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -18,6 +26,15 @@ PRETRAINED_DIR="${REPO_ROOT}/phase1_model_training/outputs/weights/pretrained"
 YOLOV10_PT="${PRETRAINED_DIR}/yolov10m.pt"
 
 mkdir -p "${LOGDIR}"
+
+if [[ "${BTL_SKIP_GPU_PREFLIGHT:-0}" != "1" ]]; then
+  echo "=== GPU preflight (partition + your queue) ==="
+  sinfo -p GPU -N -o "%P %a %D %t %C" 2>/dev/null || echo "(sinfo unavailable)"
+  echo "---"
+  squeue -u "${USER}" 2>/dev/null | head -25 || true
+  echo "=== end preflight ==="
+  echo ""
+fi
 
 for f in "${YOLO_SBATCH}" "${ENGINE_SBATCH}"; do
   if [[ ! -f "${f}" ]]; then
