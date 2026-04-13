@@ -65,6 +65,7 @@ import argparse
 import hashlib
 import json
 import logging
+import math
 import os
 import random
 import time
@@ -722,9 +723,13 @@ class EarlyStopping:
         self.counter   = 0
         self.triggered = False
 
-    def step(self, metric: float) -> bool:
+    def step(self, metric: float, epoch_0based: int, warmup_epochs: int) -> bool:
+        if epoch_0based < warmup_epochs:
+            return False
+        if not math.isfinite(metric) or metric < 0:
+            return False
         if metric > self.best + self.min_delta:
-            self.best    = metric
+            self.best = metric
             self.counter = 0
         else:
             self.counter += 1
@@ -1131,8 +1136,8 @@ def main():
                     "rng_python": random.getstate(),
                 })
 
-        # Early stopping (all ranks check)
-        if stopper.step(current_map):
+        # Early stopping (all ranks check); skip patience during warmup / invalid mAP
+        if stopper.step(current_map, epoch, BTL_WARMUP_EPOCHS):
             if is_main():
                 log.info(
                     f"[EARLY STOP] No mAP improvement for {stopper.patience} epochs "
