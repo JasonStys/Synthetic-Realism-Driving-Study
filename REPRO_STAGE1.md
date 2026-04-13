@@ -9,7 +9,7 @@ This document captures everything required to reproduce the six Stage 1 foundati
 | Item | Value |
 |------|-------|
 | Branch | `yolo-training-models` |
-| Authoritative commit | `d67f2ba110e047e6dda0badb9386c4e2b25498ba` |
+| Authoritative commit | `035ff1e8276897553e894c7a96268570cf64821b` |
 | Remote | `https://github.com/evanpetersen919/Synthetic-Realism-Study` |
 
 To reproduce from a clean clone:
@@ -17,8 +17,25 @@ To reproduce from a clean clone:
 ```bash
 git clone https://github.com/evanpetersen919/Synthetic-Realism-Study.git
 cd Synthetic-Realism-Study
-git checkout d67f2ba110e047e6dda0badb9386c4e2b25498ba
+git checkout 035ff1e8276897553e894c7a96268570cf64821b
 ```
+
+### Full six-run retrain (Slurm, 2026-04-12)
+
+Six fresh foundation jobs (no `--resume`) were submitted from this commit on the dual A5500 partition via `phase1_model_training/scripts/slurm_yolo_foundation.sbatch`:
+
+| Job ID | Model | Level |
+|--------|-------|-------|
+| 108885 | YOLOv8 | L1 |
+| 108886 | YOLOv8 | L2 |
+| 108887 | YOLOv8 | L3 |
+| 108888 | YOLOv10 | L1 |
+| 108889 | YOLOv10 | L2 |
+| 108890 | YOLOv10 | L3 |
+
+Logs: `phase1_model_training/logs/yolo/{yolov8,yolov10}_{L1,L2,L3}_<jobid>.log`
+
+Prior weights and eval JSON for these runs were copied to `phase1_model_training/outputs/.backup_retrain_20260412_193337_035ff1e/` before submission.
 
 ---
 
@@ -104,13 +121,11 @@ All six runs were launched from the repo root. Substitute `<WORKSPACE>` with the
 ### YOLOv8
 
 ```bash
-# L1 — Synscapes (requires resume; original run was SIGTERM-killed at epoch 18)
+# L1 — Synscapes (fresh from Ultralytics pretrained; use --resume only to continue an interrupted run)
 torchrun --nproc_per_node=2 \
   phase1_model_training/train/btl_stage1_yolov8.py \
   --level L1 \
-  --workspace <WORKSPACE> \
-  --resume phase1_model_training/outputs/weights/yolov8_L1_best.pt \
-  --no-wandb
+  --workspace <WORKSPACE>
 
 # L2 — UrbanSyn
 torchrun --nproc_per_node=2 \
@@ -189,8 +204,8 @@ Real-world baseline experiment: `Stage1_Real_Baseline`
 
 | Run | Deviation | Explanation |
 |-----|-----------|-------------|
-| `yolov8_L1` | Stopped at epoch 18, resumed | SIGTERM walltime kill on HPC; not early stopping (`early_stopped=false`). Resumed from `yolov8_L1_best.pt`. |
-| All L3 runs | `mAP50_95_rgb_raw` / `mAP50_95_lidar_penalized` absent from existing summaries | These dual metrics were added at commit `d67f2ba`. Re-run `--eval-export-only` to backfill if needed. |
+| `yolov8_L1` (legacy, pre–2026-04-12) | SIGTERM mid-run, then resumed | Older HPC jobs were killed before epoch budget; training continued with `--resume` from `yolov8_L1_best.pt`. The 2026-04-12 six-job batch is a **fresh** L1–L3 repro from commit `035ff1e` (no resume). |
+| L3 summaries predating `d67f2ba` | Dual val metrics missing | `mAP50_95_rgb_raw` / `mAP50_95_lidar_penalized` were added at `d67f2ba`. Re-run `--eval-export-only` on old checkpoints to backfill if needed. |
 
 ---
 
@@ -211,7 +226,7 @@ Expected output: `5/5 passed`
 
 All six runs must pass the following before Stage 2 adaptation is authorized:
 
-- [ ] `yolov8_L1` resume completed (100 epochs total)
+- [ ] All six foundation runs completed on authoritative commit (100-epoch budget or early stop per protocol)
 - [ ] All 6 foundation weights verified via SHA-256 sidecar
 - [ ] Real-world baseline logged to MLflow `Stage1_Real_Baseline`
 - [ ] Smoke test exits 0 on target HPC node
