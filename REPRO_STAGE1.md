@@ -26,12 +26,12 @@ Six fresh YOLO foundation jobs with corrected per-class metric serialization, su
 
 | Job ID | Model | Level | Output subdir |
 |--------|-------|-------|---------------|
-| TBD | YOLOv8 | L1 | `outputs/weights/v1.0.3/` |
-| TBD | YOLOv8 | L2 | `outputs/weights/v1.0.3/` |
-| TBD | YOLOv8 | L3 | `outputs/weights/v1.0.3/` |
-| TBD | YOLOv10 | L1 | `outputs/weights/v1.0.3/` |
-| TBD | YOLOv10 | L2 | `outputs/weights/v1.0.3/` |
-| TBD | YOLOv10 | L3 | `outputs/weights/v1.0.3/` |
+| 109014 | YOLOv8 | L1 | `outputs/weights/v1.0.3/` |
+| 109015 | YOLOv8 | L2 | `outputs/weights/v1.0.3/` |
+| 109016 | YOLOv8 | L3 | `outputs/weights/v1.0.3/` |
+| 109017 | YOLOv10 | L1 | `outputs/weights/v1.0.3/` |
+| 109018 | YOLOv10 | L2 | `outputs/weights/v1.0.3/` |
+| 109019 | YOLOv10 | L3 | `outputs/weights/v1.0.3/` |
 
 Fixes applied in this batch:
 - `metrics.py`: Dual `MeanAveragePrecision` instances — `metric_5095` (COCO defaults) for valid global mAP50:95, `metric_50` (iou=[0.5]) for per-class AP@50 and F1.
