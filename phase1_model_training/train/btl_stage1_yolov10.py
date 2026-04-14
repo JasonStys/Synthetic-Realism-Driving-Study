@@ -631,6 +631,17 @@ def _write_run_summary_json(
     best_val: dict[str, Any],
     early_stopped: bool,
 ) -> None:
+    import math as _math
+    from metrics import PEDESTRIAN_PIVOT
+
+    # Recompute pedestrian_pivot_ok from stored F1 to ensure consistency
+    # even when loading from a checkpoint produced by an older code version.
+    best_val = dict(best_val)  # shallow copy — do not mutate caller's dict
+    ped_f1 = float(best_val.get("F1_pedestrian", 0.0))
+    if not _math.isfinite(ped_f1) or ped_f1 < 0:
+        ped_f1 = 0.0
+    best_val["pedestrian_pivot_ok"] = float(ped_f1 >= PEDESTRIAN_PIVOT)
+
     payload = {
         "run_name": run_name,
         "arch": arch,
@@ -794,7 +805,10 @@ def main():
             return
         m = build_model(ARCH, pretrained=False)
         _load_yolo_weights(m, wpath, device)
-        eval_dir = workspace / "phase1_model_training" / "outputs" / "eval_reports"
+        _run_tag_eval = os.environ.get("BTL_RUN_TAG", "").strip()
+        eval_dir = workspace / "phase1_model_training" / "outputs" / (
+            f"eval_reports/{_run_tag_eval}" if _run_tag_eval else "eval_reports"
+        )
         run_name = f"{ARCH}_{args.level}"
         raw_ck: dict = {}
         try:
@@ -960,7 +974,9 @@ def main():
     metrics   = BTLMetrics(device)
     start_epoch = 0
 
-    weight_dir = workspace / cfg["output"]["weights_dir"]
+    _run_tag = os.environ.get("BTL_RUN_TAG", "").strip()
+    _tag_suffix = f"/{_run_tag}" if _run_tag else ""
+    weight_dir = workspace / (cfg["output"]["weights_dir"] + _tag_suffix)
     if is_main():
         weight_dir.mkdir(parents=True, exist_ok=True)
 
@@ -1179,7 +1195,9 @@ def main():
         else:
             log.info(f"Foundation weights verified and ready for FC Reinit: {final_path}")
 
-        eval_dir = workspace / "phase1_model_training" / "outputs" / "eval_reports"
+        eval_dir = workspace / "phase1_model_training" / "outputs" / (
+            f"eval_reports/{_run_tag}" if _run_tag else "eval_reports"
+        )
         eval_dir.mkdir(parents=True, exist_ok=True)
         best_pt = weight_dir / f"{run_name}_best.pt"
         best_val_metrics: dict[str, Any] = {}

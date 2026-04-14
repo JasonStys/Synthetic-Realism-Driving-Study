@@ -20,6 +20,37 @@ cd Synthetic-Realism-Study
 git checkout 035ff1e8276897553e894c7a96268570cf64821b
 ```
 
+### v1.0.3 recovery launch (Slurm)
+
+Six fresh YOLO foundation jobs with corrected per-class metric serialization, submitted from the post-fix commit via `phase1_model_training/scripts/submit_yolo_foundation_v1.0.3.sh`:
+
+| Job ID | Model | Level | Output subdir |
+|--------|-------|-------|---------------|
+| TBD | YOLOv8 | L1 | `outputs/weights/v1.0.3/` |
+| TBD | YOLOv8 | L2 | `outputs/weights/v1.0.3/` |
+| TBD | YOLOv8 | L3 | `outputs/weights/v1.0.3/` |
+| TBD | YOLOv10 | L1 | `outputs/weights/v1.0.3/` |
+| TBD | YOLOv10 | L2 | `outputs/weights/v1.0.3/` |
+| TBD | YOLOv10 | L3 | `outputs/weights/v1.0.3/` |
+
+Fixes applied in this batch:
+- `metrics.py`: Dual `MeanAveragePrecision` instances — `metric_5095` (COCO defaults) for valid global mAP50:95, `metric_50` (iou=[0.5]) for per-class AP@50 and F1.
+- `_write_run_summary_json`: `pedestrian_pivot_ok` re-derived from `F1_pedestrian` at write-time (defensive guard).
+- `lidar_projection.lidar_verification_stats`: `.get()` guards for `n_total`/`n_verified`.
+- `BTL_RUN_TAG=v1.0.3`: Artifacts isolated under `outputs/weights/v1.0.3/` and `outputs/eval_reports/v1.0.3/`.
+
+Weight cache path for Faster R-CNN + DINO (must be pre-cached on login node):
+```
+~/.cache/torch/hub/checkpoints/
+```
+Pre-cache command:
+```bash
+conda activate realism_study
+python phase1_model_training/scripts/precache_engine_weights.py
+```
+
+---
+
 ### Full six-run retrain (Slurm, 2026-04-12)
 
 Six fresh foundation jobs (no `--resume`) were submitted from this commit on the dual A5500 partition via `phase1_model_training/scripts/slurm_yolo_foundation.sbatch`:
@@ -96,7 +127,7 @@ All constants are locked in `phase1_model_training/configs/protocol.yaml` and ha
 | Classes | 3 (car=0, pedestrian=1, truck=2) |
 | Cohort volume | 7,539 images per level |
 | Val split | 10% held-out by fixed seed=42 shard partition |
-| Detection cap | 300 (BTLMetrics max_detection_thresholds) |
+| Detection cap | 100 (COCO default max_detection_thresholds — 300 caused torchmetrics to return -1 for all per-class metrics; fixed in v1.0.3) |
 
 ---
 
@@ -206,6 +237,7 @@ Real-world baseline experiment: `Stage1_Real_Baseline`
 |-----|-----------|-------------|
 | `yolov8_L1` (legacy, pre–2026-04-12) | SIGTERM mid-run, then resumed | Older HPC jobs were killed before epoch budget; training continued with `--resume` from `yolov8_L1_best.pt`. The 2026-04-12 six-job batch is a **fresh** L1–L3 repro from commit `035ff1e` (no resume). |
 | L3 summaries predating `d67f2ba` | Dual val metrics missing | `mAP50_95_rgb_raw` / `mAP50_95_lidar_penalized` were added at `d67f2ba`. Re-run `--eval-export-only` on old checkpoints to backfill if needed. |
+| v1.0.2 summaries | `AP50_*` / `F1_*` all zero | Root cause: `max_detection_thresholds=[1,10,300]` in `BTLMetrics` caused torchmetrics `map_per_class` to return −1 for all classes. Global `mAP50_95` = `mAP50` (fallback). Fixed in v1.0.3 (`metrics.py` dual-metric objects). v1.0.2 weights are scientifically valid (loss/mAP50 correct); per-class reporting was wrong. |
 
 ---
 
@@ -226,8 +258,10 @@ Expected output: `5/5 passed`
 
 All six runs must pass the following before Stage 2 adaptation is authorized:
 
-- [ ] All six foundation runs completed on authoritative commit (100-epoch budget or early stop per protocol)
-- [ ] All 6 foundation weights verified via SHA-256 sidecar
+- [ ] All six v1.0.3 foundation runs completed (100-epoch budget or early stop per protocol)
+- [ ] `AP50_*` and `F1_*` are non-zero in `summary_metrics_at_best_checkpoint` (verified post-metrics.py fix)
+- [ ] All 6 foundation weights verified via SHA-256 sidecar in `outputs/weights/v1.0.3/`
 - [ ] Real-world baseline logged to MLflow `Stage1_Real_Baseline`
-- [ ] Smoke test exits 0 on target HPC node
-- [ ] `pedestrian_pivot_ok` gate noted (expected FAIL at Stage 1; gate enforced at Stage 2)
+- [ ] Smoke test exits `5/5 passed` on target HPC node
+- [ ] `pedestrian_pivot_ok` gate noted in audit notebook (expected FAIL at Stage 1; gate enforced at Stage 2)
+- [ ] Faster R-CNN + DINO engine weights pre-cached via `precache_engine_weights.py`; 6 engine jobs submitted

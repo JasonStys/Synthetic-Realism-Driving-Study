@@ -29,6 +29,9 @@ export MASTER_ADDR="${MASTER_ADDR:-127.0.0.1}"
 export MASTER_PORT
 export PYTHONUNBUFFERED=1
 
+# Pass BTL_RUN_TAG so the training head writes to a versioned subdirectory
+export BTL_RUN_TAG="${BTL_RUN_TAG:-}"
+
 exec "${TR[@]}" --nproc_per_node=2 \
   --master_addr="${MASTER_ADDR}" --master_port="${MASTER_PORT}" \
   phase1_model_training/train/btl_stage1_foundation.py \

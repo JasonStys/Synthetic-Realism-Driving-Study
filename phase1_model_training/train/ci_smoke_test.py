@@ -62,29 +62,46 @@ def _test(name: str, fn: Callable[[], None]) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# Test 1: BTLMetrics 300-det cap
+# Test 1: BTLMetrics dual-metric architecture (v1.0.3)
 # ---------------------------------------------------------------------------
 
 def _t_metrics_cap():
-    from metrics import BTLMetrics
+    """
+    Verify that BTLMetrics uses two independent MeanAveragePrecision objects
+    and produces valid (non-negative) per-class AP50 / F1 results.
+
+    The original test checked for max_detection_thresholds=300, which turned out
+    to be the root cause of map_per_class=-1 for all classes.  The v1.0.3 fix
+    uses COCO-default max_det=100 with two metric objects; this test validates
+    that architectural contract and end-to-end correctness.
+    """
+    from metrics import BTLMetrics, CLASS_NAMES
     device = torch.device("cpu")
     m = BTLMetrics(device)
 
-    # Check the underlying torchmetrics object has 300 as the max det threshold
-    thresholds = m.map_metric.max_detection_thresholds
-    assert 300 in thresholds, (
-        f"Expected 300 in max_detection_thresholds, got {thresholds}"
-    )
+    # Dual-metric architecture: metric_5095 (COCO defaults) + metric_50 (iou=[0.5])
+    assert hasattr(m, "metric_5095"), "BTLMetrics must have metric_5095 attribute"
+    assert hasattr(m, "metric_50"),   "BTLMetrics must have metric_50 attribute"
 
-    # Confirm it runs end-to-end with > 100 predictions
-    preds = [{"boxes":  torch.rand(150, 4),
-               "scores": torch.rand(150),
-               "labels": torch.randint(0, 3, (150,))}]
-    tgts  = [{"boxes":  torch.rand(10, 4),
-               "labels": torch.randint(0, 3, (10,))}]
+    # Feed a clean detection so per-class metrics are computable
+    boxes = torch.tensor([[10., 20., 50., 60.],
+                          [70., 80., 120., 130.],
+                          [5.,  5.,  30.,  30.]])
+    scores = torch.tensor([0.95, 0.88, 0.72])
+    labels = torch.tensor([0, 1, 2])
+    preds = [{"boxes": boxes, "scores": scores, "labels": labels}]
+    tgts  = [{"boxes": boxes, "labels": labels}]
     m.update(preds, tgts)
     result = m.compute()
-    assert "mAP50_95" in result
+
+    assert "mAP50"    in result, f"mAP50 missing from result: {list(result.keys())}"
+    assert "mAP50_95" in result, f"mAP50_95 missing from result: {list(result.keys())}"
+    for name in CLASS_NAMES:
+        ap = result.get(f"AP50_{name}", -1.0)
+        f1 = result.get(f"F1_{name}",   -1.0)
+        assert ap >= 0, f"AP50_{name}={ap} must be >= 0 (got {ap})"
+        assert f1 >= 0, f"F1_{name}={f1} must be >= 0 (got {f1})"
+    assert "pedestrian_pivot_ok" in result, "pedestrian_pivot_ok missing"
 
 
 # ---------------------------------------------------------------------------
@@ -170,10 +187,19 @@ def _t_dual_metric_l3(device: torch.device):
 
     def _stub_verify(proj, lidar_batch, calib_batch, pred_boxes, pred_scores,
                      img_w=1024, img_h=768):
-        # Identity: return scores unchanged, add required keys
+        # Mirror the real verify_detections_batch output schema so that
+        # lidar_verification_stats can sum n_total / n_verified without KeyError.
         return [
-            {"scores": s.clone(), "lidar_pts": 0, "verified": False}
-            for s in pred_scores
+            {
+                "boxes":        b,
+                "scores":       s.clone(),
+                "point_counts": torch.zeros(len(s), dtype=torch.long),
+                "verified":     torch.zeros(len(s), dtype=torch.bool),
+                "n_verified":   0,
+                "n_total":      len(s),
+                "projected_uv": torch.zeros((0, 2), dtype=torch.float32),
+            }
+            for b, s in zip(pred_boxes, pred_scores)
         ]
 
     head8.verify_detections_batch = _stub_verify

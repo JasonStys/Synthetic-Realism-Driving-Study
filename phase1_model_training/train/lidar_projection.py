@@ -310,9 +310,11 @@ def lidar_verification_stats(batch_results: list[dict]) -> dict[str, float]:
     """
     Aggregate LiDAR verification statistics across a batch.
     Used for logging the mAP recovery baseline (44.3% → 62.9% target).
+
+    Uses .get() with default=0 so stub/incomplete dicts from tests do not raise KeyError.
     """
-    total   = sum(r["n_total"]    for r in batch_results)
-    verified = sum(r["n_verified"] for r in batch_results)
+    total    = sum(r.get("n_total",    0) for r in batch_results)
+    verified = sum(r.get("n_verified", 0) for r in batch_results)
 
     if total == 0:
         return {"lidar_verified_pct": 0.0, "lidar_total_dets": 0}
