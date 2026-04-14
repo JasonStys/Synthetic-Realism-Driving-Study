@@ -24,14 +24,18 @@ git checkout 035ff1e8276897553e894c7a96268570cf64821b
 
 Six fresh YOLO foundation jobs with corrected per-class metric serialization, submitted from the post-fix commit via `phase1_model_training/scripts/submit_yolo_foundation_v1.0.3.sh`:
 
+**Authoritative batch (full redo, 2026-04-14):** prior v1.0.3 weights/eval/logs were moved to `phase1_model_training/outputs/.backup_v1.0.3_redo_20260414_143943Z/` on disk (not in git); the paths below are the active release again.
+
 | Job ID | Model | Level | Output subdir |
 |--------|-------|-------|---------------|
-| 109014 | YOLOv8 | L1 | `outputs/weights/v1.0.3/` |
-| 109015 | YOLOv8 | L2 | `outputs/weights/v1.0.3/` |
-| 109016 | YOLOv8 | L3 | `outputs/weights/v1.0.3/` |
-| 109017 | YOLOv10 | L1 | `outputs/weights/v1.0.3/` |
-| 109018 | YOLOv10 | L2 | `outputs/weights/v1.0.3/` |
-| 109019 | YOLOv10 | L3 | `outputs/weights/v1.0.3/` |
+| 109026 | YOLOv8 | L1 | `outputs/weights/v1.0.3/` |
+| 109027 | YOLOv8 | L2 | `outputs/weights/v1.0.3/` |
+| 109028 | YOLOv8 | L3 | `outputs/weights/v1.0.3/` |
+| 109029 | YOLOv10 | L1 | `outputs/weights/v1.0.3/` |
+| 109030 | YOLOv10 | L2 | `outputs/weights/v1.0.3/` |
+| 109031 | YOLOv10 | L3 | `outputs/weights/v1.0.3/` |
+
+Superseded batch (2026-04-13, archived as above): job IDs 109014–109019 completed successfully; redo was requested to replace on-disk training artifacts with a fresh run.
 
 Fixes applied in this batch:
 - `metrics.py`: Dual `MeanAveragePrecision` instances — `metric_5095` (COCO defaults) for valid global mAP50:95, `metric_50` (iou=[0.5]) for per-class AP@50 and F1.
