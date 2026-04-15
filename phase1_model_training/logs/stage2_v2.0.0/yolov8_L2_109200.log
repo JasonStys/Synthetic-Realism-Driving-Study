@@ -1,0 +1,242 @@
+=== Stage 2: yolov8_L2 (cityscapes) ===
+[2026-04-14 20:50:55,236] torch.distributed.run: [WARNING] 
+[2026-04-14 20:50:55,236] torch.distributed.run: [WARNING] *****************************************
+[2026-04-14 20:50:55,236] torch.distributed.run: [WARNING] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+[2026-04-14 20:50:55,236] torch.distributed.run: [WARNING] *****************************************
+20:51:09 [INFO] RealCOCODataset: 2975 images, 50326 annotations from train_coco.json
+20:51:09 [INFO] RealCOCODataset: 500 images, 9045 annotations from val_coco.json
+20:51:09 [INFO] RealCOCODataset: 2975 images, 50326 annotations from train_coco.json
+20:51:09 [INFO] RealCOCODataset: 500 images, 9045 annotations from val_coco.json
+20:51:10 [INFO] Loaded bridged checkpoint: yolov8_L2_bridged_init.pt
+/home/peter337/.local/lib/python3.12/site-packages/mlflow/tracking/_tracking_service/utils.py:184: FutureWarning: The filesystem tracking backend (e.g., './mlruns') is deprecated as of February 2026. Consider transitioning to a database backend (e.g., 'sqlite:///mlflow.db') to take advantage of the latest MLflow features. See https://mlflow.org/docs/latest/self-hosting/migrate-from-file-store for migration guidance.
+  return FileStore(store_uri, store_uri)
+20:51:12 [WARNING] MLflow init failed: Cannot start run with ID 2d981e0c9a91433eaaf92d7eb3d513dd because active experiment ID does not match environment run ID. Make sure --experiment-name or --experiment-id matches experiment set with set_experiment(), or just use command-line arguments
+20:51:12 [INFO] ================================================================
+20:51:12 [INFO] BTL Stage 2 YOLO  |  yolov8_L2_cityscapes_stage2  |  device=cuda:0
+20:51:12 [INFO] Bridged from      : yolov8_L2_bridged_init.pt
+20:51:12 [INFO] Train images      : 2975  Val images: 500
+20:51:12 [INFO] Increments        : [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+20:51:12 [INFO] Epochs/increment  : 10  LR=0.001
+20:51:12 [INFO] ================================================================
+20:51:12 [INFO] 
+────────────────────────────────────────────────────────────
+20:51:12 [INFO] Increment 0% real data  (cityscapes)
+20:51:12 [INFO] Training images this increment: 0
+20:51:23 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+20:51:23 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+20:51:23 [INFO]   [0% val] mAP50=0.000  mAP50:95=0.000  F1_ped=0.000  pivot=FAIL
+20:51:23 [WARNING]   [PEDESTRIAN PIVOT] F1=0.000 < 0.6
+20:51:23 [INFO]   saved -> yolov8_L2_cityscapes_adapted_000pct.pt  sha256=9e202404d0b6...
+20:51:23 [INFO] 
+────────────────────────────────────────────────────────────
+20:51:23 [INFO] Increment 10% real data  (cityscapes)
+20:51:23 [INFO] Training images this increment: 297
+20:51:27 [INFO]   [10% | ep 1/10] loss=125.8377
+20:51:31 [INFO]   [10% | ep 2/10] loss=128.1475
+20:51:35 [INFO]   [10% | ep 3/10] loss=100.8614
+20:51:39 [INFO]   [10% | ep 4/10] loss=92.3589
+20:51:43 [INFO]   [10% | ep 5/10] loss=87.0549
+20:51:47 [INFO]   [10% | ep 6/10] loss=82.7305
+20:51:51 [INFO]   [10% | ep 7/10] loss=78.7677
+20:51:55 [INFO]   [10% | ep 8/10] loss=76.2291
+20:51:58 [INFO]   [10% | ep 9/10] loss=73.8120
+20:52:02 [INFO]   [10% | ep 10/10] loss=72.3413
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+20:52:54 [WARNING] [PEDESTRIAN PIVOT] F1=0.001 < 0.60 — below BTL++ reliability floor
+20:52:54 [WARNING] [PEDESTRIAN PIVOT] F1=0.001 < 0.60 — below BTL++ reliability floor
+20:52:54 [INFO]   [EFFICIENCY BRIDGE] Detected at 0% real data (marginal gain 0.0012 < threshold 0.0100)
+20:52:54 [INFO]   [10% val] mAP50=0.006  mAP50:95=0.001  F1_ped=0.001  pivot=FAIL
+20:52:54 [WARNING]   [PEDESTRIAN PIVOT] F1=0.001 < 0.6
+20:52:54 [INFO]   saved -> yolov8_L2_cityscapes_adapted_010pct.pt  sha256=eb9adcbeba3f...
+20:52:54 [INFO] 
+────────────────────────────────────────────────────────────
+20:52:54 [INFO] Increment 20% real data  (cityscapes)
+20:52:54 [INFO] Training images this increment: 595
+20:53:02 [INFO]   [20% | ep 1/10] loss=68.3375
+20:53:09 [INFO]   [20% | ep 2/10] loss=64.8704
+20:53:17 [INFO]   [20% | ep 3/10] loss=60.8756
+20:53:24 [INFO]   [20% | ep 4/10] loss=59.0370
+20:53:31 [INFO]   [20% | ep 5/10] loss=57.5318
+20:53:39 [INFO]   [20% | ep 6/10] loss=54.4860
+20:53:46 [INFO]   [20% | ep 7/10] loss=52.2473
+20:53:54 [INFO]   [20% | ep 8/10] loss=50.0598
+20:54:01 [INFO]   [20% | ep 9/10] loss=47.9427
+20:54:08 [INFO]   [20% | ep 10/10] loss=47.1593
+20:54:57 [WARNING] [PEDESTRIAN PIVOT] F1=0.078 < 0.60 — below BTL++ reliability floor
+20:54:57 [WARNING] [PEDESTRIAN PIVOT] F1=0.078 < 0.60 — below BTL++ reliability floor
+20:54:57 [INFO]   [20% val] mAP50=0.129  mAP50:95=0.044  F1_ped=0.078  pivot=FAIL
+20:54:57 [WARNING]   [PEDESTRIAN PIVOT] F1=0.078 < 0.6
+20:54:58 [INFO]   saved -> yolov8_L2_cityscapes_adapted_020pct.pt  sha256=40a8e1b84e92...
+20:54:58 [INFO] 
+────────────────────────────────────────────────────────────
+20:54:58 [INFO] Increment 30% real data  (cityscapes)
+20:54:58 [INFO] Training images this increment: 892
+20:55:09 [INFO]   [30% | ep 1/10] loss=48.2883
+20:55:19 [INFO]   [30% | ep 2/10] loss=46.3887
+20:55:30 [INFO]   [30% | ep 3/10] loss=44.3657
+20:55:40 [INFO]   [30% | ep 4/10] loss=43.7666
+20:55:51 [INFO]   [30% | ep 5/10] loss=41.8290
+20:56:01 [INFO]   [30% | ep 6/10] loss=40.8106
+20:56:12 [INFO]   [30% | ep 7/10] loss=40.4748
+20:56:23 [INFO]   [30% | ep 8/10] loss=39.6019
+20:56:33 [INFO]   [30% | ep 9/10] loss=39.1879
+20:56:44 [INFO]   [30% | ep 10/10] loss=37.3006
+20:57:35 [WARNING] [PEDESTRIAN PIVOT] F1=0.244 < 0.60 — below BTL++ reliability floor
+20:57:35 [INFO]   [30% val] mAP50=0.225  mAP50:95=0.095  F1_ped=0.244  pivot=FAIL
+20:57:35 [WARNING]   [PEDESTRIAN PIVOT] F1=0.244 < 0.6
+20:57:35 [WARNING] [PEDESTRIAN PIVOT] F1=0.244 < 0.60 — below BTL++ reliability floor
+20:57:35 [INFO]   saved -> yolov8_L2_cityscapes_adapted_030pct.pt  sha256=c5070b435f86...
+20:57:35 [INFO] 
+────────────────────────────────────────────────────────────
+20:57:35 [INFO] Increment 40% real data  (cityscapes)
+20:57:35 [INFO] Training images this increment: 1190
+20:57:50 [INFO]   [40% | ep 1/10] loss=36.7775
+20:58:04 [INFO]   [40% | ep 2/10] loss=36.5074
+20:58:17 [INFO]   [40% | ep 3/10] loss=35.8138
+20:58:31 [INFO]   [40% | ep 4/10] loss=34.0969
+20:58:45 [INFO]   [40% | ep 5/10] loss=33.5930
+20:58:59 [INFO]   [40% | ep 6/10] loss=32.8215
+20:59:13 [INFO]   [40% | ep 7/10] loss=32.7215
+20:59:27 [INFO]   [40% | ep 8/10] loss=31.9117
+20:59:41 [INFO]   [40% | ep 9/10] loss=31.1343
+20:59:55 [INFO]   [40% | ep 10/10] loss=30.7496
+21:00:33 [WARNING] [PEDESTRIAN PIVOT] F1=0.366 < 0.60 — below BTL++ reliability floor
+21:00:33 [WARNING] [PEDESTRIAN PIVOT] F1=0.366 < 0.60 — below BTL++ reliability floor
+21:00:33 [INFO]   [40% val] mAP50=0.297  mAP50:95=0.135  F1_ped=0.366  pivot=FAIL
+21:00:33 [WARNING]   [PEDESTRIAN PIVOT] F1=0.366 < 0.6
+21:00:34 [INFO]   saved -> yolov8_L2_cityscapes_adapted_040pct.pt  sha256=9eb7fbaeb013...
+21:00:34 [INFO] 
+────────────────────────────────────────────────────────────
+21:00:34 [INFO] Increment 50% real data  (cityscapes)
+21:00:34 [INFO] Training images this increment: 1487
+21:00:52 [INFO]   [50% | ep 1/10] loss=33.1075
+21:01:09 [INFO]   [50% | ep 2/10] loss=32.1962
+21:01:27 [INFO]   [50% | ep 3/10] loss=31.6158
+21:01:44 [INFO]   [50% | ep 4/10] loss=31.1564
+21:02:02 [INFO]   [50% | ep 5/10] loss=31.0101
+21:02:19 [INFO]   [50% | ep 6/10] loss=29.8415
+21:02:36 [INFO]   [50% | ep 7/10] loss=28.8373
+21:02:53 [INFO]   [50% | ep 8/10] loss=28.6965
+21:03:11 [INFO]   [50% | ep 9/10] loss=28.3621
+21:03:28 [INFO]   [50% | ep 10/10] loss=27.9925
+21:04:14 [WARNING] [PEDESTRIAN PIVOT] F1=0.456 < 0.60 — below BTL++ reliability floor
+21:04:14 [INFO]   [50% val] mAP50=0.368  mAP50:95=0.179  F1_ped=0.456  pivot=FAIL
+21:04:14 [WARNING]   [PEDESTRIAN PIVOT] F1=0.456 < 0.6
+21:04:14 [WARNING] [PEDESTRIAN PIVOT] F1=0.456 < 0.60 — below BTL++ reliability floor
+21:04:15 [INFO]   saved -> yolov8_L2_cityscapes_adapted_050pct.pt  sha256=6625cb48783d...
+21:04:15 [INFO] 
+────────────────────────────────────────────────────────────
+21:04:15 [INFO] Increment 60% real data  (cityscapes)
+21:04:15 [INFO] Training images this increment: 1785
+21:04:36 [INFO]   [60% | ep 1/10] loss=29.2657
+21:04:56 [INFO]   [60% | ep 2/10] loss=27.9757
+21:05:17 [INFO]   [60% | ep 3/10] loss=27.6045
+21:05:37 [INFO]   [60% | ep 4/10] loss=27.1125
+21:05:58 [INFO]   [60% | ep 5/10] loss=26.5073
+21:06:18 [INFO]   [60% | ep 6/10] loss=26.5306
+21:06:39 [INFO]   [60% | ep 7/10] loss=25.7127
+21:06:59 [INFO]   [60% | ep 8/10] loss=25.4976
+21:07:20 [INFO]   [60% | ep 9/10] loss=25.0165
+21:07:41 [INFO]   [60% | ep 10/10] loss=24.7342
+21:08:20 [WARNING] [PEDESTRIAN PIVOT] F1=0.462 < 0.60 — below BTL++ reliability floor
+21:08:20 [WARNING] [PEDESTRIAN PIVOT] F1=0.462 < 0.60 — below BTL++ reliability floor
+21:08:20 [INFO]   [60% val] mAP50=0.357  mAP50:95=0.181  F1_ped=0.462  pivot=FAIL
+21:08:20 [WARNING]   [PEDESTRIAN PIVOT] F1=0.462 < 0.6
+21:08:21 [INFO]   saved -> yolov8_L2_cityscapes_adapted_060pct.pt  sha256=97dcbdd47360...
+21:08:21 [INFO] 
+────────────────────────────────────────────────────────────
+21:08:21 [INFO] Increment 70% real data  (cityscapes)
+21:08:21 [INFO] Training images this increment: 2082
+21:08:46 [INFO]   [70% | ep 1/10] loss=25.9910
+21:09:10 [INFO]   [70% | ep 2/10] loss=25.2778
+21:09:34 [INFO]   [70% | ep 3/10] loss=24.9352
+21:09:58 [INFO]   [70% | ep 4/10] loss=24.5865
+21:10:22 [INFO]   [70% | ep 5/10] loss=24.4397
+21:10:46 [INFO]   [70% | ep 6/10] loss=23.7894
+21:11:10 [INFO]   [70% | ep 7/10] loss=23.7197
+21:11:34 [INFO]   [70% | ep 8/10] loss=23.2785
+21:11:58 [INFO]   [70% | ep 9/10] loss=23.0470
+21:12:22 [INFO]   [70% | ep 10/10] loss=22.5090
+21:12:57 [WARNING] [PEDESTRIAN PIVOT] F1=0.479 < 0.60 — below BTL++ reliability floor
+21:12:57 [INFO]   [70% val] mAP50=0.382  mAP50:95=0.194  F1_ped=0.479  pivot=FAIL
+21:12:57 [WARNING]   [PEDESTRIAN PIVOT] F1=0.479 < 0.6
+21:12:57 [WARNING] [PEDESTRIAN PIVOT] F1=0.479 < 0.60 — below BTL++ reliability floor
+21:12:58 [INFO]   saved -> yolov8_L2_cityscapes_adapted_070pct.pt  sha256=c0f52be7040f...
+21:12:58 [INFO] 
+────────────────────────────────────────────────────────────
+21:12:58 [INFO] Increment 80% real data  (cityscapes)
+21:12:58 [INFO] Training images this increment: 2380
+21:13:26 [INFO]   [80% | ep 1/10] loss=23.7757
+21:13:53 [INFO]   [80% | ep 2/10] loss=23.6564
+21:14:21 [INFO]   [80% | ep 3/10] loss=23.1299
+21:14:48 [INFO]   [80% | ep 4/10] loss=22.8805
+21:15:15 [INFO]   [80% | ep 5/10] loss=22.5427
+21:15:42 [INFO]   [80% | ep 6/10] loss=22.3033
+21:16:09 [INFO]   [80% | ep 7/10] loss=21.7130
+21:16:37 [INFO]   [80% | ep 8/10] loss=21.5339
+21:17:04 [INFO]   [80% | ep 9/10] loss=21.2625
+21:17:31 [INFO]   [80% | ep 10/10] loss=20.9977
+21:18:04 [WARNING] [PEDESTRIAN PIVOT] F1=0.514 < 0.60 — below BTL++ reliability floor
+21:18:04 [WARNING] [PEDESTRIAN PIVOT] F1=0.514 < 0.60 — below BTL++ reliability floor
+21:18:04 [INFO]   [80% val] mAP50=0.388  mAP50:95=0.204  F1_ped=0.514  pivot=FAIL
+21:18:04 [WARNING]   [PEDESTRIAN PIVOT] F1=0.514 < 0.6
+21:18:05 [INFO]   saved -> yolov8_L2_cityscapes_adapted_080pct.pt  sha256=012a53ddaf39...
+21:18:05 [INFO] 
+────────────────────────────────────────────────────────────
+21:18:05 [INFO] Increment 90% real data  (cityscapes)
+21:18:05 [INFO] Training images this increment: 2677
+21:18:36 [INFO]   [90% | ep 1/10] loss=21.9454
+21:19:07 [INFO]   [90% | ep 2/10] loss=21.7384
+21:19:38 [INFO]   [90% | ep 3/10] loss=21.5557
+21:20:09 [INFO]   [90% | ep 4/10] loss=21.2665
+21:20:39 [INFO]   [90% | ep 5/10] loss=21.0401
+21:21:10 [INFO]   [90% | ep 6/10] loss=20.6180
+21:21:41 [INFO]   [90% | ep 7/10] loss=20.5497
+21:22:12 [INFO]   [90% | ep 8/10] loss=20.0877
+21:22:42 [INFO]   [90% | ep 9/10] loss=19.7784
+21:23:13 [INFO]   [90% | ep 10/10] loss=19.6403
+21:23:48 [WARNING] [PEDESTRIAN PIVOT] F1=0.513 < 0.60 — below BTL++ reliability floor
+21:23:48 [INFO]   [90% val] mAP50=0.399  mAP50:95=0.212  F1_ped=0.513  pivot=FAIL
+21:23:48 [WARNING]   [PEDESTRIAN PIVOT] F1=0.513 < 0.6
+21:23:48 [WARNING] [PEDESTRIAN PIVOT] F1=0.513 < 0.60 — below BTL++ reliability floor
+21:23:49 [INFO]   saved -> yolov8_L2_cityscapes_adapted_090pct.pt  sha256=79194cbfd5e1...
+21:23:49 [INFO] 
+────────────────────────────────────────────────────────────
+21:23:49 [INFO] Increment 100% real data  (cityscapes)
+21:23:49 [INFO] Training images this increment: 2975
+21:24:24 [INFO]   [100% | ep 1/10] loss=20.5258
+21:24:58 [INFO]   [100% | ep 2/10] loss=20.3324
+21:25:32 [INFO]   [100% | ep 3/10] loss=20.0712
+21:26:06 [INFO]   [100% | ep 4/10] loss=19.7782
+21:26:41 [INFO]   [100% | ep 5/10] loss=19.6287
+21:27:15 [INFO]   [100% | ep 6/10] loss=19.6289
+21:27:49 [INFO]   [100% | ep 7/10] loss=19.3697
+21:28:23 [INFO]   [100% | ep 8/10] loss=19.2339
+21:28:57 [INFO]   [100% | ep 9/10] loss=18.9901
+21:29:31 [INFO]   [100% | ep 10/10] loss=18.8547
+21:30:04 [WARNING] [PEDESTRIAN PIVOT] F1=0.502 < 0.60 — below BTL++ reliability floor
+21:30:04 [WARNING] [PEDESTRIAN PIVOT] F1=0.502 < 0.60 — below BTL++ reliability floor
+21:30:04 [INFO]   [100% val] mAP50=0.392  mAP50:95=0.213  F1_ped=0.502  pivot=FAIL
+21:30:04 [WARNING]   [PEDESTRIAN PIVOT] F1=0.502 < 0.6
+21:30:05 [INFO]   saved -> yolov8_L2_cityscapes_adapted_100pct.pt  sha256=0beea9448465...
+21:30:05 [INFO] 
+================================================================
+21:30:05 [INFO] STAGE 2 COMPLETE
+21:30:05 [INFO] Run           : yolov8_L2_cityscapes_stage2
+21:30:05 [INFO] Eff. Bridge   : 0% real data
+21:30:05 [INFO] Increment history:
+21:30:05 [INFO]     0%  mAP50:95=0.0000
+21:30:05 [INFO]    10%  mAP50:95=0.0012
+21:30:05 [INFO]    20%  mAP50:95=0.0440
+21:30:05 [INFO]    30%  mAP50:95=0.0946
+21:30:05 [INFO]    40%  mAP50:95=0.1349
+21:30:05 [INFO]    50%  mAP50:95=0.1791
+21:30:05 [INFO]    60%  mAP50:95=0.1813
+21:30:05 [INFO]    70%  mAP50:95=0.1939
+21:30:05 [INFO]    80%  mAP50:95=0.2039
+21:30:05 [INFO]    90%  mAP50:95=0.2122
+21:30:05 [INFO]   100%  mAP50:95=0.2128
+21:30:05 [INFO]   saved -> yolov8_L2_cityscapes_adapted_final.pt  sha256=4afcc74128c9...
+21:30:05 [INFO] Bridge report -> /home/peter337/projects/Synthetic-Realism-Study/phase1_model_training/outputs/eval_reports/v2.0.0/yolov8_L2_cityscapes_stage2_bridge.json
+=== DONE: yolov8_L2 ===
