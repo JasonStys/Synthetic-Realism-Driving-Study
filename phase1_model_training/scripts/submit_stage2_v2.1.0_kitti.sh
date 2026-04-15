@@ -67,6 +67,7 @@ for ARCH in yolov8 yolov10; do
         JOB_NAME="s2_${ARCH}_${LEVEL}_kitti_${RUN_TAG}"
         LOG_FILE="${LOG_DIR}/${ARCH}_${LEVEL}_%j.log"
 
+        MASTER_PORT=$((29700 + RANDOM % 2000))
         JID=$(sbatch --parsable \
             --job-name="${JOB_NAME}" \
             --partition=GPU \
@@ -79,15 +80,19 @@ for ARCH in yolov8 yolov10; do
 set -euo pipefail
 export PYTHONUNBUFFERED=1
 export BTL_RUN_TAG=${RUN_TAG}
+export MASTER_PORT=${MASTER_PORT}
 echo '=== BTL Stage 2 KITTI ${ARCH} ${LEVEL} run_tag=${RUN_TAG} ==='
 cd ${REPO_ROOT}
-torchrun --nproc_per_node=2 --standalone \
+TORCHRUN=/cm/shared/apps/anaconda3/2023.09/envs/pytorch/bin/torchrun
+[[ ! -x \"\${TORCHRUN}\" ]] && TORCHRUN=torchrun
+\${TORCHRUN} --nproc_per_node=2 --master_port=\${MASTER_PORT} \
     phase1_model_training/train/btl_stage2_yolo.py \
     --arch ${ARCH} \
     --level ${LEVEL} \
     --dataset ${DATASET} \
     --workspace ${REPO_ROOT} \
-    --release-weights-dir ${RELEASE_WEIGHTS}
+    --release-weights-dir ${RELEASE_WEIGHTS} \
+    --no-wandb
 echo '=== DONE: ${ARCH} ${LEVEL} ==='
 ")
         JOBS["${ARCH}_${LEVEL}"]=${JID}

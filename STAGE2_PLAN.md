@@ -244,11 +244,11 @@ All runs remain below the BTL++ F1 ≥ 0.60 reliability floor across all increme
 
 | Job ID | Run | Status |
 |--------|-----|--------|
-| 109397 | yolov8_L1 × KITTI | RUNNING |
-| 109398 | yolov8_L2 × KITTI | RUNNING |
-| 109399 | yolov8_L3 × KITTI | RUNNING |
-| 109400 | yolov10_L1 × KITTI | RUNNING |
-| 109401 | yolov10_L2 × KITTI | RUNNING |
-| 109402 | yolov10_L3 × KITTI | RUNNING |
+| 109403 | yolov8_L1 × KITTI | RUNNING |
+| 109404 | yolov8_L2 × KITTI | RUNNING |
+| 109405 | yolov8_L3 × KITTI | RUNNING |
+| 109406 | yolov10_L1 × KITTI | RUNNING |
+| 109407 | yolov10_L2 × KITTI | RUNNING |
+| 109408 | yolov10_L3 × KITTI | RUNNING |
 
 **Protocol:** Same as v2.0.0 but `--dataset kitti`. Bridged checkpoints reused from `releases/v1.0.3/weights/`. Run tag: `v2.1.0`.
