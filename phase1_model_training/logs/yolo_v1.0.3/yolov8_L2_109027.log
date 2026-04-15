@@ -1,0 +1,202 @@
+[2026-04-14 07:39:58,606] torch.distributed.run: [WARNING] 
+[2026-04-14 07:39:58,606] torch.distributed.run: [WARNING] *****************************************
+[2026-04-14 07:39:58,606] torch.distributed.run: [WARNING] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+[2026-04-14 07:39:58,606] torch.distributed.run: [WARNING] *****************************************
+07:40:11 [INFO] ================================================================
+07:40:11 [INFO] BTL Stage 1 [YOLOv8]  |  yolov8_L2  |  GPUs=2  |  device=cuda:0
+07:40:11 [INFO] Protocol lock: epochs=100 warmup=10 mixup=0.2 momentum=0.9 wd=0.0005 vbatch=64 patience=15 nan_strikes=3
+07:40:11 [INFO] Level physics: L1=linear | L2=Drago(b=0.85) | L3=raw+LiDAR
+07:40:11 [INFO] ================================================================
+/home/peter337/.local/lib/python3.12/site-packages/webdataset/compat.py:381: UserWarning: set WebDataset(shardshuffle=...) to a positive integer or 0 or False
+  warnings.warn("set WebDataset(shardshuffle=...) to a positive integer or 0 or False")
+/home/peter337/.local/lib/python3.12/site-packages/mlflow/tracking/_tracking_service/utils.py:184: FutureWarning: The filesystem tracking backend (e.g., './mlruns') is deprecated as of February 2026. Consider transitioning to a database backend (e.g., 'sqlite:///mlflow.db') to take advantage of the latest MLflow features. See https://mlflow.org/docs/latest/self-hosting/migrate-from-file-store for migration guidance.
+  return FileStore(store_uri, store_uri)
+07:40:12 [INFO] MLflow initialized (fresh run)
+07:40:12 [INFO] Shard split (seed=42): 68 train / 8 val (total=76)
+/home/peter337/.local/lib/python3.12/site-packages/webdataset/compat.py:381: UserWarning: set WebDataset(shardshuffle=...) to a positive integer or 0 or False
+  warnings.warn("set WebDataset(shardshuffle=...) to a positive integer or 0 or False")
+07:40:13 [INFO] Linear Scaling Rule: LR 0.01000 -> 0.01000 (vbatch 64 -> 64)
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+07:43:42 [WARNING] [PEDESTRIAN PIVOT] F1=0.045 < 0.60 — below BTL++ reliability floor
+07:43:42 [INFO] [yolov8_L2] epoch 001/100 | loss=69.9191 | mAP50=0.070 | mAP50_95=0.038 | F1_ped=0.045 | 128.7s
+07:43:42 [WARNING] [PEDESTRIAN PIVOT] F1=0.045 < 0.60 — below BTL++ reliability floor
+07:43:43 [INFO]   checkpoint -> yolov8_L2_best.pt  sha256=fe0930b1b885...
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+07:47:00 [WARNING] [PEDESTRIAN PIVOT] F1=0.159 < 0.60 — below BTL++ reliability floor
+07:47:00 [WARNING] [PEDESTRIAN PIVOT] F1=0.159 < 0.60 — below BTL++ reliability floor
+07:47:00 [INFO] [yolov8_L2] epoch 002/100 | loss=46.2482 | mAP50=0.182 | mAP50_95=0.109 | F1_ped=0.159 | 126.0s
+07:47:01 [INFO]   checkpoint -> yolov8_L2_best.pt  sha256=277e7cdfebb8...
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+07:50:37 [WARNING] [PEDESTRIAN PIVOT] F1=0.264 < 0.60 — below BTL++ reliability floor
+07:50:37 [INFO] [yolov8_L2] epoch 003/100 | loss=42.6148 | mAP50=0.269 | mAP50_95=0.163 | F1_ped=0.264 | 125.6s
+07:50:37 [WARNING] [PEDESTRIAN PIVOT] F1=0.264 < 0.60 — below BTL++ reliability floor
+07:50:37 [INFO]   checkpoint -> yolov8_L2_best.pt  sha256=74712dc8c197...
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+07:54:14 [WARNING] [PEDESTRIAN PIVOT] F1=0.309 < 0.60 — below BTL++ reliability floor
+07:54:15 [WARNING] [PEDESTRIAN PIVOT] F1=0.309 < 0.60 — below BTL++ reliability floor
+07:54:15 [INFO] [yolov8_L2] epoch 004/100 | loss=41.4362 | mAP50=0.306 | mAP50_95=0.186 | F1_ped=0.309 | 126.4s
+07:54:15 [INFO]   checkpoint -> yolov8_L2_best.pt  sha256=6534dc7a068b...
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+07:57:42 [WARNING] [PEDESTRIAN PIVOT] F1=0.343 < 0.60 — below BTL++ reliability floor
+07:57:42 [WARNING] [PEDESTRIAN PIVOT] F1=0.343 < 0.60 — below BTL++ reliability floor
+07:57:42 [INFO] [yolov8_L2] epoch 005/100 | loss=40.3090 | mAP50=0.368 | mAP50_95=0.226 | F1_ped=0.343 | 126.1s
+07:57:42 [INFO]   checkpoint -> yolov8_L2_best.pt  sha256=5fb0ac0907da...
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+08:01:22 [WARNING] [PEDESTRIAN PIVOT] F1=0.393 < 0.60 — below BTL++ reliability floor
+08:01:22 [INFO] [yolov8_L2] epoch 006/100 | loss=40.2216 | mAP50=0.413 | mAP50_95=0.252 | F1_ped=0.393 | 125.8s
+08:01:22 [WARNING] [PEDESTRIAN PIVOT] F1=0.393 < 0.60 — below BTL++ reliability floor
+08:01:23 [INFO]   checkpoint -> yolov8_L2_best.pt  sha256=bfba945faba2...
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+08:05:00 [WARNING] [PEDESTRIAN PIVOT] F1=0.472 < 0.60 — below BTL++ reliability floor
+08:05:00 [WARNING] [PEDESTRIAN PIVOT] F1=0.472 < 0.60 — below BTL++ reliability floor
+08:05:00 [INFO] [yolov8_L2] epoch 007/100 | loss=39.8964 | mAP50=0.509 | mAP50_95=0.301 | F1_ped=0.472 | 125.4s
+08:05:01 [INFO]   checkpoint -> yolov8_L2_best.pt  sha256=0c635dbcb4ce...
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+08:08:40 [WARNING] [PEDESTRIAN PIVOT] F1=0.527 < 0.60 — below BTL++ reliability floor
+08:08:40 [WARNING] [PEDESTRIAN PIVOT] F1=0.527 < 0.60 — below BTL++ reliability floor
+08:08:40 [INFO] [yolov8_L2] epoch 008/100 | loss=40.1089 | mAP50=0.587 | mAP50_95=0.367 | F1_ped=0.527 | 126.4s
+08:08:41 [INFO]   checkpoint -> yolov8_L2_best.pt  sha256=2e8424d798f8...
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+08:12:26 [WARNING] [PEDESTRIAN PIVOT] F1=0.467 < 0.60 — below BTL++ reliability floor
+08:12:26 [INFO] [yolov8_L2] epoch 009/100 | loss=39.9599 | mAP50=0.547 | mAP50_95=0.340 | F1_ped=0.467 | 126.4s
+08:12:26 [WARNING] [PEDESTRIAN PIVOT] F1=0.467 < 0.60 — below BTL++ reliability floor
+/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/optim/lr_scheduler.py:156: UserWarning: The epoch parameter in `scheduler.step()` was not necessary and is being deprecated where possible. Please use `scheduler.step()` to step the scheduler. During the deprecation, if epoch is different from None, the closed form is used instead of the new chainable form, where available. Please open an issue if you are unable to replicate your use case: https://github.com/pytorch/pytorch/issues/new/choose.
+  warnings.warn(EPOCH_DEPRECATION_WARNING, UserWarning)
+/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/optim/lr_scheduler.py:156: UserWarning: The epoch parameter in `scheduler.step()` was not necessary and is being deprecated where possible. Please use `scheduler.step()` to step the scheduler. During the deprecation, if epoch is different from None, the closed form is used instead of the new chainable form, where available. Please open an issue if you are unable to replicate your use case: https://github.com/pytorch/pytorch/issues/new/choose.
+  warnings.warn(EPOCH_DEPRECATION_WARNING, UserWarning)
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+08:16:07 [WARNING] [PEDESTRIAN PIVOT] F1=0.545 < 0.60 — below BTL++ reliability floor
+08:16:07 [INFO] [yolov8_L2] epoch 010/100 | loss=40.1711 | mAP50=0.613 | mAP50_95=0.376 | F1_ped=0.545 | 125.4s
+08:16:08 [WARNING] [PEDESTRIAN PIVOT] F1=0.545 < 0.60 — below BTL++ reliability floor
+08:16:08 [INFO]   checkpoint -> yolov8_L2_epoch010.pt  sha256=9b28ed88e179...
+08:16:09 [INFO]   checkpoint -> yolov8_L2_best.pt  sha256=c96b05ddec59...
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+08:19:52 [WARNING] [PEDESTRIAN PIVOT] F1=0.547 < 0.60 — below BTL++ reliability floor
+08:19:52 [INFO] [yolov8_L2] epoch 011/100 | loss=40.2208 | mAP50=0.581 | mAP50_95=0.347 | F1_ped=0.547 | 126.6s
+08:19:52 [WARNING] [PEDESTRIAN PIVOT] F1=0.547 < 0.60 — below BTL++ reliability floor
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+08:23:35 [INFO] [yolov8_L2] epoch 012/100 | loss=39.8608 | mAP50=0.650 | mAP50_95=0.400 | F1_ped=0.628 | 127.0s
+08:23:36 [INFO]   checkpoint -> yolov8_L2_best.pt  sha256=e9ce77e5651c...
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+08:27:17 [INFO] [yolov8_L2] epoch 013/100 | loss=39.2705 | mAP50=0.647 | mAP50_95=0.397 | F1_ped=0.618 | 125.9s
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+08:30:58 [INFO] [yolov8_L2] epoch 014/100 | loss=38.7990 | mAP50=0.678 | mAP50_95=0.423 | F1_ped=0.627 | 125.4s
+08:30:59 [INFO]   checkpoint -> yolov8_L2_best.pt  sha256=a63e9128371e...
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+08:34:39 [INFO] [yolov8_L2] epoch 015/100 | loss=38.2839 | mAP50=0.688 | mAP50_95=0.435 | F1_ped=0.645 | 126.4s
+08:34:39 [INFO]   checkpoint -> yolov8_L2_best.pt  sha256=f287111780be...
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+08:38:21 [INFO] [yolov8_L2] epoch 016/100 | loss=38.0261 | mAP50=0.681 | mAP50_95=0.431 | F1_ped=0.660 | 126.2s
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+08:42:05 [INFO] [yolov8_L2] epoch 017/100 | loss=37.6088 | mAP50=0.683 | mAP50_95=0.423 | F1_ped=0.637 | 125.8s
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+08:45:46 [INFO] [yolov8_L2] epoch 018/100 | loss=37.0742 | mAP50=0.651 | mAP50_95=0.404 | F1_ped=0.621 | 126.4s
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+08:49:28 [INFO] [yolov8_L2] epoch 019/100 | loss=36.7583 | mAP50=0.694 | mAP50_95=0.437 | F1_ped=0.668 | 126.4s
+08:49:29 [INFO]   checkpoint -> yolov8_L2_best.pt  sha256=efff7b9962a1...
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+08:53:11 [WARNING] [PEDESTRIAN PIVOT] F1=0.594 < 0.60 — below BTL++ reliability floor
+08:53:11 [INFO] [yolov8_L2] epoch 020/100 | loss=36.5004 | mAP50=0.641 | mAP50_95=0.409 | F1_ped=0.594 | 125.6s
+08:53:11 [WARNING] [PEDESTRIAN PIVOT] F1=0.594 < 0.60 — below BTL++ reliability floor
+08:53:12 [INFO]   checkpoint -> yolov8_L2_epoch020.pt  sha256=e002aa108b61...
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+08:56:52 [INFO] [yolov8_L2] epoch 021/100 | loss=36.1538 | mAP50=0.685 | mAP50_95=0.440 | F1_ped=0.656 | 124.9s
+08:56:53 [INFO]   checkpoint -> yolov8_L2_best.pt  sha256=c8c5c1edc888...
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+09:00:36 [INFO] [yolov8_L2] epoch 022/100 | loss=35.8571 | mAP50=0.723 | mAP50_95=0.468 | F1_ped=0.700 | 126.8s
+09:00:36 [INFO]   checkpoint -> yolov8_L2_best.pt  sha256=df6a20ed5059...
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+09:04:17 [INFO] [yolov8_L2] epoch 023/100 | loss=35.4334 | mAP50=0.706 | mAP50_95=0.454 | F1_ped=0.665 | 126.9s
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+09:07:58 [WARNING] [PEDESTRIAN PIVOT] F1=0.592 < 0.60 — below BTL++ reliability floor
+09:07:58 [WARNING] [PEDESTRIAN PIVOT] F1=0.592 < 0.60 — below BTL++ reliability floor
+09:07:58 [INFO] [yolov8_L2] epoch 024/100 | loss=35.2685 | mAP50=0.619 | mAP50_95=0.386 | F1_ped=0.592 | 125.7s
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+09:11:40 [INFO] [yolov8_L2] epoch 025/100 | loss=34.9750 | mAP50=0.690 | mAP50_95=0.443 | F1_ped=0.647 | 126.1s
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+09:15:26 [WARNING] [PEDESTRIAN PIVOT] F1=0.586 < 0.60 — below BTL++ reliability floor
+09:15:26 [INFO] [yolov8_L2] epoch 026/100 | loss=34.7264 | mAP50=0.598 | mAP50_95=0.374 | F1_ped=0.586 | 127.0s
+09:15:26 [WARNING] [PEDESTRIAN PIVOT] F1=0.586 < 0.60 — below BTL++ reliability floor
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+09:19:04 [INFO] [yolov8_L2] epoch 027/100 | loss=34.4194 | mAP50=0.735 | mAP50_95=0.476 | F1_ped=0.712 | 126.0s
+09:19:05 [INFO]   checkpoint -> yolov8_L2_best.pt  sha256=df8124e814ba...
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+09:22:47 [INFO] [yolov8_L2] epoch 028/100 | loss=34.0566 | mAP50=0.708 | mAP50_95=0.454 | F1_ped=0.695 | 125.2s
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+09:26:30 [INFO] [yolov8_L2] epoch 029/100 | loss=33.9684 | mAP50=0.706 | mAP50_95=0.458 | F1_ped=0.682 | 125.9s
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+09:30:11 [INFO] [yolov8_L2] epoch 030/100 | loss=33.6844 | mAP50=0.721 | mAP50_95=0.467 | F1_ped=0.696 | 127.0s
+09:30:11 [INFO]   checkpoint -> yolov8_L2_epoch030.pt  sha256=be5dc4a8ab1c...
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+09:33:51 [INFO] [yolov8_L2] epoch 031/100 | loss=33.3107 | mAP50=0.704 | mAP50_95=0.454 | F1_ped=0.702 | 125.4s
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+09:37:32 [INFO] [yolov8_L2] epoch 032/100 | loss=33.1601 | mAP50=0.706 | mAP50_95=0.452 | F1_ped=0.674 | 125.3s
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+09:41:14 [INFO] [yolov8_L2] epoch 033/100 | loss=32.8296 | mAP50=0.686 | mAP50_95=0.448 | F1_ped=0.654 | 126.0s
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+09:44:56 [INFO] [yolov8_L2] epoch 034/100 | loss=32.7311 | mAP50=0.670 | mAP50_95=0.429 | F1_ped=0.630 | 124.9s
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+09:48:35 [INFO] [yolov8_L2] epoch 035/100 | loss=32.3648 | mAP50=0.685 | mAP50_95=0.443 | F1_ped=0.637 | 125.7s
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+09:52:17 [INFO] [yolov8_L2] epoch 036/100 | loss=32.2006 | mAP50=0.721 | mAP50_95=0.470 | F1_ped=0.692 | 125.0s
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+09:55:56 [INFO] [yolov8_L2] epoch 037/100 | loss=32.0697 | mAP50=0.655 | mAP50_95=0.426 | F1_ped=0.632 | 125.3s
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+09:59:36 [INFO] [yolov8_L2] epoch 038/100 | loss=31.8279 | mAP50=0.665 | mAP50_95=0.428 | F1_ped=0.624 | 125.1s
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+10:03:15 [INFO] [yolov8_L2] epoch 039/100 | loss=31.5952 | mAP50=0.705 | mAP50_95=0.461 | F1_ped=0.671 | 125.5s
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+10:06:57 [INFO] [yolov8_L2] epoch 040/100 | loss=31.3689 | mAP50=0.668 | mAP50_95=0.432 | F1_ped=0.644 | 125.1s
+10:06:58 [INFO]   checkpoint -> yolov8_L2_epoch040.pt  sha256=69b3bbaf2c2b...
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+10:10:37 [INFO] [yolov8_L2] epoch 041/100 | loss=31.0833 | mAP50=0.680 | mAP50_95=0.440 | F1_ped=0.644 | 125.0s
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+10:14:19 [INFO] [yolov8_L2] epoch 042/100 | loss=31.0495 | mAP50=0.706 | mAP50_95=0.465 | F1_ped=0.689 | 125.6s
+10:14:19 [INFO] [EARLY STOP] No mAP improvement for 15 epochs (best=0.4758) — stopping at epoch 42
+10:14:19 [INFO]   integrity OK: yolov8_L2_foundation.pt
+10:14:19 [INFO] Foundation weights verified and ready for FC Reinit: /home/peter337/projects/Synthetic-Realism-Study/phase1_model_training/outputs/weights/v1.0.3/yolov8_L2_foundation.pt
+10:14:19 [INFO] Wrote run summary JSON -> /home/peter337/projects/Synthetic-Realism-Study/phase1_model_training/outputs/eval_reports/v1.0.3/yolov8_L2_summary.json
+10:15:17 [INFO] Wrote per-image eval JSON -> /home/peter337/projects/Synthetic-Realism-Study/phase1_model_training/outputs/eval_reports/v1.0.3/yolov8_L2_per_image.json (800 images)
+10:15:18 [INFO] [DONE] yolov8_L2 — best mAP50_95=0.4758

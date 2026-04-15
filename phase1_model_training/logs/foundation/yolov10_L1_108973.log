@@ -1,0 +1,62 @@
+[2026-04-13 14:23:22,887] torch.distributed.run: [WARNING] 
+[2026-04-13 14:23:22,887] torch.distributed.run: [WARNING] *****************************************
+[2026-04-13 14:23:22,887] torch.distributed.run: [WARNING] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+[2026-04-13 14:23:22,887] torch.distributed.run: [WARNING] *****************************************
+14:23:39 [INFO] ================================================================
+14:23:39 [INFO] BTL Stage 1 [YOLOv10]  |  yolov10_L1  |  GPUs=2  |  device=cuda:0
+14:23:39 [INFO] Protocol lock: epochs=100 warmup=10 mixup=0.2 momentum=0.9 wd=0.0005 vbatch=64 patience=15 nan_strikes=3
+14:23:39 [INFO] Level physics: L1=linear | L2=Drago(b=0.85) | L3=raw+LiDAR
+14:23:39 [INFO] ================================================================
+/home/peter337/.local/lib/python3.12/site-packages/webdataset/compat.py:381: UserWarning: set WebDataset(shardshuffle=...) to a positive integer or 0 or False
+  warnings.warn("set WebDataset(shardshuffle=...) to a positive integer or 0 or False")
+/home/peter337/.local/lib/python3.12/site-packages/mlflow/tracking/_tracking_service/utils.py:184: FutureWarning: The filesystem tracking backend (e.g., './mlruns') is deprecated as of February 2026. Consider transitioning to a database backend (e.g., 'sqlite:///mlflow.db') to take advantage of the latest MLflow features. See https://mlflow.org/docs/latest/self-hosting/migrate-from-file-store for migration guidance.
+  return FileStore(store_uri, store_uri)
+14:23:41 [INFO] MLflow initialized (fresh run)
+14:23:41 [INFO] Shard split (seed=42): 68 train / 8 val (total=76)
+/home/peter337/.local/lib/python3.12/site-packages/webdataset/compat.py:381: UserWarning: set WebDataset(shardshuffle=...) to a positive integer or 0 or False
+  warnings.warn("set WebDataset(shardshuffle=...) to a positive integer or 0 or False")
+14:23:42 [INFO] Linear Scaling Rule: LR 0.01000 -> 0.01000 (vbatch 64 -> 64)
+14:25:56 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:25:57 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:25:57 [INFO] [yolov10_L1] epoch 001/100 | loss=72.2558 | mAP50=0.008 | mAP50_95=0.008 | F1_ped=0.000 | 90.5s
+14:25:57 [INFO]   checkpoint -> yolov10_L1_best.pt  sha256=159528a27ae8...
+14:28:51 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:28:51 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:28:51 [INFO] [yolov10_L1] epoch 002/100 | loss=49.3995 | mAP50=0.103 | mAP50_95=0.103 | F1_ped=0.000 | 89.0s
+14:28:51 [INFO]   checkpoint -> yolov10_L1_best.pt  sha256=4db353aa24f9...
+14:32:17 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:32:18 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:32:18 [INFO] [yolov10_L1] epoch 003/100 | loss=45.8448 | mAP50=0.249 | mAP50_95=0.249 | F1_ped=0.000 | 88.7s
+14:32:18 [INFO]   checkpoint -> yolov10_L1_best.pt  sha256=d569055450a5...
+slurmstepd: error: *** JOB 108973 ON gpu002 CANCELLED AT 2026-04-13T14:34:54 ***
+[2026-04-13 14:34:54,106] torch.distributed.elastic.agent.server.api: [WARNING] Received 15 death signal, shutting down workers
+[2026-04-13 14:34:54,107] torch.distributed.elastic.multiprocessing.api: [WARNING] Sending process 2066022 closing signal SIGTERM
+[2026-04-13 14:34:54,107] torch.distributed.elastic.multiprocessing.api: [WARNING] Sending process 2066025 closing signal SIGTERM
+Traceback (most recent call last):
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/bin/torchrun", line 33, in <module>
+    sys.exit(load_entry_point('torch==2.2.2', 'console_scripts', 'torchrun')())
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/errors/__init__.py", line 347, in wrapper
+    return f(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/distributed/run.py", line 812, in main
+    run(args)
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/distributed/run.py", line 803, in run
+    elastic_launch(
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/distributed/launcher/api.py", line 135, in __call__
+    return launch_agent(self._config, self._entrypoint, list(args))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/distributed/launcher/api.py", line 259, in launch_agent
+    result = agent.run()
+             ^^^^^^^^^^^
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/distributed/elastic/metrics/api.py", line 123, in wrapper
+    result = f(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/distributed/elastic/agent/server/api.py", line 727, in run
+    result = self._invoke_run(role)
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/distributed/elastic/agent/server/api.py", line 868, in _invoke_run
+    time.sleep(monitor_interval)
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/api.py", line 62, in _terminate_process_handler
+    raise SignalException(f"Process {os.getpid()} got signal: {sigval}", sigval=sigval)
+torch.distributed.elastic.multiprocessing.api.SignalException: Process 2065933 got signal: 15

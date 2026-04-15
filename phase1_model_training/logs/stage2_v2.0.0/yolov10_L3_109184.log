@@ -1,0 +1,24 @@
+=== Stage 2: yolov10_L3 (cityscapes) ===
+[2026-04-14 20:17:18,196] torch.distributed.run: [WARNING] 
+[2026-04-14 20:17:18,196] torch.distributed.run: [WARNING] *****************************************
+[2026-04-14 20:17:18,196] torch.distributed.run: [WARNING] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+[2026-04-14 20:17:18,196] torch.distributed.run: [WARNING] *****************************************
+20:17:33 [INFO] RealCOCODataset: 2975 images, 50326 annotations from train_coco.json
+20:17:33 [INFO] RealCOCODataset: 500 images, 9045 annotations from val_coco.json
+20:17:33 [INFO] RealCOCODataset: 2975 images, 50326 annotations from train_coco.json
+20:17:33 [INFO] RealCOCODataset: 500 images, 9045 annotations from val_coco.json
+20:17:35 [INFO] Loaded bridged checkpoint: yolov10_L3_bridged_init.pt
+/home/peter337/.local/lib/python3.12/site-packages/mlflow/tracking/_tracking_service/utils.py:184: FutureWarning: The filesystem tracking backend (e.g., './mlruns') is deprecated as of February 2026. Consider transitioning to a database backend (e.g., 'sqlite:///mlflow.db') to take advantage of the latest MLflow features. See https://mlflow.org/docs/latest/self-hosting/migrate-from-file-store for migration guidance.
+  return FileStore(store_uri, store_uri)
+20:17:37 [INFO] MLflow run: yolov10_L3_cityscapes_stage2
+20:17:37 [INFO] ================================================================
+20:17:37 [INFO] BTL Stage 2 YOLO  |  yolov10_L3_cityscapes_stage2  |  device=cuda:0
+20:17:37 [INFO] Bridged from      : yolov10_L3_bridged_init.pt
+20:17:37 [INFO] Train images      : 2975  Val images: 500
+20:17:37 [INFO] Increments        : [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+20:17:37 [INFO] Epochs/increment  : 10  LR=0.001
+20:17:37 [INFO] ================================================================
+20:17:37 [INFO] 
+────────────────────────────────────────────────────────────
+20:17:37 [INFO] Increment 0% real data  (cityscapes)
+20:17:37 [INFO] Training images this increment: 0

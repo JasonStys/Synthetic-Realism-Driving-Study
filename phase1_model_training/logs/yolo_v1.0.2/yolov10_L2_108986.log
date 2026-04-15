@@ -1,0 +1,255 @@
+[2026-04-13 14:31:30,266] torch.distributed.run: [WARNING] 
+[2026-04-13 14:31:30,266] torch.distributed.run: [WARNING] *****************************************
+[2026-04-13 14:31:30,266] torch.distributed.run: [WARNING] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+[2026-04-13 14:31:30,266] torch.distributed.run: [WARNING] *****************************************
+14:31:45 [INFO] ================================================================
+14:31:45 [INFO] BTL Stage 1 [YOLOv10]  |  yolov10_L2  |  GPUs=2  |  device=cuda:0
+14:31:45 [INFO] Protocol lock: epochs=100 warmup=10 mixup=0.2 momentum=0.9 wd=0.0005 vbatch=64 patience=15 nan_strikes=3
+14:31:45 [INFO] Level physics: L1=linear | L2=Drago(b=0.85) | L3=raw+LiDAR
+14:31:45 [INFO] ================================================================
+/home/peter337/.local/lib/python3.12/site-packages/webdataset/compat.py:381: UserWarning: set WebDataset(shardshuffle=...) to a positive integer or 0 or False
+  warnings.warn("set WebDataset(shardshuffle=...) to a positive integer or 0 or False")
+/home/peter337/.local/lib/python3.12/site-packages/mlflow/tracking/_tracking_service/utils.py:184: FutureWarning: The filesystem tracking backend (e.g., './mlruns') is deprecated as of February 2026. Consider transitioning to a database backend (e.g., 'sqlite:///mlflow.db') to take advantage of the latest MLflow features. See https://mlflow.org/docs/latest/self-hosting/migrate-from-file-store for migration guidance.
+  return FileStore(store_uri, store_uri)
+14:31:46 [INFO] MLflow initialized (fresh run)
+14:31:46 [INFO] Shard split (seed=42): 68 train / 8 val (total=76)
+/home/peter337/.local/lib/python3.12/site-packages/webdataset/compat.py:381: UserWarning: set WebDataset(shardshuffle=...) to a positive integer or 0 or False
+  warnings.warn("set WebDataset(shardshuffle=...) to a positive integer or 0 or False")
+14:31:48 [INFO] Linear Scaling Rule: LR 0.01000 -> 0.01000 (vbatch 64 -> 64)
+14:35:10 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:35:10 [INFO] [yolov10_L2] epoch 001/100 | loss=65.5595 | mAP50=0.078 | mAP50_95=0.078 | F1_ped=0.000 | 150.7s
+14:35:10 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:35:10 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=2812fbbb1c84...
+14:38:58 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:38:58 [INFO] [yolov10_L2] epoch 002/100 | loss=46.8865 | mAP50=0.320 | mAP50_95=0.320 | F1_ped=0.000 | 125.0s
+14:38:58 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=90fa7a7577a8...
+14:38:58 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:42:46 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:42:46 [INFO] [yolov10_L2] epoch 003/100 | loss=44.0586 | mAP50=0.449 | mAP50_95=0.449 | F1_ped=0.000 | 124.9s
+14:42:46 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:42:46 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=8bdd6f16c9ca...
+14:46:38 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:46:38 [INFO] [yolov10_L2] epoch 004/100 | loss=43.3269 | mAP50=0.471 | mAP50_95=0.471 | F1_ped=0.000 | 124.7s
+14:46:39 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:46:39 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=3bf673d35e9a...
+14:50:29 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:50:29 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:50:29 [INFO] [yolov10_L2] epoch 005/100 | loss=42.8048 | mAP50=0.564 | mAP50_95=0.564 | F1_ped=0.000 | 125.5s
+14:50:30 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=c86ad3122b9e...
+14:54:20 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:54:20 [INFO] [yolov10_L2] epoch 006/100 | loss=43.1885 | mAP50=0.561 | mAP50_95=0.561 | F1_ped=0.000 | 126.0s
+14:54:21 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:58:11 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:58:11 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:58:11 [INFO] [yolov10_L2] epoch 007/100 | loss=43.2421 | mAP50=0.582 | mAP50_95=0.582 | F1_ped=0.000 | 125.5s
+14:58:12 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=8d48feed1537...
+15:02:00 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:02:00 [INFO] [yolov10_L2] epoch 008/100 | loss=43.4169 | mAP50=0.593 | mAP50_95=0.593 | F1_ped=0.000 | 125.4s
+15:02:00 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:02:00 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=520e701f2d01...
+15:05:49 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:05:49 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:05:49 [INFO] [yolov10_L2] epoch 009/100 | loss=43.5942 | mAP50=0.608 | mAP50_95=0.608 | F1_ped=0.000 | 125.6s
+15:05:50 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=f9484a2cecba...
+/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/optim/lr_scheduler.py:156: UserWarning: The epoch parameter in `scheduler.step()` was not necessary and is being deprecated where possible. Please use `scheduler.step()` to step the scheduler. During the deprecation, if epoch is different from None, the closed form is used instead of the new chainable form, where available. Please open an issue if you are unable to replicate your use case: https://github.com/pytorch/pytorch/issues/new/choose.
+  warnings.warn(EPOCH_DEPRECATION_WARNING, UserWarning)
+/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/optim/lr_scheduler.py:156: UserWarning: The epoch parameter in `scheduler.step()` was not necessary and is being deprecated where possible. Please use `scheduler.step()` to step the scheduler. During the deprecation, if epoch is different from None, the closed form is used instead of the new chainable form, where available. Please open an issue if you are unable to replicate your use case: https://github.com/pytorch/pytorch/issues/new/choose.
+  warnings.warn(EPOCH_DEPRECATION_WARNING, UserWarning)
+15:09:37 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:09:37 [INFO] [yolov10_L2] epoch 010/100 | loss=43.2340 | mAP50=0.609 | mAP50_95=0.609 | F1_ped=0.000 | 124.7s
+15:09:37 [INFO]   checkpoint -> yolov10_L2_epoch010.pt  sha256=3c285d454e6a...
+15:09:38 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:09:38 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=1137987884fd...
+15:13:26 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:13:26 [INFO] [yolov10_L2] epoch 011/100 | loss=43.3935 | mAP50=0.540 | mAP50_95=0.540 | F1_ped=0.000 | 124.5s
+15:13:26 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:17:16 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:17:17 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:17:17 [INFO] [yolov10_L2] epoch 012/100 | loss=42.8851 | mAP50=0.629 | mAP50_95=0.629 | F1_ped=0.000 | 124.9s
+15:17:17 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=aecc4d818f27...
+15:21:07 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:21:07 [INFO] [yolov10_L2] epoch 013/100 | loss=42.3267 | mAP50=0.620 | mAP50_95=0.620 | F1_ped=0.000 | 126.1s
+15:21:07 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:24:56 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:24:56 [INFO] [yolov10_L2] epoch 014/100 | loss=41.8919 | mAP50=0.606 | mAP50_95=0.606 | F1_ped=0.000 | 125.3s
+15:24:57 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:28:44 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:28:44 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:28:44 [INFO] [yolov10_L2] epoch 015/100 | loss=41.1545 | mAP50=0.653 | mAP50_95=0.653 | F1_ped=0.000 | 125.8s
+15:28:44 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=736ab974f444...
+15:32:33 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:32:33 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:32:33 [INFO] [yolov10_L2] epoch 016/100 | loss=40.7957 | mAP50=0.643 | mAP50_95=0.643 | F1_ped=0.000 | 126.0s
+15:36:20 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:36:20 [INFO] [yolov10_L2] epoch 017/100 | loss=40.4064 | mAP50=0.627 | mAP50_95=0.627 | F1_ped=0.000 | 125.4s
+15:36:20 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:40:08 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:40:08 [INFO] [yolov10_L2] epoch 018/100 | loss=39.8618 | mAP50=0.651 | mAP50_95=0.651 | F1_ped=0.000 | 125.3s
+15:40:09 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:43:56 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:43:56 [INFO] [yolov10_L2] epoch 019/100 | loss=39.5133 | mAP50=0.661 | mAP50_95=0.661 | F1_ped=0.000 | 124.6s
+15:43:56 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:43:57 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=538c440bc6b2...
+15:47:43 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:47:43 [INFO] [yolov10_L2] epoch 020/100 | loss=39.1394 | mAP50=0.663 | mAP50_95=0.663 | F1_ped=0.000 | 124.7s
+15:47:44 [INFO]   checkpoint -> yolov10_L2_epoch020.pt  sha256=ef5d7a3f1a98...
+15:47:44 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=c9782d53991b...
+15:47:45 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:51:30 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:51:30 [INFO] [yolov10_L2] epoch 021/100 | loss=38.9904 | mAP50=0.670 | mAP50_95=0.670 | F1_ped=0.000 | 125.0s
+15:51:31 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:51:31 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=2f7eba170d40...
+15:55:15 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:55:15 [INFO] [yolov10_L2] epoch 022/100 | loss=38.5214 | mAP50=0.669 | mAP50_95=0.669 | F1_ped=0.000 | 125.1s
+15:55:16 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:59:03 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:59:03 [INFO] [yolov10_L2] epoch 023/100 | loss=38.2166 | mAP50=0.672 | mAP50_95=0.672 | F1_ped=0.000 | 125.3s
+15:59:04 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:59:04 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=80cbaf6306bd...
+16:02:52 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:02:52 [INFO] [yolov10_L2] epoch 024/100 | loss=37.9416 | mAP50=0.667 | mAP50_95=0.667 | F1_ped=0.000 | 125.7s
+16:02:52 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:06:41 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:06:41 [INFO] [yolov10_L2] epoch 025/100 | loss=37.6785 | mAP50=0.678 | mAP50_95=0.678 | F1_ped=0.000 | 125.6s
+16:06:41 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=7af62e1e6a2b...
+16:06:41 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:10:26 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:10:26 [INFO] [yolov10_L2] epoch 026/100 | loss=37.3252 | mAP50=0.681 | mAP50_95=0.681 | F1_ped=0.000 | 125.3s
+16:10:26 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:10:26 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=1f8c80e617fc...
+16:14:13 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:14:13 [INFO] [yolov10_L2] epoch 027/100 | loss=37.0894 | mAP50=0.649 | mAP50_95=0.649 | F1_ped=0.000 | 125.0s
+16:14:13 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:17:59 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:17:59 [INFO] [yolov10_L2] epoch 028/100 | loss=36.8531 | mAP50=0.632 | mAP50_95=0.632 | F1_ped=0.000 | 124.8s
+16:17:59 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:21:46 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:21:46 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:21:46 [INFO] [yolov10_L2] epoch 029/100 | loss=36.5271 | mAP50=0.700 | mAP50_95=0.700 | F1_ped=0.000 | 124.6s
+16:21:46 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=abc77354726c...
+16:25:31 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:25:31 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:25:31 [INFO] [yolov10_L2] epoch 030/100 | loss=36.4493 | mAP50=0.677 | mAP50_95=0.677 | F1_ped=0.000 | 124.7s
+16:25:31 [INFO]   checkpoint -> yolov10_L2_epoch030.pt  sha256=4d743096d1b6...
+16:29:17 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:29:17 [INFO] [yolov10_L2] epoch 031/100 | loss=36.1050 | mAP50=0.715 | mAP50_95=0.715 | F1_ped=0.000 | 124.6s
+16:29:17 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:29:17 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=f28f4b1f8e26...
+16:33:03 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:33:03 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:33:03 [INFO] [yolov10_L2] epoch 032/100 | loss=35.8859 | mAP50=0.702 | mAP50_95=0.702 | F1_ped=0.000 | 125.0s
+16:36:49 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:36:49 [INFO] [yolov10_L2] epoch 033/100 | loss=35.5110 | mAP50=0.702 | mAP50_95=0.702 | F1_ped=0.000 | 124.9s
+16:36:49 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:40:36 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:40:36 [INFO] [yolov10_L2] epoch 034/100 | loss=35.2892 | mAP50=0.711 | mAP50_95=0.711 | F1_ped=0.000 | 125.8s
+16:40:36 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:44:22 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:44:22 [INFO] [yolov10_L2] epoch 035/100 | loss=35.1768 | mAP50=0.703 | mAP50_95=0.703 | F1_ped=0.000 | 125.6s
+16:44:22 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:48:08 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:48:08 [INFO] [yolov10_L2] epoch 036/100 | loss=34.8172 | mAP50=0.708 | mAP50_95=0.708 | F1_ped=0.000 | 125.4s
+16:48:09 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:51:54 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:51:54 [INFO] [yolov10_L2] epoch 037/100 | loss=34.6578 | mAP50=0.700 | mAP50_95=0.700 | F1_ped=0.000 | 124.4s
+16:51:54 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:55:40 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:55:40 [INFO] [yolov10_L2] epoch 038/100 | loss=34.4655 | mAP50=0.697 | mAP50_95=0.697 | F1_ped=0.000 | 125.2s
+16:55:40 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:59:27 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:59:27 [INFO] [yolov10_L2] epoch 039/100 | loss=34.3487 | mAP50=0.713 | mAP50_95=0.713 | F1_ped=0.000 | 124.8s
+16:59:27 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:03:13 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:03:13 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:03:13 [INFO] [yolov10_L2] epoch 040/100 | loss=34.0601 | mAP50=0.678 | mAP50_95=0.678 | F1_ped=0.000 | 124.7s
+17:03:14 [INFO]   checkpoint -> yolov10_L2_epoch040.pt  sha256=484c4f931008...
+17:07:00 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:07:00 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:07:00 [INFO] [yolov10_L2] epoch 041/100 | loss=33.7212 | mAP50=0.693 | mAP50_95=0.693 | F1_ped=0.000 | 124.3s
+17:10:47 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:10:47 [INFO] [yolov10_L2] epoch 042/100 | loss=33.7783 | mAP50=0.695 | mAP50_95=0.695 | F1_ped=0.000 | 124.4s
+17:10:47 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:14:34 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:14:34 [INFO] [yolov10_L2] epoch 043/100 | loss=33.3845 | mAP50=0.714 | mAP50_95=0.714 | F1_ped=0.000 | 124.8s
+17:14:34 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:18:19 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:18:19 [INFO] [yolov10_L2] epoch 044/100 | loss=33.2461 | mAP50=0.669 | mAP50_95=0.669 | F1_ped=0.000 | 124.5s
+17:18:19 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:22:05 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:22:05 [INFO] [yolov10_L2] epoch 045/100 | loss=33.1202 | mAP50=0.718 | mAP50_95=0.718 | F1_ped=0.000 | 124.5s
+17:22:05 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:22:05 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=ef5c6ee29c27...
+17:25:49 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:25:49 [INFO] [yolov10_L2] epoch 046/100 | loss=32.8375 | mAP50=0.720 | mAP50_95=0.720 | F1_ped=0.000 | 124.2s
+17:25:49 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:25:49 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=238fb7eb66a4...
+17:29:34 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:29:34 [INFO] [yolov10_L2] epoch 047/100 | loss=32.7141 | mAP50=0.711 | mAP50_95=0.711 | F1_ped=0.000 | 124.1s
+17:29:34 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:33:16 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:33:16 [INFO] [yolov10_L2] epoch 048/100 | loss=32.2860 | mAP50=0.735 | mAP50_95=0.735 | F1_ped=0.000 | 124.3s
+17:33:16 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:33:17 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=22a6a530a803...
+17:37:02 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:37:02 [INFO] [yolov10_L2] epoch 049/100 | loss=32.2842 | mAP50=0.720 | mAP50_95=0.720 | F1_ped=0.000 | 124.3s
+17:37:02 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:40:46 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:40:47 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:40:47 [INFO] [yolov10_L2] epoch 050/100 | loss=31.9825 | mAP50=0.720 | mAP50_95=0.720 | F1_ped=0.000 | 124.5s
+17:40:47 [INFO]   checkpoint -> yolov10_L2_epoch050.pt  sha256=558ee21d5198...
+17:44:30 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:44:30 [INFO] [yolov10_L2] epoch 051/100 | loss=31.8430 | mAP50=0.744 | mAP50_95=0.744 | F1_ped=0.000 | 124.5s
+17:44:31 [INFO]   checkpoint -> yolov10_L2_best.pt  sha256=71662371b5f8...
+17:44:31 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:48:14 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:48:14 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:48:14 [INFO] [yolov10_L2] epoch 052/100 | loss=31.7434 | mAP50=0.712 | mAP50_95=0.712 | F1_ped=0.000 | 124.3s
+17:51:58 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:51:58 [INFO] [yolov10_L2] epoch 053/100 | loss=31.5411 | mAP50=0.702 | mAP50_95=0.702 | F1_ped=0.000 | 124.0s
+17:51:58 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:55:42 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:55:42 [INFO] [yolov10_L2] epoch 054/100 | loss=31.4140 | mAP50=0.696 | mAP50_95=0.696 | F1_ped=0.000 | 124.5s
+17:55:42 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:59:25 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+17:59:25 [INFO] [yolov10_L2] epoch 055/100 | loss=31.3376 | mAP50=0.708 | mAP50_95=0.708 | F1_ped=0.000 | 124.1s
+17:59:26 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:03:10 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:03:10 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:03:10 [INFO] [yolov10_L2] epoch 056/100 | loss=30.9826 | mAP50=0.720 | mAP50_95=0.720 | F1_ped=0.000 | 124.2s
+18:06:53 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:06:53 [INFO] [yolov10_L2] epoch 057/100 | loss=30.8694 | mAP50=0.727 | mAP50_95=0.727 | F1_ped=0.000 | 124.2s
+18:06:53 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:10:39 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:10:39 [INFO] [yolov10_L2] epoch 058/100 | loss=30.5257 | mAP50=0.695 | mAP50_95=0.695 | F1_ped=0.000 | 124.0s
+18:10:39 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:14:23 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:14:23 [INFO] [yolov10_L2] epoch 059/100 | loss=30.5235 | mAP50=0.731 | mAP50_95=0.731 | F1_ped=0.000 | 124.1s
+18:14:24 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:18:08 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:18:08 [INFO] [yolov10_L2] epoch 060/100 | loss=30.4519 | mAP50=0.722 | mAP50_95=0.722 | F1_ped=0.000 | 123.9s
+18:18:08 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:18:08 [INFO]   checkpoint -> yolov10_L2_epoch060.pt  sha256=9a0b7c597527...
+18:21:51 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:21:51 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:21:51 [INFO] [yolov10_L2] epoch 061/100 | loss=30.0819 | mAP50=0.733 | mAP50_95=0.733 | F1_ped=0.000 | 123.9s
+18:25:35 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:25:35 [INFO] [yolov10_L2] epoch 062/100 | loss=30.0926 | mAP50=0.719 | mAP50_95=0.719 | F1_ped=0.000 | 124.5s
+18:25:35 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:29:21 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:29:21 [INFO] [yolov10_L2] epoch 063/100 | loss=29.6419 | mAP50=0.719 | mAP50_95=0.719 | F1_ped=0.000 | 123.9s
+18:29:21 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:33:04 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:33:04 [INFO] [yolov10_L2] epoch 064/100 | loss=29.6920 | mAP50=0.718 | mAP50_95=0.718 | F1_ped=0.000 | 124.2s
+18:33:05 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:36:49 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:36:49 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:36:49 [INFO] [yolov10_L2] epoch 065/100 | loss=29.4233 | mAP50=0.730 | mAP50_95=0.730 | F1_ped=0.000 | 124.3s
+18:40:31 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:40:31 [INFO] [yolov10_L2] epoch 066/100 | loss=29.3645 | mAP50=0.713 | mAP50_95=0.713 | F1_ped=0.000 | 124.6s
+18:40:31 [INFO] [EARLY STOP] No mAP improvement for 15 epochs (best=0.7442) — stopping at epoch 66
+18:40:32 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+18:40:32 [INFO]   integrity OK: yolov10_L2_foundation.pt
+18:40:32 [INFO] Foundation weights verified and ready for FC Reinit: /home/peter337/projects/Synthetic-Realism-Study/phase1_model_training/outputs/weights/yolov10_L2_foundation.pt
+18:40:32 [INFO] Wrote run summary JSON -> /home/peter337/projects/Synthetic-Realism-Study/phase1_model_training/outputs/eval_reports/yolov10_L2_summary.json
+18:41:30 [INFO] Wrote per-image eval JSON -> /home/peter337/projects/Synthetic-Realism-Study/phase1_model_training/outputs/eval_reports/yolov10_L2_per_image.json (800 images)
+18:41:30 [INFO] [DONE] yolov10_L2 — best mAP50_95=0.7442

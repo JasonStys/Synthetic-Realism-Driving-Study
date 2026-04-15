@@ -1,0 +1,141 @@
+[2026-04-13 14:31:30,564] torch.distributed.run: [WARNING] 
+[2026-04-13 14:31:30,564] torch.distributed.run: [WARNING] *****************************************
+[2026-04-13 14:31:30,564] torch.distributed.run: [WARNING] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+[2026-04-13 14:31:30,564] torch.distributed.run: [WARNING] *****************************************
+14:31:45 [INFO] ================================================================
+14:31:45 [INFO] BTL Stage 1 [YOLOv8]  |  yolov8_L1  |  GPUs=2  |  device=cuda:0
+14:31:45 [INFO] Protocol lock: epochs=100 warmup=10 mixup=0.2 momentum=0.9 wd=0.0005 vbatch=64 patience=15 nan_strikes=3
+14:31:45 [INFO] Level physics: L1=linear | L2=Drago(b=0.85) | L3=raw+LiDAR
+14:31:45 [INFO] ================================================================
+/home/peter337/.local/lib/python3.12/site-packages/webdataset/compat.py:381: UserWarning: set WebDataset(shardshuffle=...) to a positive integer or 0 or False
+  warnings.warn("set WebDataset(shardshuffle=...) to a positive integer or 0 or False")
+/home/peter337/.local/lib/python3.12/site-packages/mlflow/tracking/_tracking_service/utils.py:184: FutureWarning: The filesystem tracking backend (e.g., './mlruns') is deprecated as of February 2026. Consider transitioning to a database backend (e.g., 'sqlite:///mlflow.db') to take advantage of the latest MLflow features. See https://mlflow.org/docs/latest/self-hosting/migrate-from-file-store for migration guidance.
+  return FileStore(store_uri, store_uri)
+14:31:46 [INFO] MLflow initialized (fresh run)
+14:31:46 [INFO] Shard split (seed=42): 68 train / 8 val (total=76)
+/home/peter337/.local/lib/python3.12/site-packages/webdataset/compat.py:381: UserWarning: set WebDataset(shardshuffle=...) to a positive integer or 0 or False
+  warnings.warn("set WebDataset(shardshuffle=...) to a positive integer or 0 or False")
+14:31:47 [INFO] Linear Scaling Rule: LR 0.01000 -> 0.01000 (vbatch 64 -> 64)
+14:34:30 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:34:30 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:34:30 [INFO] [yolov8_L1] epoch 001/100 | loss=80.8031 | mAP50=0.002 | mAP50_95=0.002 | F1_ped=0.000 | 77.8s
+14:34:31 [INFO]   checkpoint -> yolov8_L1_best.pt  sha256=53e8a8592631...
+14:37:18 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:37:18 [INFO] [yolov8_L1] epoch 002/100 | loss=50.2040 | mAP50=0.087 | mAP50_95=0.087 | F1_ped=0.000 | 76.2s
+14:37:18 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:37:19 [INFO]   checkpoint -> yolov8_L1_best.pt  sha256=03893028f633...
+14:40:19 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:40:19 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:40:19 [INFO] [yolov8_L1] epoch 003/100 | loss=45.0356 | mAP50=0.122 | mAP50_95=0.122 | F1_ped=0.000 | 76.3s
+14:40:20 [INFO]   checkpoint -> yolov8_L1_best.pt  sha256=692be2287bf6...
+14:43:34 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:43:34 [INFO] [yolov8_L1] epoch 004/100 | loss=43.4678 | mAP50=0.179 | mAP50_95=0.179 | F1_ped=0.000 | 76.1s
+14:43:35 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:43:35 [INFO]   checkpoint -> yolov8_L1_best.pt  sha256=db98a93e7946...
+14:47:00 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:47:00 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:47:00 [INFO] [yolov8_L1] epoch 005/100 | loss=42.5696 | mAP50=0.261 | mAP50_95=0.261 | F1_ped=0.000 | 76.3s
+14:47:01 [INFO]   checkpoint -> yolov8_L1_best.pt  sha256=a9d0e9b0bdba...
+14:50:19 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:50:19 [INFO] [yolov8_L1] epoch 006/100 | loss=42.0898 | mAP50=0.287 | mAP50_95=0.287 | F1_ped=0.000 | 76.1s
+14:50:20 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:50:20 [INFO]   checkpoint -> yolov8_L1_best.pt  sha256=b794930aa0f8...
+14:53:35 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:53:35 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:53:35 [INFO] [yolov8_L1] epoch 007/100 | loss=41.8393 | mAP50=0.381 | mAP50_95=0.381 | F1_ped=0.000 | 76.3s
+14:53:36 [INFO]   checkpoint -> yolov8_L1_best.pt  sha256=3b69a7706ad5...
+14:56:47 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:56:47 [INFO] [yolov8_L1] epoch 008/100 | loss=41.6640 | mAP50=0.418 | mAP50_95=0.418 | F1_ped=0.000 | 75.9s
+14:56:47 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:56:47 [INFO]   checkpoint -> yolov8_L1_best.pt  sha256=5566bf0c7474...
+15:00:04 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:00:05 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:00:05 [INFO] [yolov8_L1] epoch 009/100 | loss=41.4049 | mAP50=0.455 | mAP50_95=0.455 | F1_ped=0.000 | 76.2s
+15:00:05 [INFO]   checkpoint -> yolov8_L1_best.pt  sha256=f4e96d53b946...
+/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/optim/lr_scheduler.py:156: UserWarning: The epoch parameter in `scheduler.step()` was not necessary and is being deprecated where possible. Please use `scheduler.step()` to step the scheduler. During the deprecation, if epoch is different from None, the closed form is used instead of the new chainable form, where available. Please open an issue if you are unable to replicate your use case: https://github.com/pytorch/pytorch/issues/new/choose.
+  warnings.warn(EPOCH_DEPRECATION_WARNING, UserWarning)
+/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/optim/lr_scheduler.py:156: UserWarning: The epoch parameter in `scheduler.step()` was not necessary and is being deprecated where possible. Please use `scheduler.step()` to step the scheduler. During the deprecation, if epoch is different from None, the closed form is used instead of the new chainable form, where available. Please open an issue if you are unable to replicate your use case: https://github.com/pytorch/pytorch/issues/new/choose.
+  warnings.warn(EPOCH_DEPRECATION_WARNING, UserWarning)
+15:03:15 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:03:15 [INFO] [yolov8_L1] epoch 010/100 | loss=41.2724 | mAP50=0.513 | mAP50_95=0.513 | F1_ped=0.000 | 76.0s
+15:03:15 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:03:16 [INFO]   checkpoint -> yolov8_L1_epoch010.pt  sha256=dd735e3fc365...
+15:03:16 [INFO]   checkpoint -> yolov8_L1_best.pt  sha256=e9304e017d8f...
+15:06:32 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:06:32 [INFO] [yolov8_L1] epoch 011/100 | loss=41.2827 | mAP50=0.522 | mAP50_95=0.522 | F1_ped=0.000 | 76.2s
+15:06:32 [INFO]   checkpoint -> yolov8_L1_best.pt  sha256=f35fd1613cc7...
+15:06:33 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:09:47 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:09:47 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:09:47 [INFO] [yolov8_L1] epoch 012/100 | loss=40.8838 | mAP50=0.505 | mAP50_95=0.505 | F1_ped=0.000 | 76.1s
+15:12:59 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:12:59 [INFO] [yolov8_L1] epoch 013/100 | loss=40.3456 | mAP50=0.479 | mAP50_95=0.479 | F1_ped=0.000 | 76.3s
+15:13:00 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:16:13 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:16:14 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:16:14 [INFO] [yolov8_L1] epoch 014/100 | loss=39.8288 | mAP50=0.505 | mAP50_95=0.505 | F1_ped=0.000 | 76.4s
+15:19:25 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:19:25 [INFO] [yolov8_L1] epoch 015/100 | loss=39.3643 | mAP50=0.557 | mAP50_95=0.557 | F1_ped=0.000 | 76.0s
+15:19:26 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:19:26 [INFO]   checkpoint -> yolov8_L1_best.pt  sha256=563c69b7c94b...
+15:22:37 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:22:37 [INFO] [yolov8_L1] epoch 016/100 | loss=39.0017 | mAP50=0.570 | mAP50_95=0.570 | F1_ped=0.000 | 76.1s
+15:22:38 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:22:38 [INFO]   checkpoint -> yolov8_L1_best.pt  sha256=da066c5322f5...
+15:25:52 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:25:53 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:25:53 [INFO] [yolov8_L1] epoch 017/100 | loss=38.5438 | mAP50=0.580 | mAP50_95=0.580 | F1_ped=0.000 | 76.1s
+15:25:54 [INFO]   checkpoint -> yolov8_L1_best.pt  sha256=18281247057b...
+15:29:08 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:29:08 [INFO] [yolov8_L1] epoch 018/100 | loss=38.1642 | mAP50=0.533 | mAP50_95=0.533 | F1_ped=0.000 | 76.0s
+15:29:08 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:32:16 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:32:16 [INFO] [yolov8_L1] epoch 019/100 | loss=37.8040 | mAP50=0.561 | mAP50_95=0.561 | F1_ped=0.000 | 76.1s
+15:32:17 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:35:29 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:35:29 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:35:29 [INFO] [yolov8_L1] epoch 020/100 | loss=37.5778 | mAP50=0.536 | mAP50_95=0.536 | F1_ped=0.000 | 76.3s
+15:35:30 [INFO]   checkpoint -> yolov8_L1_epoch020.pt  sha256=6c444ef77432...
+15:38:42 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:38:42 [INFO] [yolov8_L1] epoch 021/100 | loss=37.1152 | mAP50=0.558 | mAP50_95=0.558 | F1_ped=0.000 | 76.2s
+15:38:43 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:41:54 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:41:54 [INFO] [yolov8_L1] epoch 022/100 | loss=36.8570 | mAP50=0.531 | mAP50_95=0.531 | F1_ped=0.000 | 76.2s
+15:41:54 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:45:04 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:45:04 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:45:04 [INFO] [yolov8_L1] epoch 023/100 | loss=36.4782 | mAP50=0.534 | mAP50_95=0.534 | F1_ped=0.000 | 76.3s
+15:48:16 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:48:16 [INFO] [yolov8_L1] epoch 024/100 | loss=36.2634 | mAP50=0.526 | mAP50_95=0.526 | F1_ped=0.000 | 76.0s
+15:48:16 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:51:27 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:51:27 [INFO] [yolov8_L1] epoch 025/100 | loss=36.1352 | mAP50=0.541 | mAP50_95=0.541 | F1_ped=0.000 | 76.2s
+15:51:27 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:54:36 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:54:36 [INFO] [yolov8_L1] epoch 026/100 | loss=35.8902 | mAP50=0.571 | mAP50_95=0.571 | F1_ped=0.000 | 76.1s
+15:54:37 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:57:50 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+15:57:50 [INFO] [yolov8_L1] epoch 027/100 | loss=35.4407 | mAP50=0.573 | mAP50_95=0.573 | F1_ped=0.000 | 75.8s
+15:57:50 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:01:07 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:01:07 [INFO] [yolov8_L1] epoch 028/100 | loss=35.3116 | mAP50=0.413 | mAP50_95=0.413 | F1_ped=0.000 | 75.9s
+16:01:07 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:04:18 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:04:18 [INFO] [yolov8_L1] epoch 029/100 | loss=35.0637 | mAP50=0.533 | mAP50_95=0.533 | F1_ped=0.000 | 76.1s
+16:04:19 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:07:27 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:07:27 [INFO] [yolov8_L1] epoch 030/100 | loss=34.8473 | mAP50=0.533 | mAP50_95=0.533 | F1_ped=0.000 | 76.0s
+16:07:28 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:07:28 [INFO]   checkpoint -> yolov8_L1_epoch030.pt  sha256=fb28bd9c9fa8...
+16:10:41 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:10:41 [INFO] [yolov8_L1] epoch 031/100 | loss=34.5965 | mAP50=0.514 | mAP50_95=0.514 | F1_ped=0.000 | 75.8s
+16:10:42 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:13:53 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:13:53 [INFO] [yolov8_L1] epoch 032/100 | loss=34.3580 | mAP50=0.534 | mAP50_95=0.534 | F1_ped=0.000 | 76.1s
+16:13:53 [INFO] [EARLY STOP] No mAP improvement for 15 epochs (best=0.5797) — stopping at epoch 32
+16:13:54 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+16:13:54 [INFO]   integrity OK: yolov8_L1_foundation.pt
+16:13:54 [INFO] Foundation weights verified and ready for FC Reinit: /home/peter337/projects/Synthetic-Realism-Study/phase1_model_training/outputs/weights/yolov8_L1_foundation.pt
+16:13:54 [INFO] Wrote run summary JSON -> /home/peter337/projects/Synthetic-Realism-Study/phase1_model_training/outputs/eval_reports/yolov8_L1_summary.json
+16:14:21 [INFO] Wrote per-image eval JSON -> /home/peter337/projects/Synthetic-Realism-Study/phase1_model_training/outputs/eval_reports/yolov8_L1_per_image.json (800 images)
+16:14:21 [INFO] [DONE] yolov8_L1 — best mAP50_95=0.5797

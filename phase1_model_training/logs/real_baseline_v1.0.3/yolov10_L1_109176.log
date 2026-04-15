@@ -1,0 +1,36 @@
+=== Real Baseline: yolov10_L1 ===
+20:04:22 [INFO] ================================================================
+20:04:22 [INFO] BTL Stage 1 Real Baseline  |  yolov10_L1  |  device=cuda:0
+20:04:22 [INFO] Checkpoint: yolov10_L1_foundation.pt  sha256=28340a0a99fd...
+20:04:22 [INFO] Datasets: ['cityscapes', 'kitti']
+20:04:22 [INFO] ================================================================
+/home/peter337/.local/lib/python3.12/site-packages/mlflow/tracking/_tracking_service/utils.py:184: FutureWarning: The filesystem tracking backend (e.g., './mlruns') is deprecated as of February 2026. Consider transitioning to a database backend (e.g., 'sqlite:///mlflow.db') to take advantage of the latest MLflow features. See https://mlflow.org/docs/latest/self-hosting/migrate-from-file-store for migration guidance.
+  return FileStore(store_uri, store_uri)
+2026/04/14 20:04:26 INFO mlflow.tracking.fluent: Experiment with name 'Stage1_Real_Baseline' does not exist. Creating a new experiment.
+20:04:27 [INFO] MLflow run started: yolov10_L1_real
+20:04:27 [INFO] [cityscapes] Loading val split from /home/peter337/projects/Synthetic-Realism-Study/Datasets/real/cityscapes/val_coco.json
+20:04:27 [INFO] RealValDataset: 500 images, 9045 valid annotations from /home/peter337/projects/Synthetic-Realism-Study/Datasets/real/cityscapes/val_coco.json
+20:04:27 [INFO] [cityscapes] Running inference on 500 images ...
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+20:05:32 [WARNING] [PEDESTRIAN PIVOT] F1=0.044 < 0.60 — below BTL++ reliability floor
+20:05:32 [INFO] [cityscapes] mAP50=0.100  mAP50_95=0.049  F1_ped=0.044
+20:05:32 [INFO]   summary JSON -> /home/peter337/projects/Synthetic-Realism-Study/phase1_model_training/outputs/eval_reports/yolov10_L1_real_cityscapes_summary.json
+20:05:32 [INFO]   per-image JSON -> /home/peter337/projects/Synthetic-Realism-Study/phase1_model_training/outputs/eval_reports/yolov10_L1_real_cityscapes_per_image.json (500 images)
+20:05:32 [INFO] [kitti] Loading val split from /home/peter337/projects/Synthetic-Realism-Study/Datasets/real/kitti/val_coco.json
+20:05:32 [INFO] RealValDataset: 1000 images, 5133 valid annotations from /home/peter337/projects/Synthetic-Realism-Study/Datasets/real/kitti/val_coco.json
+20:05:33 [INFO] [kitti] Running inference on 1000 images ...
+20:06:32 [WARNING] [PEDESTRIAN PIVOT] F1=0.027 < 0.60 — below BTL++ reliability floor
+20:06:32 [INFO] [kitti] mAP50=0.070  mAP50_95=0.018  F1_ped=0.027
+20:06:32 [INFO]   summary JSON -> /home/peter337/projects/Synthetic-Realism-Study/phase1_model_training/outputs/eval_reports/yolov10_L1_real_kitti_summary.json
+20:06:34 [INFO]   per-image JSON -> /home/peter337/projects/Synthetic-Realism-Study/phase1_model_training/outputs/eval_reports/yolov10_L1_real_kitti_per_image.json (1000 images)
+20:06:34 [INFO] 
+================================================================
+20:06:34 [INFO] REAL-WORLD BASELINE SUMMARY
+20:06:34 [INFO] ================================================================
+20:06:34 [INFO]   Checkpoint: yolov10_L1  (yolov10_L1_foundation.pt)
+20:06:34 [INFO]   cityscapes       mAP50=0.100  mAP50_95=0.049  F1_ped=0.044  pivot=FAIL
+20:06:34 [INFO]   kitti            mAP50=0.070  mAP50_95=0.018  F1_ped=0.027  pivot=FAIL
+20:06:34 [INFO] ================================================================
+20:06:34 [INFO] [DONE] real baseline evaluation complete
+=== DONE: yolov10_L1 ===
