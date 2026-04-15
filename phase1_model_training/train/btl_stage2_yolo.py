@@ -254,7 +254,28 @@ def _make_subset_loader(
 def _make_val_loader(
     dataset:    RealCOCODataset,
     batch_size: int,
+    world_size: int = 1,
+    rank:       int = 0,
 ) -> DataLoader:
+    """
+    Validation loader. Under DDP, every rank must iterate the model on val data
+    (sharded via DistributedSampler); rank-0-only validation deadlocks NCCL.
+    """
+    if world_size > 1:
+        from torch.utils.data.distributed import DistributedSampler
+        sampler = DistributedSampler(
+            dataset, num_replicas=world_size, rank=rank, shuffle=False,
+        )
+        return DataLoader(
+            dataset,
+            batch_size=batch_size,
+            sampler=sampler,
+            num_workers=S2_NUM_WORKERS,
+            pin_memory=True,
+            drop_last=False,
+            collate_fn=_collate_real,
+            persistent_workers=S2_NUM_WORKERS > 0,
+        )
     return DataLoader(
         dataset,
         batch_size=batch_size,
@@ -534,7 +555,7 @@ def main() -> None:
     # ── Datasets ─────────────────────────────────────────────────────────────
     train_ds = RealCOCODataset(train_json, train_img_root, (H, W))
     val_ds   = RealCOCODataset(val_json,   val_img_root,   (H, W))
-    val_loader = _make_val_loader(val_ds, batch_size)
+    val_loader = _make_val_loader(val_ds, batch_size, world_size, rank)
 
     # ── Resume ───────────────────────────────────────────────────────────────
     resume_from_pct = -1
@@ -660,13 +681,18 @@ def main() -> None:
                 if is_main():
                     log.info(f"  [{pct}% | ep {ep+1}/{S2_EPOCHS_PER_INC}] loss={ep_loss:.4f}")
 
-        # Validate on real val split
+        # Validate on real val split — ALL ranks run forward (DDP); torchmetrics
+        # MeanAveragePrecision syncs state at compute() under torch.distributed.
+        if world_size > 1 and hasattr(val_loader.sampler, "set_epoch"):
+            val_loader.sampler.set_epoch(pct + 10_000)
+
+        val_metrics = _validate(model, val_loader, device)
+
         if is_main():
-            val_metrics = _validate(model, val_loader, device)
-            map_val     = float(val_metrics.get("mAP50_95", 0.0))
-            map50       = float(val_metrics.get("mAP50",    0.0))
-            f1_ped      = float(val_metrics.get("F1_pedestrian", 0.0))
-            pivot_ok    = f1_ped >= S2_PEDESTRIAN_PIVOT
+            map_val  = float(val_metrics.get("mAP50_95", 0.0))
+            map50    = float(val_metrics.get("mAP50",    0.0))
+            f1_ped   = float(val_metrics.get("F1_pedestrian", 0.0))
+            pivot_ok = f1_ped >= S2_PEDESTRIAN_PIVOT
 
             bridge_tracker.update(pct, map_val)
 
@@ -708,6 +734,9 @@ def main() -> None:
                     mlflow_run.log_metrics(log_d, step=pct)
                 except Exception:
                     pass
+
+        if world_size > 1:
+            dist.barrier()
 
     # ── Final summary ──────────────────────────────────────────────────────────
     if is_main():
@@ -759,6 +788,7 @@ def main() -> None:
             writer.close()
 
     if world_size > 1:
+        dist.barrier()
         dist.destroy_process_group()
 
 
