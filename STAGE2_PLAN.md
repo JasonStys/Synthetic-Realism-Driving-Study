@@ -104,7 +104,33 @@ These are the success criteria for Stage 2 to be considered "authorized" for dow
 
 ## §4 Remaining Stage 1 Checklist (pre-Stage 2 blocker)
 
-- [ ] Real-world baseline logged to MLflow `Stage1_Real_Baseline`
+- [x] Real-world baseline logged to MLflow `Stage1_Real_Baseline` (jobs 109173–109178, 2026-04-14)
 - [x] L3 bus/taxonomy decision documented (§1.1 Option C selected as default)
 - [x] Stage 2 pass/fail gates defined (§2)
 - [x] v1.0.3 frozen release snapshotted on disk
+
+---
+
+## §5 Real-World Baseline Results (0% real-data anchor)
+
+Evaluated on Cityscapes-val (500 images) and KITTI-val-1k (1 000 images, last-1k of
+kitti_train.txt split).  All checkpoints zero-shot (no fine-tuning).
+
+| Run | Cityscapes mAP50 | Cityscapes mAP50:95 | KITTI mAP50 | KITTI mAP50:95 |
+|-----|-----------------|---------------------|-------------|----------------|
+| YOLOv8  L1 | 0.065 | 0.028 | 0.070 | 0.019 |
+| YOLOv8  L2 | **0.197** | **0.093** | 0.030 | 0.011 |
+| YOLOv8  L3 | 0.024 | 0.012 | 0.008 | 0.003 |
+| YOLOv10 L1 | 0.100 | 0.049 | 0.070 | 0.018 |
+| YOLOv10 L2 | **0.184** | **0.089** | 0.050 | 0.014 |
+| YOLOv10 L3 | 0.004 | 0.003 | 0.002 | 0.001 |
+
+Key observations:
+- **L2 (UrbanSyn / Drago TMO)** checkpoints are the best zero-shot transferors — ~0.19–0.20 mAP50 on Cityscapes.
+- **L3 (RealDriveSim)** transfers catastrophically poorly — <0.01 mAP50 on KITTI. The adverse-weather + LiDAR physics produce a domain fingerprint that is destructive to real-world generalisation without adaptation.
+- **KITTI generalisation is weak across all runs** (max 0.070) — L1/L2 are street-scene-focused but KITTI has a very different sensor profile (front-facing, low-altitude, motorway). Pedestrian recall on KITTI is near-zero for all runs.
+- **All 12 runs fail the pedestrian pivot gate** (F1 < 0.60) on real data — confirming that Stage 2 adaptation is mandatory before deployment.
+- Sim-to-real mAP gap (synthetic L2 → real Cityscapes): **0.48 synthetic → 0.197 real** = **−59% relative drop**.  This is the efficiency-bridge anchor.
+
+MLflow experiment: `Stage1_Real_Baseline`
+Eval report JSONs: `phase1_model_training/outputs/eval_reports/*_real_*_summary.json`
