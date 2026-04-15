@@ -292,13 +292,148 @@ def prepare_kitti(
 # Main
 # ─────────────────────────────────────────────────────────────────────────────
 
+def prepare_cityscapes_train(
+    gt_dir:   Path,
+    img_dir:  Path,
+    out_dir:  Path,
+) -> None:
+    """Convert Cityscapes training split to COCO train_coco.json."""
+    images_out = out_dir / "images_train"
+    images_out.mkdir(parents=True, exist_ok=True)
+
+    coco: dict = {"info": {"description": "Cityscapes train – BTL 3-class"},
+                  "categories": CATEGORIES, "images": [], "annotations": []}
+    img_id = 0
+    ann_id = 0
+
+    json_files = sorted(gt_dir.rglob("*_polygons.json"))
+    print(f"  Cityscapes train: found {len(json_files)} polygon JSON files in {gt_dir}")
+
+    for jf in json_files:
+        data = json.loads(jf.read_text())
+        city = jf.parent.name
+        stem = jf.stem.replace("_gtFine_polygons", "")
+        png_name = f"{stem}_leftImg8bit.png"
+        src_png = img_dir / city / png_name
+        if not src_png.is_file():
+            continue
+
+        flat_name = f"{city}_{png_name}"
+        link_dst = images_out / flat_name
+        if not link_dst.exists():
+            link_dst.symlink_to(src_png.resolve())
+
+        img_id += 1
+        coco["images"].append({
+            "id": img_id, "file_name": flat_name,
+            "height": data["imgHeight"], "width": data["imgWidth"],
+        })
+
+        for obj in data.get("objects", []):
+            cat_id = CS_MAP.get(obj["label"])
+            if cat_id is None:
+                continue
+            bbox = _cs_polygon_to_bbox(obj.get("polygon") or [])
+            if bbox is None:
+                continue
+            ann_id += 1
+            coco["annotations"].append({
+                "id": ann_id, "image_id": img_id, "category_id": cat_id,
+                "bbox": bbox, "area": bbox[2] * bbox[3], "iscrowd": 0,
+            })
+
+    out_json = out_dir / "train_coco.json"
+    out_json.write_text(json.dumps(coco, indent=2))
+    by_cat = {c["name"]: sum(1 for a in coco["annotations"] if a["category_id"] == c["id"])
+              for c in CATEGORIES}
+    print(f"  Cityscapes train_coco.json: {len(coco['images'])} images, "
+          f"{len(coco['annotations'])} annotations  {by_cat}")
+    print(f"    images symlinked -> {images_out}")
+    print(f"    -> {out_json}")
+
+
+def prepare_kitti_train(
+    label_dir:   Path,
+    image_dir:   Path,
+    train_list:  Path,
+    out_dir:     Path,
+    val_size:    int = 1000,
+) -> None:
+    """Use the first (N - val_size) entries from kitti_train.txt as the training split."""
+    images_out = out_dir / "images_train"
+    images_out.mkdir(parents=True, exist_ok=True)
+
+    raw_lines = [l.strip() for l in train_list.read_text().splitlines() if l.strip()]
+    ids = sorted(set(Path(l.replace("\\", "/")).stem for l in raw_lines))
+    train_ids = ids[:-val_size]  # everything except last val_size
+    print(f"  KITTI train: {len(train_ids)} IDs (excluding last {val_size} as val)")
+
+    coco: dict = {"info": {"description": "KITTI trainval-first2481 – BTL 3-class"},
+                  "categories": CATEGORIES, "images": [], "annotations": []}
+    img_id = 0
+    ann_id = 0
+    skipped = 0
+
+    for stem in train_ids:
+        png_path = image_dir / f"{stem}.png"
+        lbl_path = label_dir / f"{stem}.txt"
+        if not png_path.is_file():
+            skipped += 1
+            continue
+
+        flat_name = f"{stem}.png"
+        link_dst = images_out / flat_name
+        if not link_dst.exists():
+            link_dst.symlink_to(png_path.resolve())
+
+        img_id += 1
+        try:
+            from PIL import Image as _PIL
+            with _PIL.open(png_path) as im:
+                img_w, img_h = im.size
+        except Exception:
+            img_w, img_h = 1242, 375
+
+        coco["images"].append({
+            "id": img_id, "file_name": flat_name,
+            "height": img_h, "width": img_w,
+        })
+
+        if lbl_path.is_file():
+            for line in lbl_path.read_text().strip().splitlines():
+                parts = line.split()
+                if not parts:
+                    continue
+                cat_id = KITTI_MAP.get(parts[0])
+                if cat_id is None:
+                    continue
+                bbox = _kitti_label_to_bbox(parts)
+                if bbox is None:
+                    continue
+                ann_id += 1
+                coco["annotations"].append({
+                    "id": ann_id, "image_id": img_id, "category_id": cat_id,
+                    "bbox": bbox, "area": bbox[2] * bbox[3], "iscrowd": 0,
+                })
+
+    out_json = out_dir / "train_coco.json"
+    out_json.write_text(json.dumps(coco, indent=2))
+    by_cat = {c["name"]: sum(1 for a in coco["annotations"] if a["category_id"] == c["id"])
+              for c in CATEGORIES}
+    print(f"  KITTI train_coco.json: {len(coco['images'])} images, "
+          f"{len(coco['annotations'])} annotations (skipped={skipped})  {by_cat}")
+    print(f"    -> {out_json}")
+
+
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Prepare real-world val COCO JSONs for BTL baseline")
+    ap = argparse.ArgumentParser(description="Prepare real-world COCO JSONs for BTL baseline + Stage 2")
     ap.add_argument("--workspace", default=".", help="Repo root")
     ap.add_argument("--datasets",  nargs="+", default=["cityscapes", "kitti"],
                     choices=["cityscapes", "kitti"])
+    ap.add_argument("--split", choices=["val", "train", "both"], default="both",
+                    help="Which split(s) to generate (default: both)")
     ap.add_argument("--kitti-val-size", type=int, default=1000,
-                    help="Number of KITTI images to use as val split (default 1000)")
+                    help="Number of KITTI images reserved for val (default 1000)")
     args = ap.parse_args()
 
     ws = Path(args.workspace).resolve()
@@ -306,23 +441,43 @@ def main() -> None:
 
     if "cityscapes" in args.datasets:
         print("\n[Cityscapes]")
-        prepare_cityscapes(
-            gt_dir  = real_root / "cityscapes" / "gtFine"     / "val",
-            img_dir = real_root / "cityscapes" / "leftImg8bit" / "val",
-            out_dir = real_root / "cityscapes",
-        )
+        if args.split in ("val", "both"):
+            prepare_cityscapes(
+                gt_dir  = real_root / "cityscapes" / "gtFine"     / "val",
+                img_dir = real_root / "cityscapes" / "leftImg8bit" / "val",
+                out_dir = real_root / "cityscapes",
+            )
+        if args.split in ("train", "both"):
+            prepare_cityscapes_train(
+                gt_dir  = real_root / "cityscapes" / "gtFine"     / "train",
+                img_dir = real_root / "cityscapes" / "leftImg8bit" / "train",
+                out_dir = real_root / "cityscapes",
+            )
 
     if "kitti" in args.datasets:
         print("\n[KITTI]")
-        prepare_kitti(
-            label_dir  = real_root / "kitti" / "training" / "label_2",
-            image_dir  = real_root / "kitti" / "training" / "image_2",
-            train_list = real_root / "kitti" / "kitti_train.txt",
-            out_dir    = real_root / "kitti",
-            val_size   = args.kitti_val_size,
-        )
+        if args.split in ("val", "both"):
+            prepare_kitti(
+                label_dir  = real_root / "kitti" / "training" / "label_2",
+                image_dir  = real_root / "kitti" / "training" / "image_2",
+                train_list = real_root / "kitti" / "kitti_train.txt",
+                out_dir    = real_root / "kitti",
+                val_size   = args.kitti_val_size,
+            )
+        if args.split in ("train", "both"):
+            prepare_kitti_train(
+                label_dir  = real_root / "kitti" / "training" / "label_2",
+                image_dir  = real_root / "kitti" / "training" / "image_2",
+                train_list = real_root / "kitti" / "kitti_train.txt",
+                out_dir    = real_root / "kitti",
+                val_size   = args.kitti_val_size,
+            )
 
-    print("\nDone. Now run btl_stage1_real_val.py for each checkpoint.")
+    print("\nDone.")
+    if args.split in ("train", "both"):
+        print("Train splits ready for Stage 2 adaptation.")
+    if args.split in ("val", "both"):
+        print("Val splits ready for Stage 1 baseline eval.")
 
 
 if __name__ == "__main__":

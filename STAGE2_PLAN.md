@@ -1,7 +1,7 @@
 # BTL++ Stage 2 — Adaptation Plan
 
-> **Status:** Planning — Stage 1 v1.0.3 frozen as baseline (2026-04-14).
-> Do not begin Stage 2 training until the open decisions in §1 are resolved.
+> **Status:** RUNNING — Stage 2 jobs 109179–109184 submitted 2026-04-14.
+> See §6 for job details and monitoring commands.
 
 ---
 
@@ -62,16 +62,9 @@ data-distribution issue in Synscapes and RealDriveSim, not model capacity.
 
 ### 1.3 Scope of Stage 2 Adaptation
 
-**What does "Stage 2" mean for this project?** Choose one primary track:
-
-| Track | Description |
-|-------|-------------|
-| A. Sensor fusion | Fine-tune YOLO foundation with LiDAR point-cloud auxiliary branch; target: raise L3 LiDAR-verified % from 25–40% toward 58.3% ceiling |
-| B. Domain adaptation | Fine-tune on a real-world validation split; measure sim-to-real transfer |
-| C. Hard-tier targeted | Focused re-training or data augmentation for L1 small-ped and L3 FP suppression |
-| D. Combined | A + C together (recommended: most impactful) |
-
-**Decision:** `[ ]` *(to be filled)*
+**Decision:** `[x]` Track B — **Incremental domain adaptation** on Cityscapes real images  
+Measure efficiency bridge across 0–100% real data; use L2 checkpoints as primary analysis.  
+Track A (LiDAR fusion) and C (small-ped augmentation) are Stage 2b targets after efficiency bridge is found.
 
 ---
 
@@ -134,3 +127,41 @@ Key observations:
 
 MLflow experiment: `Stage1_Real_Baseline`
 Eval report JSONs: `phase1_model_training/outputs/eval_reports/*_real_*_summary.json`
+
+---
+
+## §6 Stage 2 Execution (v2.0.0)
+
+**Jobs submitted 2026-04-14:**
+
+| Job ID | Run | Status |
+|--------|-----|--------|
+| 109179 | yolov8_L1 × Cityscapes | RUNNING |
+| 109180 | yolov8_L2 × Cityscapes | RUNNING |
+| 109181 | yolov8_L3 × Cityscapes | RUNNING |
+| 109182 | yolov10_L1 × Cityscapes | RUNNING |
+| 109183 | yolov10_L2 × Cityscapes | RUNNING |
+| 109184 | yolov10_L3 × Cityscapes | RUNNING |
+
+**Protocol:**
+- Bridged checkpoints: `releases/v1.0.3/weights/*_bridged_init.pt` (FC cv3 reinitialised, σ=0.01)
+- Training data: Cityscapes 2,975 images (`train_coco.json`, BTL 3-class)
+- Val data: Cityscapes 500 images (`val_coco.json`)
+- Loop: 0%, 10%, ..., 100% increments × 10 epochs each
+- LR: AdamW 1e-3 (Stage 1 LR × 0.1)
+- Script: `phase1_model_training/train/btl_stage2_yolo.py`
+- Outputs: `outputs/weights/v2.0.0/`, `outputs/eval_reports/v2.0.0/`
+- MLflow: `btl_phase1_foundation_stage2`
+
+**Monitor:**
+```bash
+squeue -u $USER -o "%.10i %.30j %.8T %.12M"
+tail -f phase1_model_training/logs/stage2_v2.0.0/yolov8_L2_109180.log
+ls phase1_model_training/outputs/weights/v2.0.0/
+```
+
+**After completion — run Stage 2 audit notebook:**
+```bash
+# Update RESEARCH_VERSION = '2.0.0' and execute
+jupyter nbconvert --to notebook --execute phase1_model_training/notebooks/btl_stage2_audit.ipynb
+```
