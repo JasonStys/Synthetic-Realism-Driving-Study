@@ -1,0 +1,23 @@
+=== BTL Stage 2 KITTI yolov10 L2 run_tag=v2.1.0 ===
+[2026-04-15 14:12:44,637] torch.distributed.run: [WARNING] 
+[2026-04-15 14:12:44,637] torch.distributed.run: [WARNING] *****************************************
+[2026-04-15 14:12:44,637] torch.distributed.run: [WARNING] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+[2026-04-15 14:12:44,637] torch.distributed.run: [WARNING] *****************************************
+Fatal Python error: Segmentation fault
+
+Current thread 0x000015555520d740 (most recent call first):
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/distributed/elastic/rendezvous/c10d_rendezvous_backend.py", line 113 in _call_store
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/distributed/elastic/rendezvous/c10d_rendezvous_backend.py", line 64 in __init__
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/distributed/elastic/rendezvous/c10d_rendezvous_backend.py", line 253 in create_backend
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/distributed/elastic/rendezvous/registry.py", line 36 in _create_c10d_handler
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/distributed/elastic/rendezvous/api.py", line 258 in create_handler
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/distributed/elastic/rendezvous/registry.py", line 66 in get_rendezvous_handler
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/distributed/launcher/api.py", line 238 in launch_agent
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/distributed/launcher/api.py", line 135 in __call__
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/distributed/run.py", line 803 in run
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/distributed/run.py", line 812 in main
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/errors/__init__.py", line 347 in wrapper
+  File "/cm/shared/apps/anaconda3/2023.09/envs/pytorch//bin/torchrun", line 33 in <module>
+
+Extension modules: numpy.core._multiarray_umath, numpy.core._multiarray_tests, numpy.linalg._umath_linalg, numpy.fft._pocketfft_internal, numpy.random._common, numpy.random.bit_generator, numpy.random._bounded_integers, numpy.random._mt19937, numpy.random.mtrand, numpy.random._philox, numpy.random._pcg64, numpy.random._sfc64, numpy.random._generator, torch._C, torch._C._fft, torch._C._linalg, torch._C._nested, torch._C._nn, torch._C._sparse, torch._C._special (total: 20)
+/cm/local/apps/slurm/var/spool/job109401/slurm_script: line 10: 2452922 Segmentation fault      (core dumped) torchrun --nproc_per_node=2 --standalone phase1_model_training/train/btl_stage2_yolo.py --arch yolov10 --level L2 --dataset kitti --workspace /home/peter337/projects/Synthetic-Realism-Study --release-weights-dir /home/peter337/projects/Synthetic-Realism-Study/phase1_model_training/outputs/releases/v1.0.3/weights

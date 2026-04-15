@@ -416,12 +416,25 @@ def _adapt_step(
 
 
 def _validate(
-    model:   nn.Module,
-    loader:  DataLoader,
-    device:  torch.device,
+    model:      nn.Module,
+    loader:     DataLoader,
+    device:     torch.device,
+    world_size: int = 1,
+    rank:       int = 0,
 ) -> dict[str, float]:
+    """
+    Evaluate model on the validation set.
+
+    DDP-safe: each rank runs inference on its shard, then
+    dist.all_gather_object collects every (pred, target) pair to rank 0.
+    Rank 0 computes BTLMetrics on the full gathered set (CPU) and broadcasts
+    the scalar result dict back to all ranks.  This ensures live training logs
+    match the single-GPU forensic evaluation exactly.
+    """
     model.eval()
-    btl = BTLMetrics(device)
+    local_preds: list[dict] = []
+    local_tgts:  list[dict] = []
+
     with torch.no_grad():
         for batch in loader:
             images = batch["images"].to(device, non_blocking=True)
@@ -429,10 +442,41 @@ def _validate(
             labels = [l.to(device) for l in batch["labels"]]
             with autocast(enabled=S2_AMP):
                 preds = _yolo_nms_preds(model, images, device)
-            tgts = [{"boxes": b, "labels": l} for b, l in zip(boxes, labels)]
-            if preds:
-                btl.update(preds, tgts)
-    return btl.compute()
+            for p, b, l in zip(preds, boxes, labels):
+                local_preds.append({k: v.cpu() for k, v in p.items()})
+                local_tgts.append({"boxes": b.cpu(), "labels": l.cpu()})
+
+    if world_size > 1:
+        # Gather all per-image predictions and targets from every rank to rank 0.
+        all_preds_gathered = [None] * world_size
+        all_tgts_gathered  = [None] * world_size
+        dist.all_gather_object(all_preds_gathered, local_preds)
+        dist.all_gather_object(all_tgts_gathered,  local_tgts)
+
+        if rank == 0:
+            merged_preds = [p for shard in all_preds_gathered for p in shard]
+            merged_tgts  = [t for shard in all_tgts_gathered  for t in shard]
+        else:
+            merged_preds, merged_tgts = [], []
+    else:
+        merged_preds, merged_tgts = local_preds, local_tgts
+
+    # Compute on rank 0 (CPU; avoids device-mismatch after gather).
+    if rank == 0:
+        btl = BTLMetrics(torch.device("cpu"))
+        if merged_preds:
+            btl.update(merged_preds, merged_tgts)
+        result = btl.compute()
+    else:
+        result = {}
+
+    # Broadcast scalar result to all ranks so every rank has valid metrics.
+    if world_size > 1:
+        result_holder = [result]
+        dist.broadcast_object_list(result_holder, src=0)
+        result = result_holder[0]
+
+    return result
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -686,7 +730,7 @@ def main() -> None:
         if world_size > 1 and hasattr(val_loader.sampler, "set_epoch"):
             val_loader.sampler.set_epoch(pct + 10_000)
 
-        val_metrics = _validate(model, val_loader, device)
+        val_metrics = _validate(model, val_loader, device, world_size, rank)
 
         if is_main():
             map_val  = float(val_metrics.get("mAP50_95", 0.0))

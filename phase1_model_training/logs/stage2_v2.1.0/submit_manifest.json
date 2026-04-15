@@ -1,0 +1,14 @@
+{
+  "run_tag": "v2.1.0",
+  "dataset": "kitti",
+  "submitted_utc": "2026-04-15T21:12:36.209865Z",
+  "jobs": {
+    "yolov10_L2": 109401,
+    "yolov10_L3": 109402,
+    "yolov10_L1": 109400,
+    "yolov8_L3": 109399,
+    "yolov8_L2": 109398,
+    "yolov8_L1": 109397
+  },
+  "purpose": "KITTI domain-specific Efficiency Bridge \u2014 does the 50-60% constant from Cityscapes hold?"
+}
