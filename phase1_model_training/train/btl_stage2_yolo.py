@@ -427,9 +427,10 @@ def _validate(
 
     DDP-safe: each rank runs inference on its shard, then
     dist.all_gather_object collects every (pred, target) pair to rank 0.
-    Rank 0 computes BTLMetrics on the full gathered set (CPU) and broadcasts
-    the scalar result dict back to all ranks.  This ensures live training logs
-    match the single-GPU forensic evaluation exactly.
+    Rank 0 computes BTLMetrics on the full gathered set on CUDA with
+    sync_on_compute=False (manual gather already merged all shards; CPU metrics
+    under NCCL would raise "No backend type associated with device type cpu").
+    Result dict is broadcast to all ranks so live logs match forensic eval.
     """
     model.eval()
     local_preds: list[dict] = []
@@ -461,11 +462,17 @@ def _validate(
     else:
         merged_preds, merged_tgts = local_preds, local_tgts
 
-    # Compute on rank 0 (CPU; avoids device-mismatch after gather).
     if rank == 0:
-        btl = BTLMetrics(torch.device("cpu"))
+        # Under DDP, torchmetrics must not sync via NCCL on CPU tensors.
+        sync_metrics = world_size <= 1
+        btl = BTLMetrics(device, sync_on_compute=sync_metrics)
         if merged_preds:
-            btl.update(merged_preds, merged_tgts)
+            if device.type == "cuda":
+                preds_in = [{k: v.to(device, non_blocking=True) for k, v in p.items()} for p in merged_preds]
+                tgts_in = [{"boxes": t["boxes"].to(device), "labels": t["labels"].to(device)} for t in merged_tgts]
+            else:
+                preds_in, tgts_in = merged_preds, merged_tgts
+            btl.update(preds_in, tgts_in)
         result = btl.compute()
     else:
         result = {}

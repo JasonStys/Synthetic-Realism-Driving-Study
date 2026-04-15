@@ -63,12 +63,13 @@ class BTLMetrics:
     reset() clears both instances between validation passes.
     """
 
-    def __init__(self, device: torch.device):
+    def __init__(self, device: torch.device, *, sync_on_compute: bool = True):
         self.device = device
         # Global mAP50:95 + per-class mAP50:95 — COCO defaults keep map / map_per_class valid.
         self.metric_5095 = MeanAveragePrecision(
             iou_type="bbox",
             class_metrics=True,
+            sync_on_compute=sync_on_compute,
         ).to(device)
         # Per-class AP@IoU=0.50 + per-class max-recall (for F1).
         # Single-threshold variant avoids the map_per_class=-1 regression.
@@ -76,6 +77,7 @@ class BTLMetrics:
             iou_type="bbox",
             iou_thresholds=[0.5],
             class_metrics=True,
+            sync_on_compute=sync_on_compute,
         ).to(device)
 
     def update(self, preds: list[dict], targets: list[dict]):

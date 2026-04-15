@@ -1,0 +1,59 @@
+=== BTL Stage 2 KITTI yolov10 L2 run_tag=v2.1.0 ===
+[2026-04-15 14:52:48,970] torch.distributed.run: [WARNING] 
+[2026-04-15 14:52:48,970] torch.distributed.run: [WARNING] *****************************************
+[2026-04-15 14:52:48,970] torch.distributed.run: [WARNING] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+[2026-04-15 14:52:48,970] torch.distributed.run: [WARNING] *****************************************
+14:53:03 [INFO] RealCOCODataset: 2481 images, 12356 annotations from train_coco.json
+14:53:03 [INFO] RealCOCODataset: 1000 images, 5133 annotations from val_coco.json
+14:53:03 [INFO] RealCOCODataset: 2481 images, 12356 annotations from train_coco.json
+14:53:03 [INFO] RealCOCODataset: 1000 images, 5133 annotations from val_coco.json
+14:53:04 [INFO] Loaded bridged checkpoint: yolov10_L2_bridged_init.pt
+/home/peter337/.local/lib/python3.12/site-packages/mlflow/tracking/_tracking_service/utils.py:184: FutureWarning: The filesystem tracking backend (e.g., './mlruns') is deprecated as of February 2026. Consider transitioning to a database backend (e.g., 'sqlite:///mlflow.db') to take advantage of the latest MLflow features. See https://mlflow.org/docs/latest/self-hosting/migrate-from-file-store for migration guidance.
+  return FileStore(store_uri, store_uri)
+14:53:06 [INFO] MLflow run: yolov10_L2_kitti_stage2
+14:53:06 [INFO] ================================================================
+14:53:06 [INFO] BTL Stage 2 YOLO  |  yolov10_L2_kitti_stage2  |  device=cuda:0
+14:53:06 [INFO] Bridged from      : yolov10_L2_bridged_init.pt
+14:53:06 [INFO] Train images      : 2481  Val images: 1000
+14:53:06 [INFO] Increments        : [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+14:53:06 [INFO] Epochs/increment  : 10  LR=0.001
+14:53:06 [INFO] ================================================================
+14:53:06 [INFO] 
+────────────────────────────────────────────────────────────
+14:53:06 [INFO] Increment 0% real data  (kitti)
+14:53:06 [INFO] Training images this increment: 0
+14:53:14 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:53:14 [INFO]   [0% val] mAP50=0.000  mAP50:95=0.000  F1_ped=0.000  pivot=FAIL
+14:53:14 [WARNING]   [PEDESTRIAN PIVOT] F1=0.000 < 0.6
+14:53:14 [INFO]   saved -> yolov10_L2_kitti_adapted_000pct.pt  sha256=0d8a1e778873...
+14:53:14 [INFO] 
+────────────────────────────────────────────────────────────
+14:53:14 [INFO] Increment 10% real data  (kitti)
+14:53:14 [INFO] Training images this increment: 248
+14:53:18 [INFO]   [10% | ep 1/10] loss=153.0772
+14:53:21 [INFO]   [10% | ep 2/10] loss=147.7048
+14:53:24 [INFO]   [10% | ep 3/10] loss=141.2204
+14:53:27 [INFO]   [10% | ep 4/10] loss=125.6768
+14:53:30 [INFO]   [10% | ep 5/10] loss=111.8880
+14:53:33 [INFO]   [10% | ep 6/10] loss=100.6619
+14:53:36 [INFO]   [10% | ep 7/10] loss=91.7036
+14:53:39 [INFO]   [10% | ep 8/10] loss=88.9481
+14:53:42 [INFO]   [10% | ep 9/10] loss=86.6771
+14:53:45 [INFO]   [10% | ep 10/10] loss=83.3445
+/home/peter337/.local/lib/python3.12/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: Encountered more than 100 detections in a single image. This means that certain detections with the lowest scores will be ignored, that may have an undesirable impact on performance. Please consider adjusting the `max_detection_threshold` to suit your use case. To disable this warning, set attribute class `warn_on_many_detections=False`, after initializing the metric.
+  warnings.warn(*args, **kwargs)
+14:54:25 [WARNING] [PEDESTRIAN PIVOT] F1=0.000 < 0.60 — below BTL++ reliability floor
+14:54:25 [INFO]   [EFFICIENCY BRIDGE] Detected at 0% real data (marginal gain 0.0002 < threshold 0.0100)
+14:54:25 [INFO]   [10% val] mAP50=0.001  mAP50:95=0.000  F1_ped=0.000  pivot=FAIL
+14:54:25 [WARNING]   [PEDESTRIAN PIVOT] F1=0.000 < 0.6
+14:54:26 [INFO]   saved -> yolov10_L2_kitti_adapted_010pct.pt  sha256=deb4f2616cbc...
+14:54:26 [INFO] 
+────────────────────────────────────────────────────────────
+14:54:26 [INFO] Increment 20% real data  (kitti)
+14:54:26 [INFO] Training images this increment: 496
+14:54:32 [INFO]   [20% | ep 1/10] loss=79.8640
+14:54:38 [INFO]   [20% | ep 2/10] loss=74.4510
+14:54:44 [INFO]   [20% | ep 3/10] loss=70.6614
+14:54:50 [INFO]   [20% | ep 4/10] loss=67.6944
+14:54:56 [INFO]   [20% | ep 5/10] loss=65.2984
+14:55:02 [INFO]   [20% | ep 6/10] loss=62.1743

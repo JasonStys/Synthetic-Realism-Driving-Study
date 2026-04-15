@@ -244,11 +244,12 @@ All runs remain below the BTL++ F1 ≥ 0.60 reliability floor across all increme
 
 | Job ID | Run | Status |
 |--------|-----|--------|
-| 109403 | yolov8_L1 × KITTI | RUNNING |
-| 109404 | yolov8_L2 × KITTI | RUNNING |
-| 109405 | yolov8_L3 × KITTI | RUNNING |
-| 109406 | yolov10_L1 × KITTI | RUNNING |
-| 109407 | yolov10_L2 × KITTI | RUNNING |
-| 109408 | yolov10_L3 × KITTI | RUNNING |
+| 109403–109408 | *(first batch)* | FAILED — DDP val used CPU `BTLMetrics`; NCCL cannot sync CPU tensors (`RuntimeError: No backend type associated with device type cpu`). |
+| 109410 | yolov8_L1 × KITTI | RUNNING *(resubmit after fix)* |
+| 109411 | yolov8_L2 × KITTI | RUNNING |
+| 109412 | yolov8_L3 × KITTI | RUNNING |
+| 109413 | yolov10_L1 × KITTI | RUNNING |
+| 109414 | yolov10_L2 × KITTI | RUNNING |
+| 109415 | yolov10_L3 × KITTI | RUNNING |
 
 **Protocol:** Same as v2.0.0 but `--dataset kitti`. Bridged checkpoints reused from `releases/v1.0.3/weights/`. Run tag: `v2.1.0`.
