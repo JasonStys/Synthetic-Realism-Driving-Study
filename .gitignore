@@ -2,7 +2,10 @@
 .env
 
 # editor / AI tooling
-.cursor/
+# Cursor: ignore local/editor state but version shared rules (see .cursor/rules/)
+.cursor/*
+!.cursor/rules/
+!.cursor/rules/**
 .claude/
 
 # internal ops / process documents (not research output)

@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+Cursor loads the same guidelines from `.cursor/rules/karpathy-guidelines.mdc` — keep the two files in sync when you edit.
+
 Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
 
 **Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
