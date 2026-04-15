@@ -4,7 +4,6 @@
 # editor / AI tooling
 .cursor/
 .claude/
-CLAUDE.md
 
 # internal ops / process documents (not research output)
 REPOSITORY_SANITIZATION_REPORT.md
