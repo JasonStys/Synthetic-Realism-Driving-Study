@@ -15,8 +15,14 @@ VERSION="${1:?usage: snapshot_foundation_release.sh <version e.g. v1.0.2>}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 OUT_BASE="${REPO_ROOT}/phase1_model_training/outputs"
-SRC_W="${OUT_BASE}/weights"
-SRC_E="${OUT_BASE}/eval_reports"
+# BTL_RUN_TAG layout: weights/v1.0.3/ and eval_reports/v1.0.3/ (preferred when present)
+if [[ -d "${OUT_BASE}/weights/${VERSION}" ]]; then
+  SRC_W="${OUT_BASE}/weights/${VERSION}"
+  SRC_E="${OUT_BASE}/eval_reports/${VERSION}"
+else
+  SRC_W="${OUT_BASE}/weights"
+  SRC_E="${OUT_BASE}/eval_reports"
+fi
 DST="${OUT_BASE}/releases/${VERSION}"
 
 mkdir -p "${DST}/weights" "${DST}/eval_reports"
