@@ -1,18 +1,8 @@
 # CLAUDE.md
 
-Behavioral guidelines to reduce common LLM coding mistakes. Derived from [forrestchang/andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills) (Karpathy-inspired principles). Merge with project-specific instructions below.
+Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
 
 **Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
-
-## Project-specific (Synthetic-Realism-Study / BTL++)
-
-- **Repro & protocol:** `REPRO_STAGE1.md`, `STAGE2_PLAN.md`, `phase1_model_training/configs/protocol.yaml`.
-- **Training / eval code:** `phase1_model_training/train/` (Stage 1 heads, `btl_stage2_yolo.py`, metrics in `metrics.py`).
-- **Scope:** Stage 1 cohort is YOLOv8/v10 × L1–L3 only; frozen release `phase1_model_training/outputs/releases/v1.0.3/` (artifacts are gitignored—use snapshot scripts + cluster storage).
-- **Data:** `Datasets/` is local/cluster; do not commit raw datasets. COCO prep: `phase1_model_training/scripts/prepare_real_val_coco.py`.
-- **Prefer:** Surgical edits, match existing style, run smoke tests / Slurm preflight when touching training paths.
-
----
 
 ## 1. Think Before Coding
 
@@ -75,6 +65,15 @@ For multi-step tasks, state a brief plan:
 
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
 
+**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+
 ---
 
-**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+## Project-specific (Synthetic-Realism-Study / BTL++)
+
+Upstream: [forrestchang/andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills).
+
+- **Repro & protocol:** `REPRO_STAGE1.md`, `STAGE2_PLAN.md`, `phase1_model_training/configs/protocol.yaml`.
+- **Training / eval:** `phase1_model_training/train/` (`btl_stage2_yolo.py`, `metrics.py`, Stage 1 heads).
+- **Scope:** YOLOv8/v10 × L1–L3; frozen release `phase1_model_training/outputs/releases/v1.0.3/` (weight binaries gitignored).
+- **Data:** `Datasets/` local/cluster only; COCO prep: `phase1_model_training/scripts/prepare_real_val_coco.py`.
