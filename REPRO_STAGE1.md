@@ -1,5 +1,10 @@
 # BTL++ Stage 1 Synthetic Foundation — Reproducibility Bundle
 
+> **Scope (locked 2026-04-14):** Stage 1 consists of **6 YOLO runs only** — YOLOv8 and
+> YOLOv10 × L1 (Synscapes) / L2 (UrbanSyn) / L3 (RealDriveSim).
+> Faster R-CNN and DINO are **explicitly out of scope** for this phase and will not be
+> reproduced here. Stage 2 baselines against these 6 runs only.
+
 This document captures everything required to reproduce the six Stage 1 foundation checkpoints exactly as trained on the dual RTX A5500 cluster.
 
 ---
@@ -10,7 +15,9 @@ This document captures everything required to reproduce the six Stage 1 foundati
 |------|-------|
 | Branch | `yolo-training-models` |
 | Authoritative commit | `035ff1e8276897553e894c7a96268570cf64821b` |
+| Forensic audit commit | `385ea50` (v1.0.3 forensic diagnostic suite D1–D4) |
 | Remote | `https://github.com/evanpetersen919/Synthetic-Realism-Study` |
+| **Frozen release** | `phase1_model_training/outputs/releases/v1.0.3/` (12 weights + 12 eval JSONs + MANIFEST.txt — snapshotted 2026-04-14) |
 
 To reproduce from a clean clone:
 
@@ -42,16 +49,6 @@ Fixes applied in this batch:
 - `_write_run_summary_json`: `pedestrian_pivot_ok` re-derived from `F1_pedestrian` at write-time (defensive guard).
 - `lidar_projection.lidar_verification_stats`: `.get()` guards for `n_total`/`n_verified`.
 - `BTL_RUN_TAG=v1.0.3`: Artifacts isolated under `outputs/weights/v1.0.3/` and `outputs/eval_reports/v1.0.3/`.
-
-Weight cache path for Faster R-CNN + DINO (must be pre-cached on login node):
-```
-~/.cache/torch/hub/checkpoints/
-```
-Pre-cache command:
-```bash
-conda activate realism_study
-python phase1_model_training/scripts/precache_engine_weights.py
-```
 
 ---
 
@@ -260,12 +257,17 @@ Expected output: `5/5 passed`
 
 ## Stage 2 Gate
 
-All six runs must pass the following before Stage 2 adaptation is authorized:
+All conditions must be met before Stage 2 adaptation is authorized:
 
-- [ ] All six v1.0.3 foundation runs completed (100-epoch budget or early stop per protocol)
-- [ ] `AP50_*` and `F1_*` are non-zero in `summary_metrics_at_best_checkpoint` (verified post-metrics.py fix)
-- [ ] All 6 foundation weights verified via SHA-256 sidecar in `outputs/weights/v1.0.3/`
+- [x] All six v1.0.3 YOLO foundation runs completed (100-epoch budget or early stop per protocol)
+- [x] `AP50_*` and `F1_*` are non-zero in `summary_metrics_at_best_checkpoint` (verified post-metrics.py fix)
+- [x] All 6 foundation weights snapshotted in `outputs/releases/v1.0.3/weights/`
+- [x] Smoke test exits `5/5 passed` on target HPC node
+- [x] `pedestrian_pivot_ok` gate noted in audit notebook (expected FAIL at Stage 1; gate enforced at Stage 2)
+- [x] Forensic diagnostic suite (D1–D4) executed and exported to `results/plots/v1.0.3/forensic_*.png`
 - [ ] Real-world baseline logged to MLflow `Stage1_Real_Baseline`
-- [ ] Smoke test exits `5/5 passed` on target HPC node
-- [ ] `pedestrian_pivot_ok` gate noted in audit notebook (expected FAIL at Stage 1; gate enforced at Stage 2)
-- [ ] Faster R-CNN + DINO engine weights pre-cached via `precache_engine_weights.py`; 6 engine jobs submitted
+- [ ] L3 bus/taxonomy decision documented in `STAGE2_PLAN.md` before interpreting Stage 2 Car metrics
+- [ ] Stage 2 pass/fail gates defined in `STAGE2_PLAN.md`
+
+> **Scope note:** Faster R-CNN + DINO are out of scope for Stage 1. Stage 2 compares against
+> the 6 YOLO foundation runs only.
