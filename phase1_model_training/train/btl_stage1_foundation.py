@@ -469,6 +469,14 @@ def main():
     ap.add_argument("--workspace", default=".", type=str)
     ap.add_argument("--resume",    default=None, type=str)
     ap.add_argument("--no-wandb",  action="store_true", help="disable W&B logging")
+    ap.add_argument("--coco-override", default=None, type=str,
+                    help="Path to a COCO JSON manifest that replaces the protocol.yaml cohort "
+                         "for this run (Variant E: joint L3+L4). Image root is inferred as the "
+                         "parent directory of the JSON, or set via --coco-image-root.")
+    ap.add_argument("--coco-image-root", default=None, type=str,
+                    help="Image root directory when --coco-override is set.")
+    ap.add_argument("--run-tag", default=None, type=str,
+                    help="Override output subdirectory tag (e.g. v3.0.0 for Variant E).")
     args = ap.parse_args()
 
     workspace = Path(args.workspace).resolve()
@@ -516,31 +524,104 @@ def main():
             f"epochs={epochs} (protocol lock)"
         )
 
-    # Data — find local TARs or stream from HuggingFace
-    tar_paths = find_local_tars(workspace, cohort["name"])
-    if not tar_paths:
-        hf_repo   = "evanpetersen919/synthetic-realism-study"
-        tar_paths = [f"pipe:curl -sL https://huggingface.co/datasets/{hf_repo}/resolve/main/{cohort['tar_glob']}"]
-        if is_main():
-            log.warning(f"No local TARs — streaming from HuggingFace ({hf_repo})")
-
     H, W = cfg["data"]["image_size"]
-    train_loader = make_loader(
-        tar_paths,
-        target_size=(H, W),
-        level=args.level,
-        batch_size=cfg["training"]["base_batch_size"],
-        num_workers=4,
-    )
-    # Reuse same loader for validation (WebDataset reshuffles each epoch)
-    val_loader = make_loader(
-        tar_paths,
-        target_size=(H, W),
-        level=args.level,
-        batch_size=cfg["training"]["base_batch_size"],
-        num_workers=2,
-        shuffle_buffer=100,
-    )
+
+    if args.coco_override:
+        # Variant E (or any custom cohort): load from COCO JSON + image directory
+        # instead of WebDataset TARs.  Uses the same RealValDataset pattern as
+        # the forensic evaluator, but wrapped in a training DataLoader with shuffle.
+        import json as _json
+        from collections import defaultdict as _defaultdict
+        from PIL import Image as _PILImage
+        import torchvision.transforms.functional as _TF
+
+        _IMG_MEAN = [0.485, 0.456, 0.406]
+        _IMG_STD  = [0.229, 0.224, 0.225]
+
+        class _CocoTrainDataset(torch.utils.data.Dataset):
+            def __init__(self, coco_json: Path, image_root: Path):
+                with open(coco_json) as fh:
+                    coco = _json.load(fh)
+                self.image_root = image_root
+                self.images = coco["images"]
+                # BTL class id mapping: {coco_category_id: 0|1|2}
+                cat_name_to_idx = {"car": 0, "pedestrian": 1, "truck": 2}
+                self.cat_map = {c["id"]: cat_name_to_idx[c["name"]]
+                                for c in coco["categories"] if c["name"] in cat_name_to_idx}
+                self.ann_map: dict = _defaultdict(list)
+                for ann in coco.get("annotations", []):
+                    if ann["category_id"] in self.cat_map:
+                        self.ann_map[ann["image_id"]].append(ann)
+            def __len__(self): return len(self.images)
+            def __getitem__(self, idx):
+                info = self.images[idx]
+                img  = _PILImage.open(self.image_root / info["file_name"]).convert("RGB")
+                ow, oh = img.size
+                img  = img.resize((W, H), _PILImage.BILINEAR)
+                sx, sy = W / ow, H / oh
+                img_t = _TF.normalize(
+                    torch.from_numpy(__import__("numpy").array(img, dtype=__import__("numpy").float32) / 255.0).permute(2, 0, 1),
+                    _IMG_MEAN, _IMG_STD,
+                )
+                boxes, labels = [], []
+                for ann in self.ann_map.get(info["id"], []):
+                    x, y, w, h = ann["bbox"]
+                    x1, y1 = x * sx, y * sy
+                    x2, y2 = (x + w) * sx, (y + h) * sy
+                    if x2 - x1 >= 2 and y2 - y1 >= 2:
+                        boxes.append([x1, y1, x2, y2])
+                        labels.append(self.cat_map[ann["category_id"]])
+                return {
+                    "image":  img_t,
+                    "boxes":  torch.tensor(boxes, dtype=torch.float32) if boxes else torch.zeros((0, 4)),
+                    "labels": torch.tensor(labels, dtype=torch.long) if labels else torch.zeros(0, dtype=torch.long),
+                }
+
+        def _coco_collate(batch):
+            return {
+                "images": torch.stack([b["image"]  for b in batch]),
+                "boxes":  [b["boxes"]  for b in batch],
+                "labels": [b["labels"] for b in batch],
+            }
+
+        coco_json  = Path(args.coco_override).resolve()
+        img_root   = Path(args.coco_image_root).resolve() if args.coco_image_root else coco_json.parent
+        coco_ds    = _CocoTrainDataset(coco_json, img_root)
+        if is_main():
+            log.info(f"[COCO OVERRIDE] {coco_json}  ({len(coco_ds)} images, root={img_root})")
+        bs = cfg["training"]["base_batch_size"]
+        train_loader = torch.utils.data.DataLoader(
+            coco_ds, batch_size=bs, shuffle=True,  num_workers=4,
+            pin_memory=True, drop_last=True, collate_fn=_coco_collate,
+        )
+        val_loader = torch.utils.data.DataLoader(
+            coco_ds, batch_size=bs, shuffle=False, num_workers=2,
+            pin_memory=True, drop_last=False, collate_fn=_coco_collate,
+        )
+    else:
+        # Standard WebDataset TAR path
+        tar_paths = find_local_tars(workspace, cohort["name"])
+        if not tar_paths:
+            hf_repo   = "evanpetersen919/synthetic-realism-study"
+            tar_paths = [f"pipe:curl -sL https://huggingface.co/datasets/{hf_repo}/resolve/main/{cohort['tar_glob']}"]
+            if is_main():
+                log.warning(f"No local TARs — streaming from HuggingFace ({hf_repo})")
+
+        train_loader = make_loader(
+            tar_paths,
+            target_size=(H, W),
+            level=args.level,
+            batch_size=cfg["training"]["base_batch_size"],
+            num_workers=4,
+        )
+        val_loader = make_loader(
+            tar_paths,
+            target_size=(H, W),
+            level=args.level,
+            batch_size=cfg["training"]["base_batch_size"],
+            num_workers=2,
+            shuffle_buffer=100,
+        )
 
     # Model
     model = build_model(args.arch, pretrained=True).to(device)
@@ -604,8 +685,10 @@ def main():
     metrics   = BTLMetrics(device)
     start_epoch = 0
 
-    # Output dirs
-    weight_dir = workspace / cfg["output"]["weights_dir"]
+    # Output dirs — versioned subdir when --run-tag provided (e.g. v3.0.0 for Variant E)
+    run_tag = args.run_tag if args.run_tag else ""
+    weights_base = workspace / cfg["output"]["weights_dir"]
+    weight_dir   = weights_base / run_tag if run_tag else weights_base
     if is_main():
         weight_dir.mkdir(parents=True, exist_ok=True)
 

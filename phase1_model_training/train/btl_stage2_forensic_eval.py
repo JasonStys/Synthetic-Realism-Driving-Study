@@ -27,8 +27,9 @@ Outputs
 Usage
 -----
   python phase1_model_training/train/btl_stage2_forensic_eval.py --workspace .
-  python ... --arch yolov8 --level L2   # single run
-  python ... --dataset kitti            # single dataset only
+  python ... --run-tag v2.1.0 --checkpoint-dataset kitti --dataset both
+  python ... --arch yolov8 --level L2
+  python ... --dataset kitti
 """
 
 from __future__ import annotations
@@ -63,9 +64,8 @@ logging.basicConfig(
 )
 log = logging.getLogger(__name__)
 
-# ── Constants ─────────────────────────────────────────────────────────────────
-RUN_TAG         = "v2.0.0"
-FORENSIC_TAG    = "v2.0.0_forensic"
+# ── Defaults (overridden by CLI --run-tag / --checkpoint-dataset) ────────────
+DEFAULT_RUN_TAG = "v2.0.0"
 INCREMENTS      = list(range(0, 101, 10))    # 0,10,...,100
 ARCHS           = ["yolov8", "yolov10"]
 LEVELS          = ["L1", "L2", "L3"]
@@ -236,20 +236,23 @@ def _find_bridge(history: list[tuple[int, float]], thr: float = EFFICIENCY_THR) 
 # ─────────────────────────────────────────────────────────────────────────────
 
 def run_one(
-    arch:        str,
-    level:       str,
-    dataset:     str,
-    weight_dir:  Path,
-    val_loader:  DataLoader,
-    device:      torch.device,
-    report_dir:  Path,
+    arch:                 str,
+    level:                str,
+    dataset:              str,
+    weight_dir:           Path,
+    val_loader:           DataLoader,
+    device:               torch.device,
+    report_dir:           Path,
+    checkpoint_dataset:   str,
+    run_tag:              str,
+    forensic_tag:         str,
 ) -> dict:
-    """Evaluate all 11 increment checkpoints for one arch×level on one dataset."""
+    """Evaluate all 11 increment checkpoints for one arch×level on one val dataset."""
     increment_history: list[tuple[int, float]] = []
     per_increment: list[dict] = []
 
     for pct in INCREMENTS:
-        ckpt_name = f"{arch}_{level}_cityscapes_adapted_{pct:03d}pct.pt"
+        ckpt_name = f"{arch}_{level}_{checkpoint_dataset}_adapted_{pct:03d}pct.pt"
         ckpt_path = weight_dir / ckpt_name
         if not ckpt_path.is_file():
             log.warning(f"  MISSING: {ckpt_name} — skipping")
@@ -286,7 +289,7 @@ def run_one(
         torch.cuda.empty_cache()
 
     # Final checkpoint localization audit
-    final_path = weight_dir / f"{arch}_{level}_cityscapes_adapted_final.pt"
+    final_path = weight_dir / f"{arch}_{level}_{checkpoint_dataset}_adapted_final.pt"
     final_metrics_entry = None
     if final_path.is_file():
         model, digest = _load_ckpt(arch, final_path, device)
@@ -323,8 +326,9 @@ def run_one(
         "arch":             arch,
         "level":            level,
         "dataset":          dataset,
-        "run_tag":          RUN_TAG,
-        "forensic_tag":     FORENSIC_TAG,
+        "run_tag":          run_tag,
+        "forensic_tag":     forensic_tag,
+        "checkpoint_dataset": checkpoint_dataset,
         "generated_utc":    datetime.now(timezone.utc).isoformat(),
         "efficiency_bridge_pct":    bridge_pct,
         "mAP50_95_at_0pct":        map_at_0,
@@ -348,6 +352,10 @@ def run_one(
 def main() -> None:
     ap = argparse.ArgumentParser(description="BTL Stage 2 Forensic Re-evaluation")
     ap.add_argument("--workspace", default=".", type=str)
+    ap.add_argument("--run-tag", default=DEFAULT_RUN_TAG,
+                    help="Weight subdirectory tag, e.g. v2.0.0 (Cityscapes) or v2.1.0 (KITTI train)")
+    ap.add_argument("--checkpoint-dataset", default=None, choices=["cityscapes", "kitti"],
+                    help="Substring in checkpoint filenames (default: cityscapes for v2.0.x, kitti for v2.1.x)")
     ap.add_argument("--arch",    choices=ARCHS,    default=None)
     ap.add_argument("--level",   choices=LEVELS,   default=None)
     ap.add_argument("--dataset", choices=["cityscapes", "kitti", "both"], default="cityscapes")
@@ -357,10 +365,17 @@ def main() -> None:
     with open(workspace / "phase1_model_training" / "configs" / "protocol.yaml") as f:
         cfg = yaml.safe_load(f)
 
+    run_tag = args.run_tag
+    if args.checkpoint_dataset is None:
+        checkpoint_dataset = "kitti" if run_tag.startswith("v2.1") else "cityscapes"
+    else:
+        checkpoint_dataset = args.checkpoint_dataset
+    forensic_tag = f"{run_tag}_forensic"
+
     device     = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     H, W       = cfg["data"]["image_size"]
-    weight_dir = workspace / "phase1_model_training" / "outputs" / "weights" / RUN_TAG
-    report_dir = workspace / "phase1_model_training" / "outputs" / "eval_reports" / FORENSIC_TAG
+    weight_dir = workspace / "phase1_model_training" / "outputs" / "weights" / run_tag
+    report_dir = workspace / "phase1_model_training" / "outputs" / "eval_reports" / forensic_tag
     report_dir.mkdir(parents=True, exist_ok=True)
     real_root  = workspace / "Datasets" / "real"
 
@@ -372,8 +387,10 @@ def main() -> None:
     log.info("=" * 66)
     log.info("BTL Stage 2 Forensic Re-evaluation Suite")
     log.info(f"Device      : {device}")
-    log.info(f"Weight dir  : {weight_dir}")
-    log.info(f"Report dir  : {report_dir}")
+    log.info(f"Run tag            : {run_tag}")
+    log.info(f"Checkpoint dataset : {checkpoint_dataset}")
+    log.info(f"Weight dir         : {weight_dir}")
+    log.info(f"Report dir         : {report_dir}")
     log.info(f"Archs       : {archs}   Levels: {levels}")
     log.info(f"Datasets    : {datasets}")
     log.info("=" * 66)
@@ -406,15 +423,20 @@ def main() -> None:
                 result = run_one(
                     arch, level, dataset,
                     weight_dir, val_loader, device, report_dir,
+                    checkpoint_dataset, run_tag, forensic_tag,
                 )
                 all_results.append(result)
 
     # ── Master JSON ──────────────────────────────────────────────────────────
     master_path = report_dir / "forensic_master.json"
     master_path.write_text(json.dumps({
-        "generated_utc": datetime.now(timezone.utc).isoformat(),
-        "forensic_tag":  FORENSIC_TAG,
-        "runs":          all_results,
+        "generated_utc":       datetime.now(timezone.utc).isoformat(),
+        "forensic_tag":      forensic_tag,
+        "run_tag":           run_tag,
+        "checkpoint_dataset": checkpoint_dataset,
+        "eval_protocol":     "single-GPU, AMP off, BTLMetrics full val",
+        "bridge_note":       "Bridge skips 0→10% (FC reinit); first sub-1% mAP50:95 gain per 10% step from 10→20% onward.",
+        "runs":              all_results,
     }, indent=2))
     log.info(f"\nMaster report -> {master_path}")
 

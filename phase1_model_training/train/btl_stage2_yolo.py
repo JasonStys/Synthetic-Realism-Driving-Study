@@ -498,15 +498,18 @@ class EfficiencyBridgeTracker:
 
     def update(self, pct: int, map_val: float) -> None:
         self.history.append((pct, map_val))
-        if len(self.history) >= 2:
-            _, prev = self.history[-2]
-            gain = map_val - prev
-            if gain < self.gain_threshold and self.bridge_pct is None:
-                self.bridge_pct = self.history[-2][0]
-                log.info(
-                    f"  [EFFICIENCY BRIDGE] Detected at {self.bridge_pct}% real data "
-                    f"(marginal gain {gain:.4f} < threshold {self.gain_threshold:.4f})"
-                )
+        # Skip pathological 0→10% gain (FC reinit ⇒ mAP@0% ≈ 0). Align with forensic:
+        # first eligible comparison is 10%→20% (requires ≥3 history entries).
+        if len(self.history) < 3:
+            return
+        _, prev = self.history[-2]
+        gain = map_val - prev
+        if gain < self.gain_threshold and self.bridge_pct is None:
+            self.bridge_pct = self.history[-2][0]
+            log.info(
+                f"  [EFFICIENCY BRIDGE] Detected at {self.bridge_pct}% real data "
+                f"(marginal gain {gain:.4f} < threshold {self.gain_threshold:.4f})"
+            )
 
     def summary(self) -> dict:
         return {

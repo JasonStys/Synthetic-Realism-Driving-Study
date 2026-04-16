@@ -221,7 +221,7 @@ All runs remain below the BTL++ F1 ≥ 0.60 reliability floor across all increme
 |------|-----------|--------|-------|
 | G1 | Pedestrian F1 ≥ 0.60 on ≥ 2 tiers | **FAIL** | Best F1_ped = 0.51 (yolov8 @100%) |
 | G2 | L3 mAP50:95 > 0.21 (Stage 1 baseline) | **PASS** | 0.217 @ 100% Cityscapes |
-| G3 | L3 LiDAR-verified % > 40% both archs | Pending KITTI track | Requires §8 |
+| G3 | L3 LiDAR-verified % > 40% both archs | **OPEN** | Stage 1 L3 synthetic audit axis; **not** recomputed in §8 KITTI adaptation |
 | G4 | L3 Pedestrian F1 > 0.30 | **FAIL** | Best 0.51 overall; all levels identical |
 | G5 | Car mAP50:95 no regression > 5% vs v1.0.3 | **PASS** | Car F1 ≥ 0.68 throughout |
 | G6 | Smoke test 5/5 | **PASS** | All checkpoints loadable, hashes verified |
@@ -238,18 +238,99 @@ All runs remain below the BTL++ F1 ≥ 0.60 reliability floor across all increme
 
 ---
 
-## §8 KITTI Adaptation Track (v2.1.0)
+## §8 KITTI Adaptation Track (v2.1.0) — Results Lock
 
-**Objective:** Determine whether the 50–60% Efficiency Bridge is a universal architectural constant for the YOLO cohort, or is domain-dependent. Running the same 11-increment ladder on KITTI train directly (2,542 images, last-1k held as val).
+**Objective:** Test whether the **50–60% Cityscapes Efficiency Bridge** is a **universal architectural constant** or **domain-dependent**.
 
-| Job ID | Run | Status |
-|--------|-----|--------|
-| 109403–109408 | *(first batch)* | FAILED — DDP val used CPU `BTLMetrics`; NCCL cannot sync CPU tensors (`RuntimeError: No backend type associated with device type cpu`). |
-| 109410 | yolov8_L1 × KITTI | RUNNING *(resubmit after fix)* |
-| 109411 | yolov8_L2 × KITTI | RUNNING |
-| 109412 | yolov8_L3 × KITTI | RUNNING |
-| 109413 | yolov10_L1 × KITTI | RUNNING |
-| 109414 | yolov10_L2 × KITTI | RUNNING |
-| 109415 | yolov10_L3 × KITTI | RUNNING |
+**Jobs (Slurm):** First batch 109403–109408 failed (CPU `BTLMetrics` under NCCL). **109410–109415 COMPLETED** successfully after CUDA gather + `sync_on_compute=False` fix and `torchrun --master_port` (see git `a73e33d`).
 
-**Protocol:** Same as v2.0.0 but `--dataset kitti`. Bridged checkpoints reused from `releases/v1.0.3/weights/`. Run tag: `v2.1.0`.
+**Protocol:** Same 11-increment ladder as v2.0.0; `--dataset kitti`; **2,481** train images (BTL 3-class `train_coco.json`); **1,000** val images. Run tag **`v2.1.0`**. Weights: `outputs/weights/v2.1.0/`. Live bridge JSONs: `outputs/eval_reports/v2.1.0/*_stage2_bridge.json`.
+
+**Forensic (authoritative):** job **109437** completed 2026-04-15 — `outputs/eval_reports/v2.1.0_forensic/`, log `phase1_model_training/logs/forensic_v2.1.0/forensic_109437.log`.
+
+### 8.1 Domain-Dependency Hypothesis (supported)
+
+**Finding:** Synthetic priors + real adaptation exhibit **higher label efficiency on the diverse urban Cityscapes domain** than on the **narrower KITTI detection benchmark** under the same YOLO cohort and protocol.
+
+| Domain (adapt → val) | YOLOv8 mAP50:95 @100% | YOLOv10 mAP50:95 @100% | Forensic bridge (1% / 10% step, skip 0→10%) |
+|----------------------|----------------------|-------------------------|---------------------------------------------|
+| **Cityscapes → Cityscapes** (v2.0.0 forensic) | **0.217** | **0.192** | **50% (v8), 60% (v10)** — earlier saturation |
+| **KITTI → KITTI** (v2.1.0 forensic) | **0.455** | **0.422** | **70% (v8), 80% (v10)** — later saturation |
+| **Cityscapes → KITTI** (v2.0.0 forensic, cross-eval) | 0.067 | 0.022 | N/A (wrong target domain) |
+
+**Interpretation:** The **50–60% Cityscapes bridge is not a universal constant**; it is **dataset-dependent**. Under the same forensic rule, **KITTI-native** adaptation **saturates later** (70–80% real-data fraction) than **Cityscapes-native** (50–60%). DDP training telemetry had suggested “no bridge ≤100%” for KITTI; **single-GPU forensic** resolves that drift — gains past the bridge are sub-threshold, not absent. Scene diversity and label information density differ by benchmark, not only by architecture.
+
+**Live `*_stage2_bridge.json` vs forensic:** older runs may still disagree (legacy tracker before `EfficiencyBridgeTracker` cold-start skip). **Manuscript tables: use `v2.1.0_forensic/*.json` + `forensic_master.json`.**
+
+### 8.2 Pedestrian Pivot — Study Ceiling (KITTI native)
+
+**KITTI val @ 100% train** — **forensic** (identical for L1/L2/L3 within each arch):
+
+| Arch | F1 pedestrian | mAP50:95 | vs 0.60 floor |
+|------|---------------|----------|----------------|
+| YOLOv8 | **0.516** | **0.455** | Closest approach in Stage 2 cohort (**safety-performance ceiling** to date) |
+| YOLOv10 | **0.435** | **0.422** | Below v8 |
+
+**Telemetry delta (resolved):** distributed training logs reported **0.496** F1_ped / **0.445** mAP50:95 for YOLOv8; forensic recovers **0.516** / **0.455** (single-GPU, AMP off, full-val `BTLMetrics`).
+
+**Reproduce:**
+
+```bash
+bash phase1_model_training/scripts/submit_forensic_v2.1.0.sh
+# → outputs/eval_reports/v2.1.0_forensic/
+```
+
+(`btl_stage2_forensic_eval.py --run-tag v2.1.0 --checkpoint-dataset kitti --dataset both`)
+
+### 8.3 Cross-domain reminder
+
+Cityscapes-trained weights evaluated on KITTI remain **poor** (§7.4); KITTI-native v2.1.0 **rescues** performance (**~0.455** mAP50:95 v8 forensic). Single-target adaptation does not substitute for **target-domain** labels when the deployment benchmark is KITTI.
+
+---
+
+## §9 Advanced Track Authorization — Variants B–E (IEEE manuscript path)
+
+**Status:** Stage 2 **Cityscapes + KITTI native** bridges are **locked** for the core Results narrative. Infrastructure for all advanced variants is **written and committed**; execution is gated on the blockers noted below.
+
+| Variant | Description | Status | Blocker |
+|---------|-------------|--------|---------|
+| **B** | LiDAR fusion (extra modality) | Deferred | Lab fusion stack not yet integrated |
+| **C** | DSI style-alignment (S* token) | Infra ready | Phase 2 Python deps (`diffusers`, `transformers`, `nltk`) not installed; SD v1.5 not cached |
+| **D** | L4 generative foundation only | Infra ready | Same as C; also requires L4 cohort generation job |
+| **E** | **Joint L3+L4** combined cohort (~**15,078** images) | **Infra ready** | Same as C+D + COCO manifest merge |
+
+**Protocol pointers:**
+- H₀: DSI style-alignment (C/D) provides no higher mAP/image than LiDAR fusion (B) at r ∈ [10%, 50%]
+- Rejection criterion: Wilcoxon signed-rank p < 0.05 across 4 architectures, ≥3 consecutive increments
+- Predicted Variant E: **64.4% mAP@50** (programme target); must clear **0.60 F1_ped** floor
+
+**Infrastructure written (this session):**
+
+| Script / File | Purpose |
+|---------------|---------|
+| `scripts/offline_weight_cache.sh` | Transfer Faster R-CNN + DINO `.pth` weights to cluster (no-internet workaround) |
+| `scripts/install_phase2_deps.sh` | `pip install --user diffusers transformers nltk` + offline wheel fallback |
+| `scripts/submit_dsi_stage.sh` | Slurm: DSI S* token optimisation (~2–3 h, 1×A5500) |
+| `scripts/submit_l4_generation.sh` | Slurm: SD v1.5 + S* L4 image generation + Grounding DINO annotation (~6–10 h) |
+| `scripts/merge_l3_l4_coco.py` | Merge L3 + L4 COCO manifests → joint 15 078-image `train_coco.json` |
+| `scripts/submit_stage1_variant_e.sh` | Stage 1 YOLOv8/v10 foundation on joint cohort (run-tag `v3.0.0`) |
+| `scripts/submit_stage2_variant_e.sh` | Stage 2 KITTI adaptation + bridge-surgery for v3.0.0 weights |
+| `train/btl_stage1_foundation.py` | Extended with `--coco-override`, `--coco-image-root`, `--run-tag` (surgical patch) |
+| `notebooks/btl_stage2_bridge_analysis.ipynb` | Added Fig 3 (Variant E vs baseline curves) + Fig 4 (Wilcoxon ROI test) |
+
+**Execution sequence (once cluster internet / offline wheels available):**
+```
+1. bash scripts/install_phase2_deps.sh          # or offline wheel install
+2. bash scripts/offline_weight_cache.sh --transfer USER@cluster  # on external machine
+3. bash scripts/submit_engine_foundation_v1.0.3.sh   # Faster R-CNN + DINO Stage 1
+4. bash scripts/submit_dsi_stage.sh             # S* token → outputs/dsi_token/S_star.pt
+5. bash scripts/submit_l4_generation.sh         # L4 images → Datasets/synthetic/GenerativeL4/
+6. python scripts/merge_l3_l4_coco.py          # → Datasets/cache/btl/.../joint_l3_l4/train_coco.json
+7. bash scripts/submit_stage1_variant_e.sh      # v3.0.0 foundation (YOLOv8/v10 × L3 × 15k joint)
+8. bash scripts/submit_stage2_variant_e.sh      # adaptation + bridge-surgery → v3.0.0_forensic
+9. jupyter nbconvert --execute notebooks/btl_stage2_bridge_analysis.ipynb
+```
+
+**G1 (F1_ped ≥ 0.60) status:** Not met on Cityscapes forensic. KITTI native forensic ceiling: **0.516 F1_ped (YOLOv8 v2.1.0)**. Variant E is the primary path to attempt the floor; engine cohort Faster R-CNN / DINO add architectural parity once backbone weights are cached.
+
+**Figures:** `notebooks/btl_stage2_bridge_analysis.ipynb` → `results/plots/stage2_manuscript/` (300 DPI, Type 42 PDF). Variant E panels auto-render when `v3.0.0_forensic/` is populated; otherwise show pending annotation.
