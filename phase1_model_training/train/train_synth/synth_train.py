@@ -17,10 +17,12 @@ import time
 from pathlib import Path
 from typing import Optional
 
+import math
 import numpy as np
 import torch
 import torch.distributed as dist
 import torch.nn as nn
+from PIL import Image
 from torch.cuda.amp import GradScaler, autocast
 from torch.nn.parallel import DistributedDataParallel as DDP
 from torch.utils.data import DataLoader, Dataset
@@ -30,7 +32,7 @@ from augment import DetectionAugment, DINOMultiCrop, mixup_batch
 from dataset import make_loader
 from lidar_projection import LiDARProjector, verify_detections_batch, lidar_verification_stats
 from metrics import BTLMetrics
-from models import build_model
+from model_factory import build_model
 
 logging.basicConfig(
     level=logging.INFO,
@@ -67,18 +69,47 @@ def world_size() -> int:
         return dist.get_world_size()
     return 1
 
-def set_seed(seed: int):
-    random.seed(seed)
-    np.random.seed(seed)
-    torch.manual_seed(seed)
+def set_seed(seed: int, level_str: str = "L1"):
+    # Add an entropy offset based on Level (L1=0, L2=1000, L3=2000)
+    level_offset = (int(level_str[1]) - 1) * 1000 if len(level_str) > 1 else 0
+    final_seed = seed + level_offset
+    random.seed(final_seed)
+    np.random.seed(final_seed)
+    torch.manual_seed(final_seed)
     if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(seed)
+        torch.cuda.manual_seed_all(final_seed)
+    return final_seed
+
+def _gpu_telemetry() -> str:
+    """Simple GPU telemetry string."""
+    try:
+        import subprocess
+        res = subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu,memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True)
+        temp, vram = res.stdout.strip().split(", ")
+        return f" | temp={temp}C | vram={vram}MB"
+    except: return ""
 
 def load_protocol(workspace: Path) -> dict:
     import yaml
     cfg_path = workspace / "phase1_model_training" / "configs" / "protocol.yaml"
     with open(cfg_path) as f:
         return yaml.safe_load(f)
+
+# ---------------------------------------------------------------------------
+# Letterbox Resize (shared with dataset.py)
+# ---------------------------------------------------------------------------
+
+def _letterbox(img: Image.Image, target_size: tuple[int, int]) -> tuple[Image.Image, float, int, int]:
+    w, h    = img.size
+    th, tw  = target_size
+    scale   = min(tw / w, th / h)
+    nw, nh  = int(w * scale), int(h * scale)
+    img_resized = img.resize((nw, nh), Image.BILINEAR)
+    padded_img  = Image.new("RGB", (tw, th), (0, 0, 0))
+    ox, oy = (tw - nw) // 2, (th - nh) // 2
+    padded_img.paste(img_resized, (ox, oy))
+    return padded_img, scale, ox, oy
+
 
 # ---------------------------------------------------------------------------
 # KITTI Dataset (100% Validation)
@@ -91,7 +122,6 @@ class KITTIDataset(Dataset):
         self.IMG_SIZE = target_size
         self.transform = T.Compose([
             T.ToTensor(),
-            T.Resize(self.IMG_SIZE, antialias=True),
             T.Normalize(mean=[0.485, 0.456, 0.406],
                         std =[0.229, 0.224, 0.225]),
         ])
@@ -100,16 +130,12 @@ class KITTIDataset(Dataset):
         return len(self.img_paths)
 
     def __getitem__(self, idx: int):
-        from PIL import Image
         img_path = self.img_paths[idx]
         lbl_path = self.lbl_dir / img_path.with_suffix(".txt").name
         
         img = Image.open(img_path).convert("RGB")
-        w_orig, h_orig = img.width, img.height
-        img_t = self.transform(img)
-        
-        sx = self.IMG_SIZE[1] / w_orig
-        sy = self.IMG_SIZE[0] / h_orig
+        img_padded, scale, ox, oy = _letterbox(img, self.IMG_SIZE)
+        img_t = self.transform(img_padded)
         
         boxes, labels = [], []
         if lbl_path.exists():
@@ -122,7 +148,11 @@ class KITTIDataset(Dataset):
                 if btl_id is None:
                     continue
                 x1, y1, x2, y2 = float(parts[4]), float(parts[5]), float(parts[6]), float(parts[7])
-                x1 *= sx; x2 *= sx; y1 *= sy; y2 *= sy
+                # Scale and offset for letterbox consistency
+                x1 = x1 * scale + ox
+                y1 = y1 * scale + oy
+                x2 = x2 * scale + ox
+                y2 = y2 * scale + oy
                 if x2 > x1 and y2 > y1:
                     boxes.append([x1, y1, x2, y2])
                     labels.append(btl_id)
@@ -182,10 +212,9 @@ def train_step(
     labels = [l.to(device) for l in batch["labels"]]
 
     if dino_multicrop is not None:
-        from PIL import Image as PILImage
         global_images = []
         for img_t in images:
-            pil = PILImage.fromarray((img_t.permute(1, 2, 0).cpu().numpy() * 255).clip(0, 255).astype("uint8"))
+            pil = Image.fromarray((img_t.permute(1, 2, 0).cpu().numpy() * 255).clip(0, 255).astype("uint8"))
             crops = dino_multicrop(pil)
             global_images.append(crops[0].to(device))
         images = torch.stack(global_images)
@@ -205,13 +234,15 @@ def train_step(
 
     scaler.scale(loss).backward()
     
-    # NaN guard
+    # Simple NaN check
     if not torch.isfinite(loss):
         return float('nan'), True
 
     if (step + 1) % grad_accum == 0:
         scaler.unscale_(optimizer)
-        torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=10.0)
+        # DETR architecture requires tight 0.1 clipping to survive AMP
+        is_dino = "DETR" in str(type(model.module if hasattr(model, 'module') else model))
+        torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=0.1 if is_dino else 10.0)
         scaler.step(optimizer)
         scaler.update()
         optimizer.zero_grad(set_to_none=True)
@@ -297,7 +328,7 @@ def main():
     ap.add_argument("--workspace", default=".", type=str)
     ap.add_argument("--data_dir", default=None, type=str, help="Path to Datasets root (if outside workspace)")
     ap.add_argument("--epochs", type=int, default=-1)
-    ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--resume", type=str, default=None)
     args = ap.parse_args()
 
     workspace = Path(args.workspace).resolve()
@@ -331,7 +362,7 @@ def main():
         out_dir.mkdir(parents=True, exist_ok=True)
         log.info(f"Starting {run_name} (Synthetic-Only)")
 
-    set_seed(cfg["experiment"]["seed"] + local_rank())
+    set_seed(cfg["experiment"]["seed"] + local_rank(), level_str=args.level)
 
     cohort = cfg["data"]["cohorts"][args.level]
     tar_paths = _find_local_tars(data_dir, cohort["name"])
@@ -350,24 +381,59 @@ def main():
     if is_ddp():
         model = DDP(model, device_ids=[local_rank()], find_unused_parameters=True)
 
-    base_vbatch = 64
+    base_vbatch   = 64
     actual_vbatch = cfg["training"]["base_batch_size"] * num_gpus * cfg["training"]["grad_accum_steps"]
-    scaled_lr = cfg["training"]["lr"] * (actual_vbatch / base_vbatch)
-
-    optimizer = torch.optim.SGD(
-        model.parameters(), lr=scaled_lr, momentum=cfg["training"]["momentum"],
-        nesterov=cfg["training"]["nesterov"], weight_decay=cfg["training"]["weight_decay"]
-    )
-    
+    scale         = actual_vbatch / base_vbatch
+    base_lr       = cfg["training"]["lr"]
+    scaled_lr     = base_lr * scale
+    wd            = cfg["training"]["weight_decay"]
     warmup_epochs = cfg["training"]["warmup_epochs"]
-    scheduler = torch.optim.lr_scheduler.SequentialLR(
-        optimizer,
-        schedulers=[
-            torch.optim.lr_scheduler.LinearLR(optimizer, start_factor=0.01, total_iters=warmup_epochs),
-            torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(args.epochs - warmup_epochs, 1), eta_min=scaled_lr * 0.01),
-        ],
-        milestones=[warmup_epochs]
-    )
+
+    raw_model = model.module if is_ddp() else model
+
+    # -------------------------------------------------------------------
+    # Per-architecture optimizer (isolates dataset effects from optimizer
+    # sensitivity — methodologically clean for cross-arch comparison).
+    # -------------------------------------------------------------------
+    if args.arch == "faster_rcnn":
+        # SGD with differential LR: backbone at 10× lower rate than heads.
+        try:
+            backbone_params = list(raw_model.backbone.parameters())
+            backbone_ids    = {id(p) for p in backbone_params}
+            head_params     = [p for p in raw_model.parameters() if id(p) not in backbone_ids]
+            param_groups = [
+                {"params": backbone_params, "lr": scaled_lr * 0.1},
+                {"params": head_params,     "lr": scaled_lr},
+            ]
+        except AttributeError:
+            param_groups = [{"params": model.parameters(), "lr": scaled_lr}]
+        optimizer = torch.optim.SGD(
+            param_groups,
+            momentum=cfg["training"]["momentum"],
+            nesterov=cfg["training"]["nesterov"],
+            weight_decay=wd,
+        )
+    else:  # dino — AdamW is standard for transformer-based detectors
+        try:
+            backbone_params = list(raw_model.model.backbone.parameters())
+            backbone_ids    = {id(p) for p in backbone_params}
+            other_params    = [p for p in raw_model.parameters() if id(p) not in backbone_ids]
+            param_groups = [
+                {"params": backbone_params, "lr": 1e-5 * scale},   # pretrained backbone
+                {"params": other_params,    "lr": 1e-4 * scale},   # transformer + heads
+            ]
+        except AttributeError:
+            param_groups = [{"params": model.parameters(), "lr": 1e-4 * scale}]
+        optimizer = torch.optim.AdamW(param_groups, weight_decay=wd)
+
+    # Composed warmup + cosine schedule (single LambdaLR, no discontinuity)
+    def _lr_lambda(epoch: int) -> float:
+        if epoch < warmup_epochs:
+            return float(epoch + 1) / float(warmup_epochs)   # linear ramp
+        progress = (epoch - warmup_epochs) / max(args.epochs - warmup_epochs, 1)
+        return 0.5 * (1.0 + math.cos(math.pi * progress))   # cosine decay
+
+    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=_lr_lambda)
     scaler = GradScaler(enabled=cfg["training"]["amp"])
     augmentor = DetectionAugment()
     
@@ -379,63 +445,57 @@ def main():
             local_scale=tuple(mc_cfg["local_scale"]),
             n_local=mc_cfg["local_crops"]
         )
-
+    
     metrics = BTLMetrics(device, num_gpus=num_gpus)
     metrics.start_timer()
 
     best_map = -1.0
-    best_results = None
-    best_epoch = -1
+    best_results, best_epoch = None, -1
     epoch_hist = []
-    
-    # -----------------------------------------------------------------------
+    start_epoch = 0
+
+    if args.resume:
+        ckpt = torch.load(args.resume, map_location=device, weights_only=False)
+        _raw = model.module if is_ddp() else model
+        _raw.load_state_dict(ckpt["model"])
+        optimizer.load_state_dict(ckpt["optimizer"])
+        if "scheduler" in ckpt: scheduler.load_state_dict(ckpt["scheduler"])
+        start_epoch = ckpt.get("epoch", 0) + 1
+        best_map = ckpt.get("best_map", -1.0)
+        if is_main(): log.info(f"Resumed from {args.resume} at epoch {start_epoch}")
+
     # Training Loop
-    # -----------------------------------------------------------------------
-    for epoch in range(args.epochs):
+    for epoch in range(start_epoch, args.epochs):
         model.train()
         epoch_loss = 0.0
-        nan_detected = False
+        step = -1
         
         for step, batch in enumerate(train_loader):
-            loss, is_nan = train_step(
-                model, batch, optimizer, scaler, augmentor, cfg, step, device, dino_multicrop
-            )
+            loss, is_nan = train_step(model, batch, optimizer, scaler, augmentor, cfg, step, device, dino_multicrop=dino_multicrop)
             if is_nan:
-                nan_detected = True
-                if is_main():
-                    log.error(f"NaN detected at epoch {epoch+1}, step {step}. Aborting training.")
-                break
+                if is_main(): log.error("NaN detected. Saving Emergency Checkpoint.")
+                m = model.module if is_ddp() else model
+                torch.save({"epoch": epoch, "model": m.state_dict(), "optimizer": optimizer.state_dict()}, out_dir / f"{run_name}_emergency.pt")
+                return
             epoch_loss += loss
-            if args.smoke and step == 0:
-                break
                 
-        if nan_detected:
-            break
-            
         scheduler.step()
         epoch_loss /= max(step + 1, 1)
 
         val_results, _ = run_validation(model, val_loader, metrics, device, cfg, return_per_image=False)
         current_map = val_results["mAP50_95"]
-
-        epoch_data = {"epoch": epoch + 1, "train_loss": epoch_loss, 
-                      "val_mAP50": val_results["mAP50"], "val_mAP50_95": current_map}
-        epoch_hist.append(epoch_data)
+        epoch_hist.append({"epoch": epoch + 1, "train_loss": epoch_loss, "val_mAP50": val_results["mAP50"], "val_mAP50_95": current_map})
 
         if is_main():
             log.info(f"Epoch {epoch+1:03d}/{args.epochs} | loss={epoch_loss:.4f} | "
-                     f"val_mAP50={val_results['mAP50']:.3f} | val_mAP50_95={current_map:.3f}")
+                     f"val_mAP50={val_results['mAP50']:.3f} | val_mAP50_95={current_map:.3f}{_gpu_telemetry()}")
 
         if current_map > best_map:
-            best_map = current_map
-            best_epoch = epoch + 1
+            best_map, best_epoch = current_map, epoch + 1
             best_results = val_results.copy()
             if is_main():
                 m = model.module if is_ddp() else model
-                torch.save(m.state_dict(), out_dir / f"{run_name}_best_model_tmp.pt")
-                
-        if args.smoke:
-            break
+                torch.save({"epoch": epoch, "model": m.state_dict(), "optimizer": optimizer.state_dict(), "best_map": best_map}, out_dir / f"{run_name}_best_model_tmp.pt")
 
     # -----------------------------------------------------------------------
     # Finalize

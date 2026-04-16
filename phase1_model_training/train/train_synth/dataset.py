@@ -78,6 +78,34 @@ def _apply_level_physics(img_np: np.ndarray, level: str) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------
+# Letterbox Resize (Aspect-ratio preserving)
+# ---------------------------------------------------------------------------
+
+def _letterbox(
+    img: Image.Image,
+    target_size: tuple[int, int],
+) -> tuple[Image.Image, float, int, int]:
+    """
+    Resize image while preserving aspect ratio and adding padding (Letterbox).
+    target_size: (H, W)
+    Returns: (padded_img, scale, offset_x, offset_y)
+    """
+    w, h    = img.size
+    th, tw  = target_size
+    scale   = min(tw / w, th / h)
+    nw, nh  = int(w * scale), int(h * scale)
+    
+    img_resized = img.resize((nw, nh), Image.BILINEAR)
+    padded_img  = Image.new("RGB", (tw, th), (0, 0, 0))
+    
+    offset_x = (tw - nw) // 2
+    offset_y = (th - nh) // 2
+    
+    padded_img.paste(img_resized, (offset_x, offset_y))
+    return padded_img, scale, offset_x, offset_y
+
+
+# ---------------------------------------------------------------------------
 # Sample decoder
 # ---------------------------------------------------------------------------
 
@@ -85,23 +113,32 @@ def _decode_sample(
     sample: dict,
     target_size: tuple[int, int],
     level: str,
-) -> dict:
+    verified_ids: Optional[set[str]] = None,
+) -> Optional[dict]:
     """
     Decode a raw WebDataset sample into tensors.
     Applies level-specific physics to the RGB image before normalization.
-    target_size: (H, W)
+    Returns None if verification fails (L3 only).
     """
+    if verified_ids is not None:
+        # WebDataset keys are usually the filename without extension (e.g., '000000')
+        key = sample.get("__key__")
+        if key not in verified_ids:
+            return None
+
     # --- RGB ---
     img = Image.open(io.BytesIO(sample["rgb.png"])).convert("RGB")
-    orig_w, orig_h = img.size
-    img = img.resize((target_size[1], target_size[0]), Image.BILINEAR)
-    sx = target_size[1] / orig_w
-    sy = target_size[0] / orig_h
+    img, scale, ox, oy = _letterbox(img, target_size)
 
-    img_np = np.array(img, dtype=np.float32) / 255.0   # [H,W,3] in [0,1]
+    img_np = np.array(img, dtype=np.float32) / 255.0   # [th, tw, 3]
+    
+    # NaN Shield: sanitise pixels before level-specific physics or normalization
+    if not np.isfinite(img_np).all():
+        img_np = np.nan_to_num(img_np, nan=0.0, posinf=1.0, neginf=0.0)
+
     img_np = _apply_level_physics(img_np, level)
     img_t  = TF.normalize(
-        torch.from_numpy(img_np).permute(2, 0, 1),     # [3,H,W]
+        torch.from_numpy(img_np).permute(2, 0, 1),
         IMG_MEAN, IMG_STD,
     )
 
@@ -113,8 +150,9 @@ def _decode_sample(
         if cat not in _CLASS_IDS:
             continue
         x, y, w, h = a["bbox"]
-        x1, y1 = x * sx, y * sy
-        x2, y2 = (x + w) * sx, (y + h) * sy
+        # Apply scaling and offset from letterbox
+        x1, y1 = x * scale + ox, y * scale + oy
+        x2, y2 = (x + w) * scale + ox, (y + h) * scale + oy
         if x2 - x1 < 2 or y2 - y1 < 2:
             continue
         boxes.append([x1, y1, x2, y2])
@@ -162,6 +200,17 @@ def _decode_sample(
 
 
 def _collate(batch: list[dict]) -> dict:
+    # Filter out None samples (dropped by L3 verification gate)
+    batch = [b for b in batch if b is not None]
+    if not batch:
+        return {
+            "images": torch.zeros((0, 3, 1, 1), dtype=torch.float32),
+            "boxes": [],
+            "labels": [],
+            "lidar": [],
+            "meta": []
+        }
+
     return {
         "images":  torch.stack([b["image"] for b in batch]),
         "boxes":   [b["boxes"]  for b in batch],
@@ -190,10 +239,35 @@ def make_loader(
     target_size : (H, W) to resize images to
     level       : "L1" | "L2" | "L3" — selects physics pipeline
     """
+    # L3 Verification Gate: Load verified IDs if they exist in the cohort directory
+    verified_ids = None
+    if level == "L3" and tar_paths:
+        try:
+            from pathlib import Path
+            # Assume verified_annotations.json is sibling to the TAR shard folder
+            # or in the parent (Datasets/cache/btl/phase0_final/L3/)
+            shard_dir = Path(tar_paths[0]).parent
+            va_path   = shard_dir / "verified_annotations.json"
+            if not va_path.exists(): # Fallback for RDS structure
+               va_path = shard_dir.parent / "L3" / "verified_annotations.json"
+
+            if va_path.exists():
+                import json as _json
+                va = _json.loads(va_path.read_bytes())
+                verified_ids = {
+                    a["image_id"] if isinstance(a["image_id"], str) else f"{a['image_id']:06d}"
+                    for a in va["annotations"]
+                    if a.get("m1m2_verified", False)
+                }
+                # Log only on main process (inferred by world_size later, but safe to import log here if added)
+                # print(f"[L3 GATE] Loaded {len(verified_ids)} verified IDs from {va_path.name}")
+        except Exception:
+            pass
+
     dataset = (
         wds.WebDataset(tar_paths, nodesplitter=wds.split_by_node, shardshuffle=True)
         .shuffle(shuffle_buffer)
-        .map(lambda s: _decode_sample(s, target_size, level))
+        .map(lambda s: _decode_sample(s, target_size, level, verified_ids=verified_ids))
     )
     return DataLoader(
         dataset,
