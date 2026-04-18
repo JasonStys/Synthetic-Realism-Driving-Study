@@ -1,8 +1,7 @@
 # BTL++ Stage 2 — Adaptation Plan
 
-> **Status:** COMPLETE — Stage 2 Cityscapes adaptation done (jobs 109199–109204).
-> Forensic re-evaluation complete (job 109227). KITTI adaptation track submitted (§7).
-> See §6 for Cityscapes results, §7 for forensic findings, §8 for KITTI track.
+> **Status:** COMPLETE — Stage 2 **Cityscapes** (`v2.0.0`) and **KITTI-native** (`v2.1.0`) adaptation ladders finished; **forensic** re-eval locked for both (`v2.0.0_forensic`, `v2.1.0_forensic`, incl. job **109437** for KITTI weights).
+> See §6–§7 for Cityscapes execution + forensic, §8 for KITTI-native results lock.
 
 ---
 
@@ -137,12 +136,12 @@ Eval report JSONs: `phase1_model_training/outputs/eval_reports/*_real_*_summary.
 
 | Job ID | Run | Status |
 |--------|-----|--------|
-| 109179 | yolov8_L1 × Cityscapes | RUNNING |
-| 109180 | yolov8_L2 × Cityscapes | RUNNING |
-| 109181 | yolov8_L3 × Cityscapes | RUNNING |
-| 109182 | yolov10_L1 × Cityscapes | RUNNING |
-| 109183 | yolov10_L2 × Cityscapes | RUNNING |
-| 109184 | yolov10_L3 × Cityscapes | RUNNING |
+| 109179 | yolov8_L1 × Cityscapes | **COMPLETED** |
+| 109180 | yolov8_L2 × Cityscapes | **COMPLETED** |
+| 109181 | yolov8_L3 × Cityscapes | **COMPLETED** |
+| 109182 | yolov10_L1 × Cityscapes | **COMPLETED** |
+| 109183 | yolov10_L2 × Cityscapes | **COMPLETED** |
+| 109184 | yolov10_L3 × Cityscapes | **COMPLETED** |
 
 **Protocol:**
 - Bridged checkpoints: `releases/v1.0.3/weights/*_bridged_init.pt` (FC cv3 reinitialised, σ=0.01)
@@ -234,7 +233,7 @@ All runs remain below the BTL++ F1 ≥ 0.60 reliability floor across all increme
 | Per-run JSONs | `phase1_model_training/outputs/eval_reports/v2.0.0_forensic/` |
 | Master summary | `phase1_model_training/outputs/eval_reports/v2.0.0_forensic/forensic_master.json` |
 | Slurm log | `phase1_model_training/logs/forensic_v2.0.0/forensic_109227.log` |
-| Analysis notebook | `phase1_model_training/notebooks/btl_stage2_bridge_analysis.ipynb` |
+| Analysis notebook | `phase1_model_training/notebooks/btl_stage2_bridge_analysis.ipynb` → exports PDF/PNG to `phase1_model_training/results/plots/v1.0.3/` (and any supplementary `stage2_manuscript/` copies if regenerated locally) |
 
 ---
 
@@ -333,4 +332,4 @@ Cityscapes-trained weights evaluated on KITTI remain **poor** (§7.4); KITTI-nat
 
 **G1 (F1_ped ≥ 0.60) status:** Not met on Cityscapes forensic. KITTI native forensic ceiling: **0.516 F1_ped (YOLOv8 v2.1.0)**. Variant E is the primary path to attempt the floor; engine cohort Faster R-CNN / DINO add architectural parity once backbone weights are cached.
 
-**Figures:** `notebooks/btl_stage2_bridge_analysis.ipynb` → `results/plots/stage2_manuscript/` (300 DPI, Type 42 PDF). Variant E panels auto-render when `v3.0.0_forensic/` is populated; otherwise show pending annotation.
+**Figures:** `notebooks/btl_stage2_bridge_analysis.ipynb` → **`results/plots/v1.0.3/`** (300 DPI, Type 42 PDF; manuscript filenames `fig_stage2_*`). Variant E / Wilcoxon overlays populate when `v3.0.0_forensic/` exists.

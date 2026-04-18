@@ -265,9 +265,9 @@ All conditions must be met before Stage 2 adaptation is authorized:
 - [x] Smoke test exits `5/5 passed` on target HPC node
 - [x] `pedestrian_pivot_ok` gate noted in audit notebook (expected FAIL at Stage 1; gate enforced at Stage 2)
 - [x] Forensic diagnostic suite (D1–D4) executed and exported to `results/plots/v1.0.3/forensic_*.png`
-- [ ] Real-world baseline logged to MLflow `Stage1_Real_Baseline`
-- [ ] L3 bus/taxonomy decision documented in `STAGE2_PLAN.md` before interpreting Stage 2 Car metrics
-- [ ] Stage 2 pass/fail gates defined in `STAGE2_PLAN.md`
+- [x] Real-world baseline logged to MLflow `Stage1_Real_Baseline` (see `STAGE2_PLAN.md` §4–§5, jobs 109173–109178)
+- [x] L3 bus/taxonomy decision documented in `STAGE2_PLAN.md` §1.1 (Option C default — interpret L3 Car vs `v1.0.3` deltas)
+- [x] Stage 2 pass/fail gates defined in `STAGE2_PLAN.md` §2
 
 > **Scope note:** Faster R-CNN + DINO are out of scope for Stage 1. Stage 2 compares against
 > the 6 YOLO foundation runs only.

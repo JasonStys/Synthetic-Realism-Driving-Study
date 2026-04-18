@@ -25,7 +25,7 @@ Every model is tested across three progressively complex simulation layers:
 | **L2** | **UrbanSyn** | **Functional realism** — ROI of atmospheric physics (participating media: fog/haze) and **Drago** tonemapping to preserve semantic detail in high-contrast scenes. |
 | **L3** | **RealDriveSim** | **Safety robustness** — **reliability floor** under extreme adverse weather (e.g. heavy rain, night) with **multi-modal sensor redundancy** (LiDAR–camera fusion). |
 
-**Protocol SSOT:** [`phase1_model_training/docs/BTL_EXPERIMENT_PLAN.md`](phase1_model_training/docs/BTL_EXPERIMENT_PLAN.md)
+**Protocol SSOT:** [`phase1_model_training/configs/protocol.yaml`](phase1_model_training/configs/protocol.yaml) · operational narrative: [`STAGE2_PLAN.md`](STAGE2_PLAN.md) · Stage 1 repro: [`REPRO_STAGE1.md`](REPRO_STAGE1.md)
 
 ## Phase 0: mandatory scientific standardization (complete)
 
@@ -47,7 +47,8 @@ A **two-stage** framework isolates transferable features and separates synthetic
 ### Stage 1 — Synthetic foundation (Phase 1, current)
 
 - **Loop:** **100-epoch** pretraining on standardized synthetic cohorts.
-- **Architectures:** **YOLOv8 / YOLOv10-class**, **Faster R-CNN**, **DINO** (see `phase1_model_training/train/` and configs).
+- **Architectures (codebase):** entrypoints exist for **YOLOv8**, **YOLOv10**, **Faster R-CNN**, and **DINO** (`phase1_model_training/train/`).
+- **Architectures (frozen repro / paper core to date):** **`v1.0.3` = 6 runs** — **YOLOv8 + YOLOv10 × L1/L2/L3** only (`REPRO_STAGE1.md`). Faster R-CNN and DINO are **not** part of that frozen release until the engine cohort completes.
 - **Regularization:** **Mixup** is mandatory to improve discriminative power.
 
 ### The bridge — FC reinitialization
@@ -56,9 +57,10 @@ Immediately after Stage 1, the final linear classifier (the **synthetic head**) 
 
 ### Stage 2 — real adaptation (the BTL loop)
 
-- **Loop:** Rapid adaptation on real-world data (**Cityscapes**, **KITTI**, **BDD100K**, **Waymo** as access allows).
-- **Increments:** Real data is added in **10% steps** (0% → 100%) to locate the **efficiency bridge**—where synthetic priors save the most real data.
-- **Experimental load:** **3 architectures × 3 foundations × 4 targets × 11 increments = 396** adaptation models (planning-level count).
+- **Loop:** Rapid adaptation on real-world data. **`protocol.yaml`** lists **Cityscapes**, **KITTI**, and **BDD100K**; **Waymo** is optional when available.
+- **Executed & forensically locked (to date):** **YOLOv8 + YOLOv10**, **L1–L3**, **Cityscapes + KITTI** adaptation ladders (`v2.0.0`, `v2.1.0`) plus **`v2.*_forensic`** single-GPU re-eval (`STAGE2_PLAN.md`). **BDD100K** and **Waymo** are **not** claimed as completed here unless you add matching `outputs/eval_reports/` artifacts.
+- **Increments:** Real data is added in **10% steps** (0% → 100%) to locate the **efficiency bridge** (diminishing mAP\(_{50:95}\) gain per step under the forensic rule; **0→10%** excluded as FC cold-start).
+- **Full matrix (planning-level):** **4 architectures × 3 foundation levels × 3 real datasets × 11 increments = 396** adaptation runs. Only a **subset** is executed until the engine cohort (Faster R-CNN, DINO) and all real sets are run.
 
 Configs, level YAMLs, and utilities: **`phase1_model_training/`**. Pilot workflow: **`phase1_model_training/README.md`**.
 
@@ -91,11 +93,11 @@ All three are mapped to unified **3-class** labels (**Car / Pedestrian / Truck**
 
 | Dataset | FID | 2D detection / BTL |
 |---------|-----|---------------------|
-| **BDD100K** | Yes | Yes |
-| **Cityscapes** | Yes | Yes |
+| **BDD100K** | Yes | **Protocol-supported** (`protocol.yaml`); **not** in the locked YOLO Stage 2 forensic narrative until run artifacts exist |
+| **Cityscapes** | Yes | Yes — **BTL Stage 2** (`v2.0.0` + `v2.0.0_forensic`) |
 | **COCO 2017** | Yes | Yes (optional detection matrix vs BTL foundations) |
-| **KITTI** | Yes | Yes — **BTL real adaptation** (2D from 3D where used) |
-| **Waymo** | As needed | **Stage 2** target when available |
+| **KITTI** | Yes | Yes — **BTL Stage 2** (`v2.1.0` + `v2.1.0_forensic`) |
+| **Waymo** | As needed | **Optional** Stage 2 target when available |
 
 ## Detection models
 
@@ -105,7 +107,7 @@ All three are mapped to unified **3-class** labels (**Car / Pedestrian / Truck**
 | **Faster R-CNN** | Two-stage |
 | **DINO** | Transformer |
 
-**BTL branch:** **YOLOv10-class** (CNN) uses linear exposure + Lee-style transfer; **DINO / SegFormer** use Drago + Reinhard with SSIM-guided selection (`phase1_model_training/src/postprocess_pipeline.py`).
+**BTL branch:** **YOLOv10-class** (CNN) is trained/evaluated under the same BTL protocol as YOLOv8 (`btl_stage1_yolov10.py`, `btl_stage2_yolo.py`). Any legacy tone-mapping notes in older docs refer to **UrbanSyn (L2)** cohort preprocessing, not a separate `postprocess_pipeline.py` path in this repo layout.
 
 ## Research phases (repository layout)
 

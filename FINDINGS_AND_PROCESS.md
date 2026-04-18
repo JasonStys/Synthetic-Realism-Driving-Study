@@ -354,7 +354,9 @@ This **"Golden Trio"** prompt structure maximises semantic precision for the thr
 
 ### 4.1 Stage 1 — Synthetic Foundation (100-Epoch Pre-Training)
 
-Each of the four architectures (YOLOv8, YOLOv10, Faster R-CNN, DINO) is independently pre-trained on each of the three synthetic cohorts (L1, L2, L3), producing 12 foundation weights. These weights encode the synthetic prior and serve as the starting point for real-data adaptation.
+The **protocol** (`protocol.yaml`) names **four** detector families (YOLOv8, YOLOv10, Faster R-CNN, DINO). In principle each is pre-trained on each of the three synthetic cohorts (L1–L3), yielding **12 foundation checkpoints per architecture**.
+
+**Execution lock (2026-04):** the **frozen, reproduced Stage 1 release** is **`v1.0.3` = 6 YOLO runs** (YOLOv8 + YOLOv10 × L1/L2/L3). Faster R-CNN and DINO foundation jobs are supported by `btl_stage1_foundation.py` but are **not** part of `v1.0.3` until the engine cohort is trained. Stage 2 results cited in `STAGE2_PLAN.md` are **YOLO-only** unless/until engine weights are added.
 
 **Training protocol:**
 
@@ -383,14 +385,16 @@ Before any real-data adaptation begins (Stage 2), the final fully-connected clas
 
 **Rationale:** The FC head encodes the class prior of the synthetic training distribution. Synscapes, UrbanSyn, and RealDriveSim have different pedestrian/vehicle ratios and different appearance statistics from real-world datasets (Cityscapes, KITTI, BDD100K). If the synthetic prior is carried into real-data fine-tuning, it biases the adaptation and reduces the efficiency of real-data increments — precisely the quantity this study measures. FC reinitialization strips the simulation-specific class prior while preserving the backbone features learned from synthetic pre-training.
 
-**Implementation:** Zero the output layer weights, initialize biases to `log(prior)` of the real-world class distribution, then begin Stage 2 fine-tuning at LR = 0.001 (Stage 1 base LR × 0.1).
+**Implementation (YOLO / shared tooling):** see `phase1_model_training/train/btl_bridge_surgery.py` — identified head layers are reinitialized with weights **∼ 𝒩(0, 0.01)** and **bias = 0** before Stage 2. Stage 2 fine-tuning uses **LR = Stage 1 base LR × 0.1** (see `protocol.yaml` `stage2.lr_factor`).
 
 ---
 
 ### 4.3 Efficiency Bridge and Informational ROI
 
-**Experiment structure:**
-After Stage 1 pre-training, each foundation variant is fine-tuned across 11 real-data increments (0%, 10%, 20%, … 100% of the real adaptation set), for each of 4 architectures, across 5 variants — a total of **552 planned adaptation configurations** (396 original + 156 L4/DSI extensions).
+**Experiment structure (planning-level):**
+After Stage 1 pre-training, each foundation variant is fine-tuned across **11** real-data increments (0%, 10%, …, 100% of the adaptation split). The **full** factorial in `protocol.yaml` is **4 architectures × 3 levels × 3 real datasets × 11 increments = 396** ladder runs, plus **156** additional slots in the **Phase 2** plan for L4/DSI variants → **552** total *planned* configurations.
+
+**Executed core (locked in repo narrative):** **YOLOv8 + YOLOv10 × L1–L3 × Cityscapes + KITTI × 11 increments**, with **single-GPU forensic** re-evaluation (`v2.0.0_forensic`, `v2.1.0_forensic`). **BDD100K** ladders and **Faster R-CNN / DINO** ladders are **not** claimed complete until matching `outputs/eval_reports/` trees exist.
 
 **Efficiency Bridge metric:**
 ```
@@ -423,7 +427,7 @@ where V ∈ {A, B, C, D, E} is the foundation variant and r is the real-data fra
 **Null hypothesis to falsify:**
 > H₀: DSI style-alignment (variants C/D) provides no higher mAP-per-image than L3 LiDAR fusion (variant B) at any real-data increment r ∈ [0.1, 0.5].
 
-Rejection criterion: variant C or D achieves InformationalROI > variant B at ≥ 3 consecutive increments at p < 0.05 (Wilcoxon signed-rank, across 4 architectures).
+Rejection criterion (protocol text): variant C or D beats variant B at ≥ 3 consecutive increments with **p < 0.05** (Wilcoxon signed-rank). The “**four architectures**” wording matches the **full** experimental matrix; **Wilcoxon across only two YOLO detectors is under-powered** — treat engine-cohort results as prerequisite for a strict four-architecture hypothesis test, or narrow the claim to the **completed** model set.
 
 ---
 
