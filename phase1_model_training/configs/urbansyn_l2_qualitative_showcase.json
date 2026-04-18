@@ -1,0 +1,44 @@
+{
+  "schema": "urbansyn_l2_qualitative_showcase_v2",
+  "description": "Three representative UrbanSyn (L2) frames for qualitative figures: strong Fog, median Haze, median Clear — HSV mean-saturation proxy (same bands as urbansyn_l2_environment_distribution.py). manuscript_l2_role selects which entry feeds the single L2 slot in the 1×4 manuscript strip.",
+  "manuscript_l2_role": "median_haze",
+  "coco_image_id": 5862,
+  "file_name": "Datasets/synthetic/UrbanSyn/rgb/rgb_5862.png",
+  "participating_media_proxy": "Haze",
+  "mean_S": 0.124513,
+  "legacy_note": "Top-level coco_image_id / file_name mirror the manuscript_l2_role entry for older notebook cells that only read v1 fields.",
+  "fog_haze_boundary_S": 0.08,
+  "haze_clear_boundary_S": 0.14,
+  "cohort_proxy_counts": {
+    "Fog": 88,
+    "Haze": 1769,
+    "Clear": 5682
+  },
+  "showcase_images": [
+    {
+      "role": "strong_fog",
+      "note": "Minimum mean S in Fog band (most obvious participating media).",
+      "coco_image_id": 3504,
+      "file_name": "Datasets/synthetic/UrbanSyn/rgb/rgb_3504.png",
+      "mean_S": 0.054957,
+      "participating_media_proxy": "Fog"
+    },
+    {
+      "role": "median_haze",
+      "note": "Median mean S among Haze-band images (middle atmospheric tier).",
+      "coco_image_id": 5862,
+      "file_name": "Datasets/synthetic/UrbanSyn/rgb/rgb_5862.png",
+      "mean_S": 0.124513,
+      "participating_media_proxy": "Haze"
+    },
+    {
+      "role": "median_clear",
+      "note": "Median mean S among Clear-band images (typical high-visibility look).",
+      "coco_image_id": 771,
+      "file_name": "Datasets/synthetic/UrbanSyn/rgb/rgb_0771.png",
+      "mean_S": 0.191468,
+      "participating_media_proxy": "Clear"
+    }
+  ],
+  "source": "Full-cohort OpenCV HSV scan; thresholds aligned with phase0_data_prep/scripts/urbansyn_l2_environment_distribution.py"
+}

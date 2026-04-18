@@ -1,0 +1,28 @@
+{
+  "schema": "btl_figure_palette_v1",
+  "description": "Canonical BTL 3-class RGB hex for manuscript overlays. category_id matches frozen COCO (1=car, 2=pedestrian, 3=truck). Consumed by qualitative export and Lucid figure notebooks only — do not duplicate hex values elsewhere.",
+  "classes": {
+    "1": {
+      "name": "car",
+      "label": "Car",
+      "short": "Car",
+      "edge": "#1f77b4"
+    },
+    "2": {
+      "name": "pedestrian",
+      "label": "Pedestrian",
+      "short": "Ped.",
+      "edge": "#2ca02c"
+    },
+    "3": {
+      "name": "truck",
+      "label": "Truck",
+      "short": "Trk.",
+      "edge": "#ff7f0e"
+    }
+  },
+  "silent_bus_anomaly": {
+    "edge": "#d62728",
+    "comment": "Matplotlib tab10 red; qualitative crop for unlabeled bus (STAGE2_PLAN §1.1)."
+  }
+}
