@@ -1,0 +1,9 @@
+# BTL Phase 0 / Phase 1 protocol scalars (SSOT for notebooks + balance scripts).
+# Mirrors values referenced in FINDINGS_AND_PROCESS.md and training configs.
+
+volume:
+  unified_image_count: 7539
+
+scale:
+  median_bbox_area_px2_target: 3632.0
+  median_bbox_area_px2_tolerance_pct: 15.0

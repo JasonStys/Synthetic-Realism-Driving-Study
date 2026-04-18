@@ -2,12 +2,12 @@ Variable,L1: Visual Fidelity,L2: Functional Realism,L3: Safety Robustness
 Source Dataset,Synscapes,UrbanSyn*,RealDriveSim
 Final image count (protocol N),7539,7539,7539
 Environmental state (level design),Sunny / Clear,Fog / Haze / Mixed,Rain / Night / Heavy Fog
-"Class distribution p(Car,Ped,Truck)",C 0.610 | P 0.299 | T 0.092,C 0.262 | P 0.704 | T 0.034,C 0.635 | P 0.279 | T 0.086
-Total 3-class instances (boxes),440518,165644,471471
-"JSD vs UrbanSyn (3-class, vs L2 ref)",0.0847,— (UrbanSyn = reference cohort),0.0933
-Bbox area (px²): mean | median,mean 14115.9 | median 2203.9 px²,mean 12040.8 | median 2072.0 px²,mean 15215.2 | median 2980.7 px²
+"Class distribution p(Car,Ped,Truck)",C 0.239 | P 0.666 | T 0.096,C 0.262 | P 0.704 | T 0.034,C 0.321 | P 0.608 | T 0.071
+Total 3-class instances (boxes),227563,165644,181043
+"JSD vs UrbanSyn (3-class, vs L2 ref)",0.0084,— (UrbanSyn = reference cohort),0.0067
+Bbox area (px²): mean | median,mean 8256.6 | median 1684.0 px²,mean 12040.8 | median 2072.0 px²,mean 10559.2 | median 1813.0 px²
 Scale / protocol note,Align / resize toward protocol target as needed,Reference cohort for class JSD; volume cap = UrbanSyn,protocol target 3632 px² (±15%)
-"RGB lighting proxy (mean HSV V,S)","V̄=0.056, S̄=0.000 (HSV 0–1, n=63)","V̄=0.335, S̄=0.144 (HSV 0–1, n=64)","V̄=0.071, S̄=0.000 (HSV 0–1, n=64)"
+"RGB lighting proxy (mean HSV V,S)","V̄=0.056, S̄=0.000 (HSV 0–1, n=63)","V̄=0.335, S̄=0.144 (HSV 0–1, n=64)","V̄=0.336, S̄=0.076 (HSV 0–1, n=64)"
 Lighting strategy (design),Global Illumination (PBR),HDRI + Key Directional,Dynamic headlights / adverse
 Post-processing (protocol),Linear (baseline),Drago TMO,LiDAR–camera fusion layer
 Training strategy,Bridged Transfer++,Bridged Transfer++,Bridged Transfer++

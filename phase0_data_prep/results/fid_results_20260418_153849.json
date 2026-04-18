@@ -1,0 +1,121 @@
+{
+  "timestamp": "2026-04-18T15:38:49.177019",
+  "config": {
+    "N_REFERENCE": 20000,
+    "MIN_RELIABLE_N": 10000,
+    "RANDOM_SEED": 42,
+    "BATCH_SIZE": 32,
+    "DEVICE": "cpu",
+    "feature_extractor": "InceptionV3_pool3_2048d",
+    "preprocessing": "Lanczos_299x299_RGB",
+    "FID_PROTOCOL_TAG": "btl_phase0_7539",
+    "equal_n_per_pair": true
+  },
+  "btl_protocol": {
+    "tag": "btl_phase0_7539",
+    "expected_n": 7539,
+    "coco_json": {
+      "Synscapes": "Datasets/cache/btl/phase0_final/synscapes/train_coco.json",
+      "UrbanSyn": "Datasets/cache/btl/phase0_final/urbansyn/train_coco.json",
+      "RealDriveSim": "Datasets/cache/btl/phase0_final/realdrivesim/train_coco.json"
+    },
+    "n_images_resolved": {
+      "Synscapes": 7539,
+      "UrbanSyn": 7539,
+      "RealDriveSim": 7539
+    }
+  },
+  "fid_matrix": {
+    "Synscapes": {
+      "BDD100K": 228.1571,
+      "KITTI": 72.4564,
+      "Cityscapes": 44.9759,
+      "COCO-20k": 169.4695
+    },
+    "UrbanSyn": {
+      "BDD100K": 217.135,
+      "KITTI": 88.3153,
+      "Cityscapes": 46.4845,
+      "COCO-20k": 173.07
+    },
+    "RealDriveSim": {
+      "BDD100K": 154.6279,
+      "KITTI": 140.3553,
+      "Cityscapes": 120.6061,
+      "COCO-20k": 152.7952
+    }
+  },
+  "n_per_comparison": {
+    "Synscapes": {
+      "BDD100K": {
+        "n_real": 7539,
+        "n_syn": 7539
+      },
+      "KITTI": {
+        "n_real": 7481,
+        "n_syn": 7481
+      },
+      "Cityscapes": {
+        "n_real": 5000,
+        "n_syn": 5000
+      },
+      "COCO-20k": {
+        "n_real": 7539,
+        "n_syn": 7539
+      }
+    },
+    "UrbanSyn": {
+      "BDD100K": {
+        "n_real": 7539,
+        "n_syn": 7539
+      },
+      "KITTI": {
+        "n_real": 7481,
+        "n_syn": 7481
+      },
+      "Cityscapes": {
+        "n_real": 5000,
+        "n_syn": 5000
+      },
+      "COCO-20k": {
+        "n_real": 7539,
+        "n_syn": 7539
+      }
+    },
+    "RealDriveSim": {
+      "BDD100K": {
+        "n_real": 7539,
+        "n_syn": 7539
+      },
+      "KITTI": {
+        "n_real": 7481,
+        "n_syn": 7481
+      },
+      "Cityscapes": {
+        "n_real": 5000,
+        "n_syn": 5000
+      },
+      "COCO-20k": {
+        "n_real": 7539,
+        "n_syn": 7539
+      }
+    }
+  },
+  "ranking": [
+    {
+      "rank": 1,
+      "dataset": "Synscapes",
+      "avg_fid": 128.7647
+    },
+    {
+      "rank": 2,
+      "dataset": "UrbanSyn",
+      "avg_fid": 131.2512
+    },
+    {
+      "rank": 3,
+      "dataset": "RealDriveSim",
+      "avg_fid": 142.0961
+    }
+  ]
+}
