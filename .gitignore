@@ -1,21 +1,13 @@
 # credentials
 .env
 
-# editor / AI tooling
-# Cursor: ignore local/editor state but version shared rules (see .cursor/rules/)
-.cursor/*
-!.cursor/rules/
-!.cursor/rules/**
-# Claude Code: share agents/commands; keep machine-local Claude settings private
-.claude/*
-!.claude/agents/
-!.claude/agents/**
-!.claude/commands/
-!.claude/commands/**
-!.claude/settings.json
+# editor / AI tooling — local only (committed source: CLAUDE.md + scripts/sync_ai_tooling.sh)
+.cursor/
+.claude/
 
-# MCP config may contain tokens; example is committed
+# MCP (may contain tokens); template lives in tooling/mcp.github.json.example
 .mcp.json
+.mcp.json.example
 
 # internal ops / process documents (not research output)
 REPOSITORY_SANITIZATION_REPORT.md

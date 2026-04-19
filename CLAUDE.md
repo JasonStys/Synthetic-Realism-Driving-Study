@@ -1,12 +1,23 @@
-# CLAUDE.md
+# CLAUDE.md — shared context for Cursor and Claude Code
 
-Cursor loads the same guidelines from `.cursor/rules/karpathy-guidelines.mdc` — keep the two files in sync when you edit.
+**Single source of truth:** edit this file only for behavioral + project rules. It is committed. Tool-specific files under `.cursor/` and `.claude/` are **local and gitignored**—generate them on each machine after clone.
 
-Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
+| Tool | What to run / where |
+|------|---------------------|
+| **Cursor** | `./scripts/sync_ai_tooling.sh` → creates `.cursor/rules/karpathy-guidelines.mdc` from this file (`alwaysApply`). |
+| **Claude Code** | `npx claude-code-templates@latest` (see [claude-code-templates](https://github.com/davila7/claude-code-templates)) to install agents, commands, hooks, and settings into `.claude/`, or configure by hand. |
 
-**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
+**Optional GitHub MCP (Claude Code / compatible hosts):** copy `tooling/mcp.github.json.example` to repo-root `.mcp.json` (gitignored), replace the token placeholder, and ensure Node/`npx` is available.
 
-## 1. Think Before Coding
+**Parity:** Cursor does not run Claude Code slash commands or PostToolUse hooks. Use the same *substance* here in `CLAUDE.md`; use editor **Format on Save** (e.g. Black) if you want Python formatting similar to a Claude Code `black` hook.
+
+---
+
+## Behavioral guidelines
+
+These bias toward caution over speed. For trivial tasks, use judgment.
+
+### 1. Think before coding
 
 **Don't assume. Don't hide confusion. Surface tradeoffs.**
 
@@ -17,7 +28,7 @@ Before implementing:
 - If a simpler approach exists, say so. Push back when warranted.
 - If something is unclear, stop. Name what's confusing. Ask.
 
-## 2. Simplicity First
+### 2. Simplicity first
 
 **Minimum code that solves the problem. Nothing speculative.**
 
@@ -29,7 +40,7 @@ Before implementing:
 
 Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
 
-## 3. Surgical Changes
+### 3. Surgical changes
 
 **Touch only what you must. Clean up only your own mess.**
 
@@ -42,12 +53,12 @@ When editing existing code:
 
 When your changes create orphans:
 
-- Remove imports/variables/functions that YOUR changes made unused.
+- Remove imports/variables/functions that **your** changes made unused.
 - Don't remove pre-existing dead code unless asked.
 
-The test: Every changed line should trace directly to the user's request.
+The test: every changed line should trace directly to the user's request.
 
-## 4. Goal-Driven Execution
+### 4. Goal-driven execution
 
 **Define success criteria. Loop until verified.**
 
@@ -79,4 +90,3 @@ Upstream: [forrestchang/andrej-karpathy-skills](https://github.com/forrestchang/
 - **Training / eval:** `phase1_model_training/train/` (`btl_stage2_yolo.py`, `metrics.py`, Stage 1 heads).
 - **Scope:** YOLOv8/v10 × L1–L3; frozen release `phase1_model_training/outputs/releases/v1.0.3/` (weight binaries gitignored).
 - **Data:** `Datasets/` local/cluster only; COCO prep: `phase1_model_training/scripts/prepare_real_val_coco.py`.
-- **Claude Code:** `.claude/agents/`, `.claude/commands/`, and `.claude/settings.json` are derived from [davila7/claude-code-templates](https://github.com/davila7/claude-code-templates) (MIT): git permissions, `.env` read denials, MCP timeouts, and post-edit `black` on `.py` files. Optional GitHub MCP: copy `.mcp.json.example` → `.mcp.json` and set a token. Add more components with `npx claude-code-templates@latest` when Node/npm is available. **Cursor:** the same `.md` files are useful as prompts or @-referenced context; Cursor does not execute Claude Code slash commands or hooks—use Editor Format on Save / your own formatters for Python if you want parity with the `black` hook.
