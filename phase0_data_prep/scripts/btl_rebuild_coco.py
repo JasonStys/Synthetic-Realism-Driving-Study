@@ -170,7 +170,7 @@ MIN_BIKE_PROXY_AREA = 200.0
 
 def find_workspace() -> Path:
     for candidate in [Path.cwd(), *Path.cwd().parents]:
-        if (candidate / "CLAUDE.md").exists():
+        if (candidate / "docs" / "AGENT_CONTEXT.md").exists() or (candidate / "CLAUDE.md").exists():
             return candidate
     return Path.cwd()
 
@@ -866,7 +866,7 @@ def generate_panel(
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="BTL Direct-Source COCO Reconstruction")
-    ap.add_argument("--ws",      default=".", help="workspace root (contains CLAUDE.md)")
+    ap.add_argument("--ws",      default=".", help="workspace root (contains docs/AGENT_CONTEXT.md or CLAUDE.md)")
     ap.add_argument("--cohort",  choices=["L1","L2","L3","all"], default="all")
     ap.add_argument("--dry-run", action="store_true",
                     help="build and audit without writing COCO files")

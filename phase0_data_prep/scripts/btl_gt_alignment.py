@@ -97,9 +97,9 @@ _NORMAL_ZIP = "labels_2d__normal_weather_sampled.zip"
 # ============================================================================
 
 def find_workspace() -> Path:
-    """Walk up from cwd until CLAUDE.md is found (workspace root marker)."""
+    """Walk up from cwd until repo root (docs/AGENT_CONTEXT.md or optional CLAUDE.md)."""
     for candidate in [Path.cwd(), *Path.cwd().parents]:
-        if (candidate / "CLAUDE.md").exists():
+        if (candidate / "docs" / "AGENT_CONTEXT.md").exists() or (candidate / "CLAUDE.md").exists():
             return candidate
     return Path.cwd()
 
@@ -895,7 +895,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--ws", type=Path, default=None,
-        help="Workspace root (auto-detected from CLAUDE.md if omitted)"
+        help="Workspace root (auto-detected from docs/AGENT_CONTEXT.md or CLAUDE.md if omitted)"
     )
     parser.add_argument(
         "--step", choices=["1", "2", "3", "all"], default="all",

@@ -34,7 +34,7 @@ Usage
   python phase0_data_prep/scripts/synscapes_bbox_delta.py --image-id 4509 --ws /path/to/repo
   python phase0_data_prep/scripts/synscapes_bbox_delta.py --image-id 1 --show-kept
 
-The script auto-discovers the workspace root (looks for CLAUDE.md walking upward).
+The script auto-discovers the workspace root (looks for docs/AGENT_CONTEXT.md or CLAUDE.md walking upward).
 """
 from __future__ import annotations
 
@@ -85,10 +85,10 @@ MIN_PX       = 2.0   # minimum side-length in pixels
 # ============================================================================
 
 def find_workspace(start: Path | None = None) -> Path:
-    """Walk upward until CLAUDE.md is found."""
+    """Walk upward until docs/AGENT_CONTEXT.md or CLAUDE.md is found."""
     root = (start or Path.cwd()).resolve()
     for candidate in [root, *root.parents]:
-        if (candidate / "CLAUDE.md").exists():
+        if (candidate / "docs" / "AGENT_CONTEXT.md").exists() or (candidate / "CLAUDE.md").exists():
             return candidate
     return root
 
@@ -751,7 +751,7 @@ def main() -> int:
     )
     ap.add_argument(
         "--ws", "--workspace", default=None,
-        help="Workspace root directory (default: auto-discover via CLAUDE.md).",
+        help="Workspace root directory (default: auto-discover via docs/AGENT_CONTEXT.md or CLAUDE.md).",
     )
     ap.add_argument(
         "--show-kept", action="store_true",

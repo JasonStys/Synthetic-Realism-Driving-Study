@@ -1,15 +1,19 @@
-# CLAUDE.md — shared context for Cursor and Claude Code
+# Agent context — Synthetic-Realism-Study / BTL++
 
-**Single source of truth:** edit this file only for behavioral + project rules. It is committed. Tool-specific files under `.cursor/` and `.claude/` are **local and gitignored**—generate them on each machine after clone.
+**Committed source of truth** for behavioral + project rules. **Not** the repo-root `CLAUDE.md`: that file is optional and **gitignored**—copy this file if a tool expects `CLAUDE.md` at the root:
+
+```bash
+cp docs/AGENT_CONTEXT.md CLAUDE.md
+```
 
 | Tool | What to run / where |
 |------|---------------------|
-| **Cursor** | `./scripts/sync_ai_tooling.sh` → creates `.cursor/rules/karpathy-guidelines.mdc` from this file (`alwaysApply`). |
-| **Claude Code** | `npx claude-code-templates@latest` (see [claude-code-templates](https://github.com/davila7/claude-code-templates)) to install agents, commands, hooks, and settings into `.claude/`, or configure by hand. |
+| **Cursor** | `./scripts/sync_ai_tooling.sh` → creates `.cursor/rules/karpathy-guidelines.mdc` from **`docs/AGENT_CONTEXT.md`** (`alwaysApply`). |
+| **Claude Code** | Optional root `CLAUDE.md` via copy above; plus `npx claude-code-templates@latest` ([claude-code-templates](https://github.com/davila7/claude-code-templates)) for `.claude/` agents/settings (local, gitignored). |
 
-**Optional GitHub MCP (Claude Code / compatible hosts):** copy `tooling/mcp.github.json.example` to repo-root `.mcp.json` (gitignored), replace the token placeholder, and ensure Node/`npx` is available.
+**Optional GitHub MCP:** copy `tooling/mcp.github.json.example` → repo-root `.mcp.json` (gitignored), set token, ensure Node/`npx` if needed.
 
-**Parity:** Cursor does not run Claude Code slash commands or PostToolUse hooks. Use the same *substance* here in `CLAUDE.md`; use editor **Format on Save** (e.g. Black) if you want Python formatting similar to a Claude Code `black` hook.
+**Parity:** Cursor does not run Claude Code slash commands or PostToolUse hooks. Use the same substance here; use editor **Format on Save** (e.g. Black) for Python if you want parity with a Claude Code `black` hook.
 
 ---
 

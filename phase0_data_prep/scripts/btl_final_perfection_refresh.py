@@ -104,7 +104,7 @@ TORCHRUN_CMD = (
 
 def _find_workspace() -> Path:
     for candidate in [Path.cwd(), *Path.cwd().parents]:
-        if (candidate / "CLAUDE.md").exists():
+        if (candidate / "docs" / "AGENT_CONTEXT.md").exists() or (candidate / "CLAUDE.md").exists():
             return candidate
     return Path.cwd()
 
@@ -999,7 +999,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(
         description="BTL++ Production Perfection Audit — A5500 host only")
     ap.add_argument("--ws", default=None,
-                    help="Workspace root (autodetected via CLAUDE.md if omitted)")
+                    help="Workspace root (autodetected via docs/AGENT_CONTEXT.md or CLAUDE.md if omitted)")
     ap.add_argument("--out", default=None,
                     help="Override output JSON path")
     args = ap.parse_args()

@@ -144,9 +144,9 @@ Synthetic_Realism_Study/
 ├── phase2_generative/        Generative / L4 protocol and tooling
 ├── phase2_synthetic_splits/  Optional synthetic–real mixing utilities
 ├── requirements/             requirements/phase1.txt, requirements/train.txt
-├── scripts/                  sync_ai_tooling.sh (generate .cursor rules from CLAUDE.md)
+├── scripts/                  sync_ai_tooling.sh (generate .cursor rules from docs/AGENT_CONTEXT.md)
 ├── tooling/                  Example MCP JSON (e.g. GitHub)
-├── CLAUDE.md                 Agent context — single source; sync to Cursor via script
+├── docs/AGENT_CONTEXT.md     Agent guidelines (committed); optional root CLAUDE.md is gitignored
 ├── README.md
 ├── .env                      Credentials — never committed
 └── .gitignore

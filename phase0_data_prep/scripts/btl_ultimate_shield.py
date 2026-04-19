@@ -94,7 +94,7 @@ MAGIC_SAMPLE_N           = 50       # images to spot-check per cohort
 
 def find_workspace() -> Path:
     for c in [Path.cwd(), *Path.cwd().parents]:
-        if (c / "CLAUDE.md").exists():
+        if (c / "docs" / "AGENT_CONTEXT.md").exists() or (c / "CLAUDE.md").exists():
             return c
     return Path.cwd()
 
@@ -1723,11 +1723,11 @@ def main():
     ap = argparse.ArgumentParser(
         description="BTL++ Pre-Flight Stress & Integrity Shield (90-gate)")
     ap.add_argument("--workspace", default=".", type=str,
-                    help="Path to repo root (default: auto-detect via CLAUDE.md)")
+                    help="Path to repo root (default: auto-detect via docs/AGENT_CONTEXT.md or CLAUDE.md)")
     args = ap.parse_args()
 
     ws = Path(args.workspace).resolve()
-    if not (ws / "CLAUDE.md").exists():
+    if not ((ws / "docs" / "AGENT_CONTEXT.md").exists() or (ws / "CLAUDE.md").exists()):
         ws = find_workspace()
 
     _banner("BTL++ Pre-Flight Stress & Integrity Shield", width=72)

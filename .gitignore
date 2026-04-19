@@ -1,9 +1,11 @@
 # credentials
 .env
 
-# editor / AI tooling — local only (committed source: CLAUDE.md + scripts/sync_ai_tooling.sh)
+# editor / AI tooling — local only (committed source: docs/AGENT_CONTEXT.md + scripts/sync_ai_tooling.sh)
 .cursor/
 .claude/
+# Optional copy of agent context for tools that expect repo-root CLAUDE.md
+/CLAUDE.md
 
 # MCP (may contain tokens); template lives in tooling/mcp.github.json.example
 .mcp.json

@@ -77,7 +77,7 @@ Z_GUARD                     = 0.1
 
 def find_workspace() -> Path:
     for c in [Path.cwd(), *Path.cwd().parents]:
-        if (c / "CLAUDE.md").exists():
+        if (c / "docs" / "AGENT_CONTEXT.md").exists() or (c / "CLAUDE.md").exists():
             return c
     return Path.cwd()
 

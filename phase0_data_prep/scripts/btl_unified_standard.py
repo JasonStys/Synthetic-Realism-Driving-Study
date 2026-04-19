@@ -164,7 +164,7 @@ class CohortReport:
 def find_workspace(start: Path | None = None) -> Path:
     root = (start or Path.cwd()).resolve()
     for c in [root, *root.parents]:
-        if (c / "CLAUDE.md").exists():
+        if (c / "docs" / "AGENT_CONTEXT.md").exists() or (c / "CLAUDE.md").exists():
             return c
     return root
 
@@ -990,7 +990,7 @@ def main() -> int:
         description="BTL++ Unified Standardization Gate — Phase 0 Final Parity Check"
     )
     ap.add_argument("--ws", "--workspace", default=None,
-                    help="Workspace root (default: auto-discover via CLAUDE.md)")
+                    help="Workspace root (default: auto-discover via docs/AGENT_CONTEXT.md or CLAUDE.md)")
     ap.add_argument("--dry-run", action="store_true",
                     help="Audit only — do not modify any COCO JSON files")
     ap.add_argument("--force-repair", action="store_true",
