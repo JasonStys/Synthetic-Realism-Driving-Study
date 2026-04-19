@@ -6,7 +6,7 @@ The machine-readable **single source of truth** for hyperparameters, cohorts, an
 
 Narrative, job history, forensic locks, and gates:
 
-- **`STAGE2_PLAN.md`** (repo root)
-- **`REPRO_STAGE1.md`** (repo root — frozen `v1.0.3` YOLO foundation only)
+- **`docs/STAGE2_PLAN.md`**
+- **`docs/REPRO_STAGE1.md`** (frozen `v1.0.3` YOLO foundation only)
 
 This file exists so older references to `BTL_EXPERIMENT_PLAN.md` resolve. Do not duplicate constants here; edit `protocol.yaml` instead.

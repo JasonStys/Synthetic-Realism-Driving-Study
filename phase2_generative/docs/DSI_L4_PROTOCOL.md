@@ -2,7 +2,7 @@
 ## BTL++ Phase 2 — Style-Generative Audit Protocol
 
 **Status:** Design-complete — awaiting dependency install (`diffusers`, `transformers`, `nltk`) and cluster-accessible SD v1.5 weights.  
-**SSOT for Phase 1 constants:** `phase1_model_training/configs/protocol.yaml` · Stage 1–2 execution narrative: `STAGE2_PLAN.md`, `REPRO_STAGE1.md`.  
+**SSOT for Phase 1 constants:** `phase1_model_training/configs/protocol.yaml` · Stage 1–2 execution narrative: `docs/STAGE2_PLAN.md`, `docs/REPRO_STAGE1.md`.  
 **This document adds:** DSI style token, L4 cohort, Efficiency Bridge comparison (Variants A–E).
 
 ---

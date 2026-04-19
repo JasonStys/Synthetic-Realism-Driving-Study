@@ -25,7 +25,9 @@ Every model is tested across three progressively complex simulation layers:
 | **L2** | **UrbanSyn** | **Functional realism** — ROI of atmospheric physics (participating media: fog/haze) and **Drago** tonemapping to preserve semantic detail in high-contrast scenes. |
 | **L3** | **RealDriveSim** | **Safety robustness** — **reliability floor** under extreme adverse weather (e.g. heavy rain, night) with **multi-modal sensor redundancy** (LiDAR–camera fusion). |
 
-**Protocol SSOT:** [`phase1_model_training/configs/protocol.yaml`](phase1_model_training/configs/protocol.yaml) · operational narrative: [`STAGE2_PLAN.md`](STAGE2_PLAN.md) · Stage 1 repro: [`REPRO_STAGE1.md`](REPRO_STAGE1.md)
+**Protocol SSOT:** [`phase1_model_training/configs/protocol.yaml`](phase1_model_training/configs/protocol.yaml) · operational narrative: [`docs/STAGE2_PLAN.md`](docs/STAGE2_PLAN.md) · Stage 1 repro: [`docs/REPRO_STAGE1.md`](docs/REPRO_STAGE1.md)
+
+**Documentation index:** [`docs/README.md`](docs/README.md) (narrative docs, env setup, where everything lives).
 
 ## Phase 0: mandatory scientific standardization (complete)
 
@@ -48,7 +50,7 @@ A **two-stage** framework isolates transferable features and separates synthetic
 
 - **Loop:** **100-epoch** pretraining on standardized synthetic cohorts.
 - **Architectures (codebase):** entrypoints exist for **YOLOv8**, **YOLOv10**, **Faster R-CNN**, and **DINO** (`phase1_model_training/train/`).
-- **Architectures (frozen repro / paper core to date):** **`v1.0.3` = 6 runs** — **YOLOv8 + YOLOv10 × L1/L2/L3** only (`REPRO_STAGE1.md`). Faster R-CNN and DINO are **not** part of that frozen release until the engine cohort completes.
+- **Architectures (frozen repro / paper core to date):** **`v1.0.3` = 6 runs** — **YOLOv8 + YOLOv10 × L1/L2/L3** only (`docs/REPRO_STAGE1.md`). Faster R-CNN and DINO are **not** part of that frozen release until the engine cohort completes.
 - **Regularization:** **Mixup** is mandatory to improve discriminative power.
 
 ### The bridge — FC reinitialization
@@ -58,11 +60,11 @@ Immediately after Stage 1, the final linear classifier (the **synthetic head**) 
 ### Stage 2 — real adaptation (the BTL loop)
 
 - **Loop:** Rapid adaptation on real-world data. **`protocol.yaml`** lists **Cityscapes**, **KITTI**, and **BDD100K**; **Waymo** is optional when available.
-- **Executed & forensically locked (to date):** **YOLOv8 + YOLOv10**, **L1–L3**, **Cityscapes + KITTI** adaptation ladders (`v2.0.0`, `v2.1.0`) plus **`v2.*_forensic`** single-GPU re-eval (`STAGE2_PLAN.md`). **BDD100K** and **Waymo** are **not** claimed as completed here unless you add matching `outputs/eval_reports/` artifacts.
+- **Executed & forensically locked (to date):** **YOLOv8 + YOLOv10**, **L1–L3**, **Cityscapes + KITTI** adaptation ladders (`v2.0.0`, `v2.1.0`) plus **`v2.*_forensic`** single-GPU re-eval (`docs/STAGE2_PLAN.md`). **BDD100K** and **Waymo** are **not** claimed as completed here unless you add matching `outputs/eval_reports/` artifacts.
 - **Increments:** Real data is added in **10% steps** (0% → 100%) to locate the **efficiency bridge** (diminishing mAP\(_{50:95}\) gain per step under the forensic rule; **0→10%** excluded as FC cold-start).
 - **Full matrix (planning-level):** **4 architectures × 3 foundation levels × 3 real datasets × 11 increments = 396** adaptation runs. Only a **subset** is executed until the engine cohort (Faster R-CNN, DINO) and all real sets are run.
 
-Configs, level YAMLs, and utilities: **`phase1_model_training/`**. Pilot workflow: **`phase1_model_training/README.md`**.
+Configs, level YAMLs, and utilities: **`phase1_model_training/`**. Experiment plan pointers: **`phase1_model_training/docs/BTL_EXPERIMENT_PLAN.md`**.
 
 ## Diagnostic and evaluation protocol
 
@@ -112,9 +114,14 @@ All three are mapped to unified **3-class** labels (**Car / Pedestrian / Truck**
 ## Research phases (repository layout)
 
 ```
+docs/                      Repro narrative, stage-2 plan, findings (see docs/README.md)
 phase0_data_prep/          Standardization, FID, audits, COCO builds, HF scripts — COMPLETE
 phase1_model_training/     BTL++ docs, configs, src/, train/ — Stage 1 + Stage 2 entrypoints
-phase2_synthetic_splits/   Optional mix-ratio tooling; Stage 2 increments defined in BTL++ plan
+phase2_synthetic_splits/   Optional mix-ratio tooling; Stage 2 increments in docs/STAGE2_PLAN.md
+phase2_generative/         L4 / generative protocol notes and scripts
+requirements/              Pinned pip deps (phase1 core vs full training stack)
+scripts/                   Repo maintenance (e.g. sync_ai_tooling.sh for Cursor rules)
+tooling/                   Example MCP / integration stubs
 Datasets/                  Local data (gitignored)
 ```
 
@@ -131,14 +138,25 @@ Datasets/                  Local data (gitignored)
 
 ```
 Synthetic_Realism_Study/
+├── docs/                     REPRO, stage-2 plan, findings, doc index (README.md)
 ├── phase0_data_prep/         Dataset prep, standardization audits, figures, results
 ├── phase1_model_training/    BTL++ protocol, configs, training scripts
+├── phase2_generative/        Generative / L4 protocol and tooling
 ├── phase2_synthetic_splits/  Optional synthetic–real mixing utilities
-├── CLAUDE.md                 Short agent context (Claude Code / CLI)
-├── requirements-phase1.txt
-├── requirements-train.txt
+├── requirements/             requirements/phase1.txt, requirements/train.txt
+├── scripts/                  sync_ai_tooling.sh (generate .cursor rules from CLAUDE.md)
+├── tooling/                  Example MCP JSON (e.g. GitHub)
+├── CLAUDE.md                 Agent context — single source; sync to Cursor via script
+├── README.md
 ├── .env                      Credentials — never committed
 └── .gitignore
+```
+
+Python environment (typical):
+
+```bash
+pip install -r requirements/phase1.txt
+pip install -r requirements/train.txt   # after phase1; pulls torch/ultralytics stack
 ```
 
 ## Notebooks and local data

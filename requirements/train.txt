@@ -1,4 +1,4 @@
-# YOLO BTL training stack (install after requirements-phase1.txt)
+# YOLO BTL training stack (install after requirements/phase1.txt)
 torch>=2.0
 ultralytics>=8.0.200
 torchmetrics>=1.4.0

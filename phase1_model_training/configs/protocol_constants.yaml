@@ -1,5 +1,5 @@
 # BTL Phase 0 / Phase 1 protocol scalars (SSOT for notebooks + balance scripts).
-# Mirrors values referenced in FINDINGS_AND_PROCESS.md and training configs.
+# Mirrors values referenced in docs/FINDINGS_AND_PROCESS.md and training configs.
 
 volume:
   unified_image_count: 7539

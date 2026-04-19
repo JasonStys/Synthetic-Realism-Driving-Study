@@ -43,6 +43,9 @@ Thumbs.db
 # Root-level PyTorch / Ultralytics checkpoints (large binaries)
 /*.pt
 
+# Root-level scratch exports (notebooks, one-off plots)
+/output.png
+
 # local datasets — too large for git
 Datasets/
 

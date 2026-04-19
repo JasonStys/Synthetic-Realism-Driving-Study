@@ -86,7 +86,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 Upstream: [forrestchang/andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills).
 
-- **Repro & protocol:** `REPRO_STAGE1.md`, `STAGE2_PLAN.md`, `phase1_model_training/configs/protocol.yaml`.
+- **Repro & protocol:** `docs/REPRO_STAGE1.md`, `docs/STAGE2_PLAN.md`, `phase1_model_training/configs/protocol.yaml` (index: `docs/README.md`).
 - **Training / eval:** `phase1_model_training/train/` (`btl_stage2_yolo.py`, `metrics.py`, Stage 1 heads).
 - **Scope:** YOLOv8/v10 × L1–L3; frozen release `phase1_model_training/outputs/releases/v1.0.3/` (weight binaries gitignored).
 - **Data:** `Datasets/` local/cluster only; COCO prep: `phase1_model_training/scripts/prepare_real_val_coco.py`.
