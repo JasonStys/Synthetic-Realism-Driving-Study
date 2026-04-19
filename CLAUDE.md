@@ -79,3 +79,4 @@ Upstream: [forrestchang/andrej-karpathy-skills](https://github.com/forrestchang/
 - **Training / eval:** `phase1_model_training/train/` (`btl_stage2_yolo.py`, `metrics.py`, Stage 1 heads).
 - **Scope:** YOLOv8/v10 × L1–L3; frozen release `phase1_model_training/outputs/releases/v1.0.3/` (weight binaries gitignored).
 - **Data:** `Datasets/` local/cluster only; COCO prep: `phase1_model_training/scripts/prepare_real_val_coco.py`.
+- **Claude Code:** `.claude/agents/` and `.claude/commands/` are vendored from [davila7/claude-code-templates](https://github.com/davila7/claude-code-templates) (MIT). Add more components with `npx claude-code-templates@latest` (see that repo’s README).

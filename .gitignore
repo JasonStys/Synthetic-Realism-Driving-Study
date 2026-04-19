@@ -6,7 +6,12 @@
 .cursor/*
 !.cursor/rules/
 !.cursor/rules/**
-.claude/
+# Claude Code: share agents/commands; keep machine-local Claude settings private
+.claude/*
+!.claude/agents/
+!.claude/agents/**
+!.claude/commands/
+!.claude/commands/**
 
 # internal ops / process documents (not research output)
 REPOSITORY_SANITIZATION_REPORT.md
