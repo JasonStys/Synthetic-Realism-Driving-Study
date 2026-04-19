@@ -12,6 +12,10 @@
 !.claude/agents/**
 !.claude/commands/
 !.claude/commands/**
+!.claude/settings.json
+
+# MCP config may contain tokens; example is committed
+.mcp.json
 
 # internal ops / process documents (not research output)
 REPOSITORY_SANITIZATION_REPORT.md
