@@ -160,10 +160,10 @@ tail -f phase1_model_training/logs/stage2_v2.0.0/yolov8_L2_109180.log
 ls phase1_model_training/outputs/weights/v2.0.0/
 ```
 
-**After completion — run Stage 2 audit notebook:**
+**After completion — run Stage 2 bridge analysis notebook:**
 ```bash
-# Update RESEARCH_VERSION = '2.0.0' and execute
-jupyter nbconvert --to notebook --execute phase1_model_training/notebooks/btl_stage2_audit.ipynb
+# Set parameters for the target version (e.g. v2.0.0) and execute
+jupyter nbconvert --to notebook --execute phase1_model_training/notebooks/btl_stage2_bridge_analysis.ipynb
 ```
 
 ---
@@ -232,7 +232,7 @@ All runs remain below the BTL++ F1 ≥ 0.60 reliability floor across all increme
 | Eval script | `phase1_model_training/train/btl_stage2_forensic_eval.py` |
 | Per-run JSONs | `phase1_model_training/outputs/eval_reports/v2.0.0_forensic/` |
 | Master summary | `phase1_model_training/outputs/eval_reports/v2.0.0_forensic/forensic_master.json` |
-| Slurm log | `phase1_model_training/logs/forensic_v2.0.0/forensic_109227.log` |
+| Slurm log | `phase1_model_training/logs/forensic_v2.0.0/forensic_109227.log` (example path; `*.log` is gitignored—keep on cluster/local) |
 | Analysis notebook | `phase1_model_training/notebooks/btl_stage2_bridge_analysis.ipynb` → exports PDF/PNG to `phase1_model_training/results/plots/v1.0.3/` (and any supplementary `stage2_manuscript/` copies if regenerated locally) |
 
 ---
@@ -245,7 +245,7 @@ All runs remain below the BTL++ F1 ≥ 0.60 reliability floor across all increme
 
 **Protocol:** Same 11-increment ladder as v2.0.0; `--dataset kitti`; **2,481** train images (BTL 3-class `train_coco.json`); **1,000** val images. Run tag **`v2.1.0`**. Weights: `outputs/weights/v2.1.0/`. Live bridge JSONs: `outputs/eval_reports/v2.1.0/*_stage2_bridge.json`.
 
-**Forensic (authoritative):** job **109437** completed 2026-04-15 — `outputs/eval_reports/v2.1.0_forensic/`, log `phase1_model_training/logs/forensic_v2.1.0/forensic_109437.log`.
+**Forensic (authoritative):** job **109437** completed 2026-04-15 — `outputs/eval_reports/v2.1.0_forensic/`, log `phase1_model_training/logs/forensic_v2.1.0/forensic_109437.log` (gitignored if present locally).
 
 ### 8.1 Domain-Dependency Hypothesis (supported)
 

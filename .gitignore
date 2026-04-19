@@ -57,14 +57,16 @@ phase0_data_prep/scripts/splits/
 phase0_data_prep/hf_upload_progress.json
 phase0_data_prep/hf_phase0_progress.json
 
-# logs
+# logs (training / Slurm / streamlit — keep locally, do not version)
+*.log
 upload_log*.txt
 # HPC pilot / ad-hoc logs (machine-specific)
 pilot_*.log
 pilot_*.log.*
 pilot_*.out
 nohup.out
-scp
+# stray empty file sometimes created at repo root by mistake
+/scp
 
 # Phase 1 training runs (Ultralytics / local checkpoints)
 phase1_model_training/outputs/

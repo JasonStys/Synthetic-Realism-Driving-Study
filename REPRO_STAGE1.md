@@ -65,7 +65,7 @@ Six fresh foundation jobs (no `--resume`) were submitted from this commit on the
 | 108889 | YOLOv10 | L2 |
 | 108890 | YOLOv10 | L3 |
 
-Logs: `phase1_model_training/logs/yolo/{yolov8,yolov10}_{L1,L2,L3}_<jobid>.log`
+Logs: `phase1_model_training/logs/yolo/{yolov8,yolov10}_{L1,L2,L3}_<jobid>.log` (Slurm stdout under that tree is **gitignored**; path pattern is what matters for repro.)
 
 Prior weights and eval JSON for these runs were copied to `phase1_model_training/outputs/.backup_retrain_20260412_193337_035ff1e/` before submission.
 

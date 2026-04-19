@@ -38,7 +38,7 @@ To ensure a fair comparison, all BTL cohorts were audited for parity:
 | **Statistical parity** | **Jensen–Shannon divergence (JSD) < 0.10** relative to the UrbanSyn reference (class/scale distributions). |
 | **Multi-modal integrity (L3)** | Verified **four-link chain** — RGB, LiDAR (`.bin`), 3D labels, calibration — for all **7,539** L3 frames where required. |
 
-Supporting scripts and audits live under **`phase0_data_prep/`** (notebooks, `results/*.csv`, `scripts/btl_balance_hf_slice.py`, etc.).
+Supporting scripts and audits live under **`phase0_data_prep/`** (notebooks, `results/*.csv`, `scripts/btl_balance_hf_slice.py`, etc.). **Training and Slurm logs** (`*.log`, including `phase1_model_training/logs/`) are intentionally **not** in git—keep them on the cluster or attach to releases if you need archival copies.
 
 ## Training protocol: Bridged Transfer++ (BTL++)
 
