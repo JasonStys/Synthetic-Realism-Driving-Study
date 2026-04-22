@@ -100,12 +100,16 @@ class DINOMultiCrop:
 
 class DetectionAugment:
     """
-    Light augmentation for detection: hflip + color jitter.
-    Applies consistent transform to image and boxes.
+    Season 2: Scale Jitter + Color Augmentation.
+    Randomly scales synthetic images down (0.5-1.0) and pads back to target
+    resolution to match KITTI size statistics without reducing native pixel density.
     """
-    def __init__(self, p_flip: float = 0.5):
+    def __init__(self, p_flip: float = 0.5, scale_range: tuple[float, float] = (0.5, 1.0)):
         self.p_flip = p_flip
-        self.color  = T.ColorJitter(brightness=0.3, contrast=0.3, saturation=0.2, hue=0.05)
+        self.scale_range = scale_range
+        self.color = T.ColorJitter(brightness=0.3, contrast=0.3, saturation=0.2, hue=0.05)
+        self.blur = T.GaussianBlur(kernel_size=(5, 5), sigma=(0.1, 2.0))
+        self.erase = T.RandomErasing(p=0.5, scale=(0.02, 0.2), ratio=(0.3, 3.3), value=0.5)
 
     def __call__(
         self,
@@ -114,15 +118,40 @@ class DetectionAugment:
     ) -> tuple[torch.Tensor, torch.Tensor]:
         _, H, W = image.shape
 
-        # Color jitter (image only)
+        # 1. Color jitter
         image = self.color(image)
 
-        # Random horizontal flip
+        # 2. Scale Jitter (Random Zoom Out)
+        s = random.uniform(*self.scale_range)
+        if s < 1.0:
+            new_h, new_w = int(H * s), int(W * s)
+            # Resize
+            image = F.interpolate(image.unsqueeze(0), size=(new_h, new_w), mode="bilinear", align_corners=False).squeeze(0)
+            # Center Pad back to original resolution
+            pad_h, pad_w = H - new_h, W - new_w
+            dx, dy = pad_w // 2, pad_h // 2
+            image = F.pad(image, (dx, pad_w - dx, dy, pad_h - dy), value=0.5) # Gray pad
+            
+            # Update boxes
+            if boxes.numel() > 0:
+                boxes = boxes * s
+                boxes[:, [0, 2]] += dx
+                boxes[:, [1, 3]] += dy
+
+        # 3. Random horizontal flip
         if random.random() < self.p_flip:
             image = TF.hflip(image)
             if boxes.numel() > 0:
                 x1 = W - boxes[:, 2]
                 x2 = W - boxes[:, 0]
                 boxes = torch.stack([x1, boxes[:, 1], x2, boxes[:, 3]], dim=1)
+
+        # 4. Gaussian Blur (p=0.3) - Kernel 5x5, Sigma 0.1-2.0
+        if random.random() < 0.3:
+            image = self.blur(image)
+
+        # 5. Random Erasing (p=0.5) - Scale 0.02-0.2
+        # Applied last to ensure patches cover final synthesized features
+        image = self.erase(image)
 
         return image, boxes

@@ -25,10 +25,21 @@ import webdataset as wds
 from PIL import Image
 from torch.utils.data import DataLoader
 
-_CLASS_IDS = {1: 1, 2: 2, 3: 3}   # COCO category_id -> 1=car, 2=ped, 3=truck (0 reserved for PyTorch Background)
+_CLASS_IDS = {
+    1: 1,   # Car        -> Car
+    2: 2,   # Pedestrian -> Pedestrian
+    3: 3,   # Truck      -> Truck
+}
+
+_HAS_LOGGED_SAMPLE = False
 
 IMG_MEAN = [0.485, 0.456, 0.406]
 IMG_STD  = [0.229, 0.224, 0.225]
+
+IMG_MEAN = [0.485, 0.456, 0.406]
+IMG_STD  = [0.229, 0.224, 0.225]
+
+LUMINANCE_TARGET = 0.45 # Standard KITTI Mean
 
 
 # ---------------------------------------------------------------------------
@@ -63,46 +74,30 @@ def _drago_tonemap(img_np: np.ndarray, bias: float = 0.85) -> np.ndarray:
     adapt  = np.log(2.0 + 8.0 * (L_w ** log_b))
 
     L_d = (L_max / max(denom, 1e-6)) * (numer / np.maximum(adapt, 1e-6))
-    L_d = np.nan_to_num(L_d, nan=0.0, posinf=1.0, neginf=0.0)  # AMP-safe: prevent NaN gradient collapse
+    L_d = np.nan_to_num(L_d, nan=0.0, posinf=1.0, neginf=0.0)
     return np.clip(L_d, 0.0, 1.0)
+
+
+def _adjust_luminance(img_np: np.ndarray, target: float = 0.45) -> np.ndarray:
+    """Closes the statistical gap via multiplicative scaling (Contrast Preserving)."""
+    curr_mean = np.maximum(np.mean(img_np), 1e-6)
+    # Multiplicative scaling preserves local contrast ratios better than additive shifts.
+    scale = target / curr_mean
+    return np.clip(img_np * scale, 0.0, 1.0)
 
 
 def _apply_level_physics(img_np: np.ndarray, level: str) -> np.ndarray:
     """Route to the correct physics pipeline based on BTL level."""
     if level == "L1":
-        return _linear_exposure(img_np)
+        # Season 2: Mild tonemapping for L1 to handle PBR specular spikes
+        img_np = _drago_tonemap(img_np, bias=0.90)
     elif level == "L2":
-        return _drago_tonemap(img_np, bias=0.85)
+        img_np = _drago_tonemap(img_np, bias=0.85)
     else:   # L3 — adverse weather, no additional tonemapping (preserve raw appearance)
-        return np.clip(img_np, 0.0, 1.0)
-
-
-# ---------------------------------------------------------------------------
-# Letterbox Resize (Aspect-ratio preserving)
-# ---------------------------------------------------------------------------
-
-def _letterbox(
-    img: Image.Image,
-    target_size: tuple[int, int],
-) -> tuple[Image.Image, float, int, int]:
-    """
-    Resize image while preserving aspect ratio and adding padding (Letterbox).
-    target_size: (H, W)
-    Returns: (padded_img, scale, offset_x, offset_y)
-    """
-    w, h    = img.size
-    th, tw  = target_size
-    scale   = min(tw / w, th / h)
-    nw, nh  = int(w * scale), int(h * scale)
+        img_np = np.clip(img_np, 0.0, 1.0)
     
-    img_resized = img.resize((nw, nh), Image.BILINEAR)
-    padded_img  = Image.new("RGB", (tw, th), (0, 0, 0))
-    
-    offset_x = (tw - nw) // 2
-    offset_y = (th - nh) // 2
-    
-    padded_img.paste(img_resized, (offset_x, offset_y))
-    return padded_img, scale, offset_x, offset_y
+    # Season 2: Normalize global mean to KITTI baseline (~0.45)
+    return _adjust_luminance(img_np, target=LUMINANCE_TARGET)
 
 
 # ---------------------------------------------------------------------------
@@ -114,6 +109,7 @@ def _decode_sample(
     target_size: tuple[int, int],
     level: str,
     verified_ids: Optional[set[str]] = None,
+    multi_crop: Optional[object] = None,
 ) -> Optional[dict]:
     """
     Decode a raw WebDataset sample into tensors.
@@ -128,49 +124,89 @@ def _decode_sample(
 
     # --- RGB ---
     img = Image.open(io.BytesIO(sample["rgb.png"])).convert("RGB")
-    img, scale, ox, oy = _letterbox(img, target_size)
-
-    img_np = np.array(img, dtype=np.float32) / 255.0   # [th, tw, 3]
+    orig_w, orig_h = img.size
     
-    # NaN Shield: sanitise pixels before level-specific physics or normalization
-    if not np.isfinite(img_np).all():
-        img_np = np.nan_to_num(img_np, nan=0.0, posinf=1.0, neginf=0.0)
+    # Season 2: Remove Custom Letterboxing (Handled by Model Transform)
+    img_final = img
+    sx = sy = 1.0 # identity
+    dx = dy = 0 
 
+    img_np = np.array(img_final, dtype=np.float32) / 255.0
+    
+    # Season 2: Bridge domain gap via Level Physics (Tonemapping + Luminance)
     img_np = _apply_level_physics(img_np, level)
-    img_t  = TF.normalize(
-        torch.from_numpy(img_np).permute(2, 0, 1),
-        IMG_MEAN, IMG_STD,
-    )
+
+    # DINO Multi-Crop logic (Season 2: Relocated to CPU workers)
+    if multi_crop is not None:
+        # Returns [global_crop, local_1, ..., local_n] as tensors
+        img_t = multi_crop(img_final) 
+    else:
+        img_t  = TF.normalize(
+            torch.from_numpy(img_np).permute(2, 0, 1),
+            IMG_MEAN, IMG_STD,
+        )
 
     # --- Annotations ---
-    ann = json.loads(sample["ann.json"])
-    boxes, labels = [], []
-    for a in ann.get("annotations", []):
+    # COCO-style: [{ "bbox": [x, y, w, h], "category_id": 1, ... }]
+    try:
+        ann = json.loads(sample["ann.json"])
+    except (json.JSONDecodeError, TypeError):
+        return None  # Corrupt sample
+
+    # Season 2: Standardized BTL shards are 1=Car, 2=Ped, 3=Truck.
+
+    # Handle variation: list of annotations vs single annotation dict (RDS) vs Nested Dict (UrbanSyn)
+    if isinstance(ann, dict):
+        if "annotations" in ann:
+            ann = ann["annotations"]
+        else:
+            ann = [ann]
+    elif not isinstance(ann, list):
+        return None
+
+    boxes, labels, meta_occ, meta_trunc = [], [], [], []
+    global _HAS_LOGGED_SAMPLE
+    debug_str = ""
+
+    for a in ann:
+        if not isinstance(a, dict): continue
         cat = a.get("category_id", -1)
         if cat not in _CLASS_IDS:
             continue
-        x, y, w, h = a["bbox"]
-        # Apply scaling and offset from letterbox
-        x1, y1 = x * scale + ox, y * scale + oy
-        x2, y2 = (x + w) * scale + ox, (y + h) * scale + oy
-        if x2 - x1 < 2 or y2 - y1 < 2:
-            continue
-        boxes.append([x1, y1, x2, y2])
-        labels.append(_CLASS_IDS[cat])
+        
+        # Synthetic box format is typically [x, y, w, h] in standardized BTL shards
+        bbox = a.get("bbox", [])
+        if len(bbox) < 4: continue
+        x, y, w, h = bbox
+        
+        # Season 2: Standardize to XYXY [x1, y1, x2, y2] for Metric & Torchvision Parity
+        x1, y1 = x, y
+        x2, y2 = x + w, y + h
 
-    boxes_t  = torch.tensor(boxes,  dtype=torch.float32) if boxes  else torch.zeros((0, 4))
-    labels_t = torch.tensor(labels, dtype=torch.long)    if labels else torch.zeros(0, dtype=torch.long)
+        # Apply scaling and padding offsets (Standardized at 1.0/0.0 for Pilots)
+        x1_p, y1_p = x1 * sx + dx, y1 * sy + dy
+        x2_p, y2_p = x2 * sx + dx, y2 * sy + dy
+        
+        if x2_p - x1_p < 2 or y2_p - y1_p < 2:
+            continue
+            
+        boxes.append([x1_p, y1_p, x2_p, y2_p])
+        labels.append(_CLASS_IDS[cat])
+        meta_occ.append(a.get("occlusion", 0))
+        meta_trunc.append(a.get("truncation", 0.0))
+
+    target = {
+        "boxes":  torch.tensor(boxes,  dtype=torch.float32) if boxes  else torch.zeros((0, 4)),
+        "labels": torch.tensor(labels, dtype=torch.long)    if labels else torch.zeros(0, dtype=torch.long),
+        "occlusions": torch.tensor(meta_occ, dtype=torch.long) if meta_occ else torch.zeros(0, dtype=torch.long),
+        "truncations": torch.tensor(meta_trunc, dtype=torch.float32) if meta_trunc else torch.zeros(0, dtype=torch.float32)
+    }
 
     # --- LiDAR (L3 only) ---
     lidar_t = None
     if "lidar.npz" in sample:
         buf  = np.load(io.BytesIO(sample["lidar.npz"]))
         keys = list(buf.keys())
-        # Support three layouts:
-        #   "xyz"  — pre-processed [N, 3] float32 array + optional "feat"
-        #   flat   — homogeneous float32 array  [N, C]
-        #   struct — RDS structured dtype e.g. [('X','f4'),('Y','f4'),'Z','INTENSITY',...]
-        #            .astype(np.float32) crashes on structured dtypes (Bug fix 2026-04-03)
         if "xyz" in keys:
             xyz  = buf["xyz"].astype(np.float32)
             feat = buf.get("feat", np.zeros((xyz.shape[0], 4), np.float32))
@@ -178,46 +214,50 @@ def _decode_sample(
         else:
             arr = buf[keys[0]]
             if arr.dtype.names is not None:
-                # RDS native structured array — manually stack geometry + colour fields
                 _RDS_FIELDS = ["X", "Y", "Z", "INTENSITY", "R", "G", "B"]
-                cols = [arr[f].astype(np.float32)
-                        for f in _RDS_FIELDS if f in arr.dtype.names]
-                pts = np.stack(cols, axis=1)          # [N, 7]
+                cols = [arr[f].astype(np.float32) for f in _RDS_FIELDS if f in arr.dtype.names]
+                pts = np.stack(cols, axis=1)
             else:
-                pts = arr.astype(np.float32)          # already homogeneous
-        lidar_t = torch.from_numpy(pts)   # [N, 7]
+                pts = arr.astype(np.float32)
+        lidar_t = torch.from_numpy(pts)
 
     meta = json.loads(sample.get("meta.json", "{}"))
-    meta["level"] = level   # ensure level is always in meta
+    meta["level"] = level
 
     return {
         "image":  img_t,
-        "boxes":  boxes_t,
-        "labels": labels_t,
+        "boxes":  target["boxes"],
+        "labels": target["labels"],
+        "occlusions": target["occlusions"],
+        "truncations": target["truncations"],
         "lidar":  lidar_t,
         "meta":   meta,
     }
 
-
-def _collate(batch: list[dict]) -> dict:
-    # Filter out None samples (dropped by L3 verification gate)
+def _collate(batch: list[dict]) -> tuple[list[torch.Tensor], list[dict]]:
+    """
+    Season 2 Modernized Collate:
+    Returns (List[Images], List[Targets]) to leverage Faster R-CNN's 
+    native GeneralizedRCNNTransform and multi-scale jitter.
+    """
     batch = [b for b in batch if b is not None]
     if not batch:
-        return {
-            "images": torch.zeros((0, 3, 1, 1), dtype=torch.float32),
-            "boxes": [],
-            "labels": [],
-            "lidar": [],
-            "meta": []
-        }
+        return [], []
 
-    return {
-        "images":  torch.stack([b["image"] for b in batch]),
-        "boxes":   [b["boxes"]  for b in batch],
-        "labels":  [b["labels"] for b in batch],
-        "lidar":   [b["lidar"]  for b in batch],
-        "meta":    [b["meta"]   for b in batch],
-    }
+    images = [b["image"] for b in batch]
+    targets = []
+    
+    for b in batch:
+        t = {
+            "boxes":  b["boxes"], 
+            "labels": b["labels"],
+            "occlusions": b["occlusions"],
+            "truncations": b["truncations"],
+            "meta": b["meta"]
+        }
+        targets.append(t)
+
+    return images, targets
 
 
 # ---------------------------------------------------------------------------
@@ -231,13 +271,18 @@ def make_loader(
     batch_size:     int,
     num_workers:    int = 4,
     shuffle_buffer: int = 1000,
+    pin_memory:     bool = True,
+    persistent_workers: bool = True,
+    steps_per_epoch: Optional[int] = None,
+    multi_crop:     Optional[object] = None,
 ) -> DataLoader:
     """
     Build a WebDataset streaming DataLoader with DDP node-splitting.
 
-    tar_paths   : local shard paths (btl_phase0_engine output)
-    target_size : (H, W) to resize images to
-    level       : "L1" | "L2" | "L3" — selects physics pipeline
+    tar_paths       : local shard paths (btl_phase0_engine output)
+    target_size     : (H, W) to resize images to
+    level           : "L1" | "L2" | "L3" — selects physics pipeline
+    steps_per_epoch : if set, forces exactly this many batches per epoch (crucial for DDP)
     """
     # L3 Verification Gate: Load verified IDs if they exist in the cohort directory
     verified_ids = None
@@ -245,10 +290,9 @@ def make_loader(
         try:
             from pathlib import Path
             # Assume verified_annotations.json is sibling to the TAR shard folder
-            # or in the parent (Datasets/cache/btl/phase0_final/L3/)
             shard_dir = Path(tar_paths[0]).parent
             va_path   = shard_dir / "verified_annotations.json"
-            if not va_path.exists(): # Fallback for RDS structure
+            if not va_path.exists():
                va_path = shard_dir.parent / "L3" / "verified_annotations.json"
 
             if va_path.exists():
@@ -259,22 +303,33 @@ def make_loader(
                     for a in va["annotations"]
                     if a.get("m1m2_verified", False)
                 }
-                # Log only on main process (inferred by world_size later, but safe to import log here if added)
-                # print(f"[L3 GATE] Loaded {len(verified_ids)} verified IDs from {va_path.name}")
         except Exception:
             pass
 
+    # Season 2 Stability: Switch to resampled=True if in DDP or steps_per_epoch is set
+    # This ensures an infinite stream that we can then precisely slice.
+    import torch.distributed as dist
+    is_ddp = dist.is_initialized()
+    rs = True if (steps_per_epoch is not None or is_ddp) else False
+
     dataset = (
-        wds.WebDataset(tar_paths, nodesplitter=wds.split_by_node, shardshuffle=True)
+        wds.WebDataset(tar_paths, resampled=rs, nodesplitter=wds.split_by_node, empty_check=False)
+        .compose(wds.split_by_worker)
         .shuffle(shuffle_buffer)
-        .map(lambda s: _decode_sample(s, target_size, level, verified_ids=verified_ids))
+        .map(lambda s: _decode_sample(s, target_size, level, verified_ids=verified_ids, multi_crop=multi_crop))
     )
+
+    if steps_per_epoch is not None:
+        # Season 2: with_epoch expects SAMPLE count. To get N batches, we need N * batch_size samples.
+        dataset = dataset.with_epoch(steps_per_epoch * batch_size)
+
     return DataLoader(
         dataset,
         batch_size=batch_size,
         num_workers=num_workers,
         collate_fn=_collate,
-        pin_memory=True,
-        drop_last=True,
-        persistent_workers=num_workers > 0,
+        pin_memory=pin_memory,
+        drop_last=True if steps_per_epoch is None else False,
+        persistent_workers=persistent_workers if num_workers > 0 else False,
+        prefetch_factor=4 if num_workers > 0 else None,
     )

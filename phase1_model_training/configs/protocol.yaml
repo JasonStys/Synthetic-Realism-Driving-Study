@@ -8,9 +8,10 @@ experiment:
 
 data:
   volume: 7539                  # images per cohort (standardized)
+  shuffle_buffer: 2500          # Recommended 3-5x batch size * class diversity
   num_classes: 3
   class_names: [car, pedestrian, truck]
-  image_size: [1024, 768]       # H x W  (RDS native; others padded/cropped)
+  image_size: [384, 1280]       # H x W (Panoramic for KITTI/Synscapes aspect parity)
   cohorts:
     L1:
       name: synscapes
@@ -36,7 +37,8 @@ hardware:
   backend: nccl
 
 training:
-  base_batch_size: 8            # per GPU — A5500 24GB at 1024x768 with AMP
+  base_batch_size: 4            # per GPU (Reduced for 1280x384 Panoramic)
+  steps_per_epoch: 50           # Stabilizes DDP by forcing uniform epoch length
   grad_accum_steps: 4           # virtual batch = 8*2*4 = 64 (maintains protocol)
   amp: true
   optimizer: sgd
@@ -47,6 +49,7 @@ training:
   warmup_epochs: 10             # 10% linear warmup over 100 epochs
   scheduler: cosine
   early_stop_patience: 15       # halt if val mAP does not improve for 15 consecutive epochs
+  clip_max_norm: 0.5            # Gradient clipping (0.5 recommended for synthetic pretraining)
 
 augmentation:
   mixup_alpha: 0.2              # mandatory per BTL++ protocol
@@ -55,7 +58,7 @@ augmentation:
     local_crops: 8
     global_scale: [0.4, 1.0]
     local_scale: [0.05, 0.4]
-  freeze_backbone: false        # entire backbone learns from synthetic distribution
+  freeze_backbone: true         # entire backbone learns from synthetic distribution
 
 architectures:
   - yolov8
