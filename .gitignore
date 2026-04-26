@@ -45,6 +45,10 @@ Thumbs.db
 # Root-level PyTorch / Ultralytics checkpoints (large binaries)
 /*.pt
 
+# Large compressed binaries / weights
+*.zip
+*.pth
+
 # Root-level scratch exports (notebooks, one-off plots)
 /output.png
 
@@ -64,17 +68,21 @@ phase0_data_prep/hf_phase0_progress.json
 
 # logs (training / Slurm / streamlit — keep locally, do not version)
 *.log
+*.out
 upload_log*.txt
 # HPC pilot / ad-hoc logs (machine-specific)
 pilot_*.log
 pilot_*.log.*
 pilot_*.out
 nohup.out
+hpc_ui/streamlit*.log
 # stray empty file sometimes created at repo root by mistake
 /scp
 
 # Phase 1 training runs (Ultralytics / local checkpoints)
 phase1_model_training/outputs/
+phase1_model_training/train/train_synth/results/
+phase1_model_training/train/results/
 
 # Phase 2 generative outputs (mock artifacts, generated images)
 phase2_generative/outputs/
