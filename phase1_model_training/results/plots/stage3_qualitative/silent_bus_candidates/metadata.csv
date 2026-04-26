@@ -1,0 +1,6 @@
+candidate_idx,image_id,file_name,bus_area_px2,n_coco_trucks,red_x,red_y,red_w,red_h,output_png
+0,1683,Datasets/synthetic/RealDriveSim/images__adverse_weather_batch_1/rgb/scene_000086/CS_FRONT/000000000000000045.png,551925.0,4,96.0,117.0,825.0,669.0,silent_bus_candidate_00.png
+1,419,Datasets/synthetic/RealDriveSim/images__adverse_weather_batch_1/rgb/scene_000020/CS_FRONT/000000000000000205.png,308165.0,2,23.0,276.0,715.0,431.0,silent_bus_candidate_01.png
+2,417,Datasets/synthetic/RealDriveSim/images__adverse_weather_batch_1/rgb/scene_000020/CS_FRONT/000000000000000185.png,293290.0,2,52.0,279.0,695.0,422.0,silent_bus_candidate_02.png
+3,1769,Datasets/synthetic/RealDriveSim/images__adverse_weather_batch_1/rgb/scene_000090/CS_FRONT/000000000000000105.png,79488.0,3,0.0,402.0,432.0,184.0,silent_bus_candidate_03.png
+4,81,Datasets/synthetic/RealDriveSim/images__adverse_weather_batch_1/rgb/scene_000004/CS_FRONT/000000000000000025.png,30360.0,1,1687.0,414.0,165.0,184.0,silent_bus_candidate_04.png

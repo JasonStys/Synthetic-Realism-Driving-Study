@@ -97,3 +97,7 @@ mlruns/
 
 # Jupyter notebook checkpoints
 .ipynb_checkpoints/
+
+# Local/cache artifacts
+phase0_data_prep/fid_cache/
+*.npz

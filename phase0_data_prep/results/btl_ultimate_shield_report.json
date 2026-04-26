@@ -1,71 +1,71 @@
 {
   "verdict": "NO-GO",
-  "gates_pass": 77,
-  "gates_fail": 12,
+  "gates_pass": 76,
+  "gates_fail": 13,
   "gates_warn": 1,
   "gates_total": 90,
-  "shield_time_s": 4.39,
+  "shield_time_s": 11.62,
   "gates": [
     {
       "label": "CUDA available",
-      "pass": true,
-      "detail": "torch.cuda.is_available() == True",
+      "pass": false,
+      "detail": "torch not installed or CUDA absent",
       "deferred": false,
-      "source_hint": ""
+      "source_hint": "CUDA_VISIBLE_DEVICES / CUDA driver installation"
     },
     {
       "label": "GPU count >= 2",
       "pass": false,
-      "detail": "Detected 1 GPU(s)",
-      "deferred": false,
-      "source_hint": "CUDA_VISIBLE_DEVICES"
-    },
-    {
-      "label": "DINOMultiCrop augment imports",
-      "pass": true,
-      "detail": "augment.DINOMultiCrop + mixup_batch imported",
+      "detail": "SKIP \u2014 CUDA unavailable",
       "deferred": false,
       "source_hint": ""
     },
     {
-      "label": "DINOMultiCrop: 1 global + 8 local = 9 views",
-      "pass": true,
-      "detail": "produced 9 views",
+      "label": "DINOMultiCrop augment imports",
+      "pass": false,
+      "detail": "SKIP \u2014 CUDA unavailable",
+      "deferred": false,
+      "source_hint": ""
+    },
+    {
+      "label": "DINOMultiCrop: 1 global + 8 local views",
+      "pass": false,
+      "detail": "SKIP \u2014 CUDA unavailable",
       "deferred": false,
       "source_hint": ""
     },
     {
       "label": "DINO AMP canary forward completes without OOM",
       "pass": false,
-      "detail": "canary forward failed (model=unavailable)",
+      "detail": "SKIP \u2014 CUDA unavailable",
       "deferred": false,
       "source_hint": ""
     },
     {
-      "label": "Peak VRAM GPU0 < 95%",
+      "label": "Peak VRAM GPU0 < 95% during Mixup/multicrop",
       "pass": false,
-      "detail": "SKIP \u2014 canary failed",
+      "detail": "SKIP \u2014 CUDA unavailable",
       "deferred": false,
       "source_hint": ""
     },
     {
-      "label": "VRAM safety buffer GPU0",
+      "label": "VRAM safety buffer GPU0 > 3072 MB",
       "pass": false,
-      "detail": "SKIP \u2014 canary failed",
+      "detail": "SKIP \u2014 CUDA unavailable",
       "deferred": false,
       "source_hint": ""
     },
     {
-      "label": "Peak VRAM GPU1 < 95%",
+      "label": "Peak VRAM GPU1 < 95% during Mixup/multicrop",
       "pass": false,
-      "detail": "SKIP \u2014 only 1 GPU detected",
+      "detail": "SKIP \u2014 CUDA unavailable",
       "deferred": false,
       "source_hint": ""
     },
     {
-      "label": "VRAM safety buffer GPU1",
+      "label": "VRAM safety buffer GPU1 > 3072 MB",
       "pass": false,
-      "detail": "SKIP \u2014 only 1 GPU detected",
+      "detail": "SKIP \u2014 CUDA unavailable",
       "deferred": false,
       "source_hint": ""
     },
@@ -156,7 +156,7 @@
     {
       "label": "GradScaler initial scale > 0",
       "pass": true,
-      "detail": "GradScaler().get_scale() = 65536",
+      "detail": "GradScaler().get_scale() = 1",
       "deferred": false,
       "source_hint": ""
     },
@@ -170,42 +170,42 @@
     {
       "label": "CUDA device count >= 2",
       "pass": false,
-      "detail": "1 GPU(s) detected",
+      "detail": "0 GPU(s) detected",
       "deferred": false,
       "source_hint": "CUDA_VISIBLE_DEVICES"
     },
     {
       "label": "torch.distributed NCCL backend available",
-      "pass": false,
-      "detail": "NCCL not built into this PyTorch",
+      "pass": true,
+      "detail": "dist.is_nccl_available() == True",
       "deferred": false,
-      "source_hint": "pip install torch with NCCL support"
+      "source_hint": ""
     },
     {
       "label": "NCCL version >= 2.x",
-      "pass": false,
-      "detail": "nccl=unavailable",
+      "pass": true,
+      "detail": "nccl=2.19.3",
       "deferred": false,
-      "source_hint": "PyTorch NCCL build"
+      "source_hint": ""
     },
     {
       "label": "GPU 0 \u2192 GPU 1 P2P access",
       "pass": false,
-      "detail": "SKIP \u2014 only 1 GPU(s)",
+      "detail": "SKIP \u2014 only 0 GPU(s)",
       "deferred": false,
       "source_hint": ""
     },
     {
       "label": "GPU 1 \u2192 GPU 0 P2P access",
       "pass": false,
-      "detail": "SKIP \u2014 only 1 GPU(s)",
+      "detail": "SKIP \u2014 only 0 GPU(s)",
       "deferred": false,
       "source_hint": ""
     },
     {
       "label": "Backbone SHA-256 deterministic across identical seeds",
       "pass": true,
-      "detail": "build1=b70dd8408101... build2=b70dd8408101... IDENTICAL",
+      "detail": "build1=bc5f707bea78... build2=bc5f707bea78... IDENTICAL",
       "deferred": false,
       "source_hint": ""
     },
@@ -226,21 +226,21 @@
     {
       "label": "L1 COCO JSON exists",
       "pass": true,
-      "detail": "F:\\vscode\\Synthetic_Realism_Study\\Datasets\\cache\\btl\\phase0_final\\synscapes\\train_coco.json",
+      "detail": "/home/peter337/projects/Synthetic-Realism-Study/Datasets/cache/btl/phase0_final/synscapes/train_coco.json",
       "deferred": false,
       "source_hint": ""
     },
     {
       "label": "L2 COCO JSON exists",
       "pass": true,
-      "detail": "F:\\vscode\\Synthetic_Realism_Study\\Datasets\\cache\\btl\\phase0_final\\urbansyn\\train_coco.json",
+      "detail": "/home/peter337/projects/Synthetic-Realism-Study/Datasets/cache/btl/phase0_final/urbansyn/train_coco.json",
       "deferred": false,
       "source_hint": ""
     },
     {
       "label": "L3 COCO JSON exists",
       "pass": true,
-      "detail": "F:\\vscode\\Synthetic_Realism_Study\\Datasets\\cache\\btl\\phase0_final\\realdrivesim\\train_coco.json",
+      "detail": "/home/peter337/projects/Synthetic-Realism-Study/Datasets/cache/btl/phase0_final/realdrivesim/train_coco.json",
       "deferred": false,
       "source_hint": ""
     },
@@ -289,21 +289,21 @@
     {
       "label": "L1 Large_Vehicle > 18500 (Silent Tram patch confirmed)",
       "pass": true,
-      "detail": "L1 LV=26459  (must exceed pre-tram-fix floor 18500 \u2014 Silent Tram fix verified)",
+      "detail": "L1 LV=21795  (must exceed pre-tram-fix floor 18500 \u2014 Silent Tram fix verified)",
       "deferred": false,
       "source_hint": ""
     },
     {
       "label": "L2 Large_Vehicle > 2300 (Silent Truck patch confirmed)",
       "pass": true,
-      "detail": "L2 LV=5384  (must exceed pre-truck-fix floor 2300 \u2014 Silent Truck fix verified)",
+      "detail": "L2 LV=2747  (must exceed pre-truck-fix floor 2300 \u2014 Silent Truck fix verified)",
       "deferred": false,
       "source_hint": ""
     },
     {
       "label": "L3 Large_Vehicle > 10000",
       "pass": true,
-      "detail": "L3 LV=13249  (required > 10000)",
+      "detail": "L3 LV=12829  (required > 10000)",
       "deferred": false,
       "source_hint": ""
     },
@@ -317,35 +317,35 @@
     {
       "label": "L1 scale alignment: adj median within \u00b15.0% of 3632 px\u00b2",
       "pass": true,
-      "detail": "measured=1725  sf=1.4509  adj=3632.0  dev=0.00%",
+      "detail": "measured=1684  sf=1.4686  adj=3632.0  dev=0.00%",
       "deferred": false,
       "source_hint": ""
     },
     {
       "label": "L2 scale alignment: adj median within \u00b15.0% of 3632 px\u00b2",
       "pass": true,
-      "detail": "measured=2040  sf=1.3343  adj=3632.0  dev=0.00%",
+      "detail": "measured=2010  sf=1.3442  adj=3632.0  dev=0.00%",
       "deferred": false,
       "source_hint": ""
     },
     {
       "label": "L3 scale alignment: adj median within \u00b15.0% of 3632 px\u00b2",
       "pass": true,
-      "detail": "measured=2254  sf=1.2694  adj=3632.0  dev=0.00%",
+      "detail": "measured=1813  sf=1.4154  adj=3632.0  dev=0.00%",
       "deferred": false,
       "source_hint": ""
     },
     {
       "label": "JSD L1 vs L2 < 0.1",
       "pass": true,
-      "detail": "JSD=0.01121  (limit 0.1)",
+      "detail": "JSD=0.01592  (limit 0.1)",
       "deferred": false,
       "source_hint": ""
     },
     {
       "label": "JSD L3 vs L2 < 0.1",
       "pass": true,
-      "detail": "JSD=0.01497  (limit 0.1)",
+      "detail": "JSD=0.00882  (limit 0.1)",
       "deferred": false,
       "source_hint": ""
     },
@@ -359,7 +359,7 @@
     {
       "label": "lidar_projection.py exists",
       "pass": true,
-      "detail": "F:\\vscode\\Synthetic_Realism_Study\\phase1_model_training\\train\\lidar_projection.py",
+      "detail": "/home/peter337/projects/Synthetic-Realism-Study/phase1_model_training/train/lidar_projection.py",
       "deferred": false,
       "source_hint": ""
     },
@@ -401,7 +401,7 @@
     {
       "label": "L3 pedestrian count > pre-fix baseline 59,222",
       "pass": true,
-      "detail": "current=68,633  pre-fix=59,222  recovered=+9,411",
+      "detail": "current=110,028  pre-fix=59,222  recovered=+50,806",
       "deferred": false,
       "source_hint": ""
     },
@@ -456,10 +456,10 @@
     },
     {
       "label": "MLflow local tracking URI + test log succeeds",
-      "pass": false,
-      "detail": "test log failed",
+      "pass": true,
+      "detail": "run_id=726dd6caa380...",
       "deferred": false,
-      "source_hint": "phase1_model_training/train/btl_stage1_foundation.py:_init_mlflow"
+      "source_hint": ""
     },
     {
       "label": "run_id sidecar write/read round-trip",
@@ -491,15 +491,15 @@
     },
     {
       "label": "Disk space >= 200 GB on workspace drive",
-      "pass": true,
-      "detail": "free=585.1 GB  (required >= 200 GB for 100-epoch stateful checkpoints)",
+      "pass": false,
+      "detail": "free=21.6 GB  (required >= 200 GB for 100-epoch stateful checkpoints)",
       "deferred": false,
-      "source_hint": ""
+      "source_hint": "Drive containing /home/peter337/projects/Synthetic-Realism-Study"
     },
     {
       "label": "Output weights dir exists / creatable",
       "pass": true,
-      "detail": "F:\\vscode\\Synthetic_Realism_Study\\phase1_model_training\\outputs\\weights",
+      "detail": "/home/peter337/projects/Synthetic-Realism-Study/phase1_model_training/outputs/weights",
       "deferred": false,
       "source_hint": ""
     },
@@ -513,7 +513,7 @@
     {
       "label": "btl_bridge_surgery.py exists",
       "pass": true,
-      "detail": "F:\\vscode\\Synthetic_Realism_Study\\phase1_model_training\\train\\btl_bridge_surgery.py",
+      "detail": "/home/peter337/projects/Synthetic-Realism-Study/phase1_model_training/train/btl_bridge_surgery.py",
       "deferred": false,
       "source_hint": ""
     },
@@ -534,7 +534,7 @@
     {
       "label": "YOLOv8 surgery: backbone SHA-256 unchanged",
       "pass": true,
-      "detail": "pre=7316f11dc3b1...  post=7316f11dc3b1...",
+      "detail": "pre=710aa6cd04a8...  post=710aa6cd04a8...",
       "deferred": false,
       "source_hint": ""
     },
@@ -555,7 +555,7 @@
     {
       "label": "Faster R-CNN surgery: backbone SHA-256 unchanged",
       "pass": true,
-      "detail": "pre=e76568759310...  post=e76568759310...",
+      "detail": "pre=2d6d6aecebd6...  post=2d6d6aecebd6...",
       "deferred": false,
       "source_hint": ""
     },
@@ -569,7 +569,7 @@
     {
       "label": "DINO surgery: backbone SHA-256 unchanged",
       "pass": true,
-      "detail": "pre=478b43c23e3f...  post=478b43c23e3f...",
+      "detail": "pre=22acb2688fc4...  post=22acb2688fc4...",
       "deferred": false,
       "source_hint": ""
     },
