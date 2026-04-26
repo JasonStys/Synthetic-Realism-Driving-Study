@@ -37,7 +37,7 @@ hardware:
   backend: nccl
 
 training:
-  base_batch_size: 4            # per GPU (Reduced for 1280x384 Panoramic)
+  base_batch_size: 2            # per GPU (Reduced for 1280x384 Panoramic)
   steps_per_epoch: 50           # Stabilizes DDP by forcing uniform epoch length
   grad_accum_steps: 4           # virtual batch = 8*2*4 = 64 (maintains protocol)
   amp: true

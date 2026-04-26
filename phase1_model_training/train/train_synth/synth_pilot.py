@@ -21,6 +21,9 @@ from btl_lightning import BTLLightningModule, BTLLightningDataModule, BTLLoggerC
 log = logging.getLogger("lightning.pytorch")
 
 def main():
+    # Season 2 HPC Stability: Use Tensor Cores for medium precision
+    torch.set_float32_matmul_precision('medium')
+    
     parser = argparse.ArgumentParser()
     parser.add_argument("--arch", type=str, required=True, choices=["faster_rcnn", "dino"])
     parser.add_argument("--level", type=str, required=True, choices=["L1", "L2", "L3"])
@@ -58,15 +61,6 @@ def main():
     )
 
     # 4. Micro-Pilot Configuration (Rapid Verification)
-    checkpoint_callback = ModelCheckpoint(
-        dirpath="weights",
-        filename=f"{args.arch}_{args.level}_pilot-{{epoch:02d}}-{{val/classification/mAP50:.2f}}",
-        monitor="val/classification/mAP50",
-        mode="max",
-        save_top_k=1,
-        auto_insert_metric_name=False
-    )
-    
     lr_monitor = LearningRateMonitor(logging_interval="step")
     logger = TensorBoardLogger("tb_logs", name=f"pilot_{args.arch}_{args.level}")
 
@@ -80,7 +74,8 @@ def main():
         devices=torch.cuda.device_count(),
         strategy="ddp_find_unused_parameters_true",
         precision="16-mixed" if cfg["training"]["amp"] else "32",
-        callbacks=[checkpoint_callback, lr_monitor, BTLLoggerCallback(results_dir="results")],
+        enable_checkpointing=False, # Season 2: Bypass .pth saves for micro-pilots
+        callbacks=[lr_monitor, BTLLoggerCallback(results_dir="results")],
         logger=logger,
         val_check_interval=1.0, 
         log_every_n_steps=10

@@ -23,7 +23,12 @@ import torch
 import torchvision.transforms.functional as TF
 import webdataset as wds
 from PIL import Image
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Dataset
+from pathlib import Path
+from collections import defaultdict
+import logging
+
+log = logging.getLogger(__name__)
 
 _CLASS_IDS = {
     1: 1,   # Car        -> Car
@@ -108,8 +113,8 @@ def _decode_sample(
     sample: dict,
     target_size: tuple[int, int],
     level: str,
-    verified_ids: Optional[set[str]] = None,
-    multi_crop: Optional[object] = None,
+    verified_ids: Optional[set] = None,
+    augmenter: Optional[object] = None
 ) -> Optional[dict]:
     """
     Decode a raw WebDataset sample into tensors.
@@ -124,7 +129,6 @@ def _decode_sample(
 
     # --- RGB ---
     img = Image.open(io.BytesIO(sample["rgb.png"])).convert("RGB")
-    orig_w, orig_h = img.size
     
     # Season 2: Remove Custom Letterboxing (Handled by Model Transform)
     img_final = img
@@ -136,15 +140,8 @@ def _decode_sample(
     # Season 2: Bridge domain gap via Level Physics (Tonemapping + Luminance)
     img_np = _apply_level_physics(img_np, level)
 
-    # DINO Multi-Crop logic (Season 2: Relocated to CPU workers)
-    if multi_crop is not None:
-        # Returns [global_crop, local_1, ..., local_n] as tensors
-        img_t = multi_crop(img_final) 
-    else:
-        img_t  = TF.normalize(
-            torch.from_numpy(img_np).permute(2, 0, 1),
-            IMG_MEAN, IMG_STD,
-        )
+    img_t  = torch.from_numpy(img_np).permute(2, 0, 1)
+
 
     # --- Annotations ---
     # COCO-style: [{ "bbox": [x, y, w, h], "category_id": 1, ... }]
@@ -201,6 +198,11 @@ def _decode_sample(
         "occlusions": torch.tensor(meta_occ, dtype=torch.long) if meta_occ else torch.zeros(0, dtype=torch.long),
         "truncations": torch.tensor(meta_trunc, dtype=torch.float32) if meta_trunc else torch.zeros(0, dtype=torch.float32)
     }
+
+    if augmenter is not None:
+        img_t, target["boxes"] = augmenter(img_t, target["boxes"])
+        
+    img_t = TF.normalize(img_t, IMG_MEAN, IMG_STD)
 
     # --- LiDAR (L3 only) ---
     lidar_t = None
@@ -274,7 +276,7 @@ def make_loader(
     pin_memory:     bool = True,
     persistent_workers: bool = True,
     steps_per_epoch: Optional[int] = None,
-    multi_crop:     Optional[object] = None,
+    augmenter:      Optional[object] = None,
 ) -> DataLoader:
     """
     Build a WebDataset streaming DataLoader with DDP node-splitting.
@@ -316,7 +318,7 @@ def make_loader(
         wds.WebDataset(tar_paths, resampled=rs, nodesplitter=wds.split_by_node, empty_check=False)
         .compose(wds.split_by_worker)
         .shuffle(shuffle_buffer)
-        .map(lambda s: _decode_sample(s, target_size, level, verified_ids=verified_ids, multi_crop=multi_crop))
+        .map(lambda s: _decode_sample(s, target_size, level, verified_ids=verified_ids, augmenter=augmenter))
     )
 
     if steps_per_epoch is not None:
@@ -333,3 +335,92 @@ def make_loader(
         persistent_workers=persistent_workers if num_workers > 0 else False,
         prefetch_factor=4 if num_workers > 0 else None,
     )
+
+# ---------------------------------------------------------------------------
+# Real-world validation dataset (COCO JSON annotations)
+# ---------------------------------------------------------------------------
+
+class RealValDataset(Dataset):
+    def __init__(
+        self,
+        coco_json: Path,
+        image_root: Path,
+        target_size: tuple[int, int],
+        augmenter: Optional[object] = None,
+    ) -> None:
+        self.target_size = target_size
+        self.image_root  = image_root
+        self.augmenter   = augmenter
+
+        with open(coco_json) as f:
+            coco = json.load(f)
+
+        self.images = coco["images"]
+        self.ann_map = defaultdict(list)
+        for ann in coco.get("annotations", []):
+            if ann.get("category_id") in _CLASS_IDS:
+                self.ann_map[ann["image_id"]].append(ann)
+
+        if not self.images:
+            raise RuntimeError(f"No images found in {coco_json}")
+
+        log.info(f"RealValDataset: {len(self.images)} images from {coco_json}")
+
+    def __len__(self) -> int:
+        return len(self.images)
+
+    def __getitem__(self, idx: int) -> dict:
+        info = self.images[idx]
+        img_path = self.image_root / info["file_name"]
+
+        img = Image.open(img_path).convert("RGB")
+        orig_w, orig_h = img.size
+        H, W = self.target_size
+        img = img.resize((W, H), Image.BILINEAR)
+
+        sx = W / orig_w
+        sy = H / orig_h
+
+        # L1 linear exposure
+        img_np = np.array(img, dtype=np.float32) / 255.0
+        img_np = np.clip(img_np, 0.0, 1.0)
+        img_t  = torch.from_numpy(img_np).permute(2, 0, 1)
+        
+
+        boxes, labels = [], []
+        for ann in self.ann_map.get(info["id"], []):
+            x, y, w, h = ann["bbox"]
+            x1, y1 = x * sx, y * sy
+            x2, y2 = (x + w) * sx, (y + h) * sy
+            if x2 - x1 < 2 or y2 - y1 < 2:
+                continue
+            boxes.append([x1, y1, x2, y2])
+            labels.append(_CLASS_IDS[ann["category_id"]])
+
+        boxes_t  = torch.tensor(boxes,  dtype=torch.float32) if boxes  else torch.zeros((0, 4))
+        labels_t = torch.tensor(labels, dtype=torch.long)    if labels else torch.zeros(0, dtype=torch.long)
+
+        if self.augmenter is not None:
+            img_t, boxes_t = self.augmenter(img_t, boxes_t)
+
+        img_t = TF.normalize(img_t, IMG_MEAN, IMG_STD)
+
+        return {
+            "image":    img_t,
+            "boxes":    boxes_t,
+            "labels":   labels_t,
+            "image_id": info["id"],
+            "file_name": info["file_name"],
+        }
+
+
+def _collate_real(batch: list[dict]) -> tuple[list[torch.Tensor], list[dict]]:
+    images = [b["image"] for b in batch]
+    targets = []
+    for b in batch:
+        targets.append({
+            "boxes": b["boxes"],
+            "labels": b["labels"],
+            "meta": {"image_id": b["image_id"], "file_name": b["file_name"]}
+        })
+    return images, targets

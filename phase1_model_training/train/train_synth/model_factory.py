@@ -286,8 +286,8 @@ def _build_faster_rcnn(pretrained: bool = True, cascade_refine: bool = False, fr
         num_classes=NUM_CLASSES + 1,
         min_size=(400, 500, 600, 700, 800, 900, 1000),
         max_size=1920,
-        image_mean=[0.485, 0.456, 0.406],
-        image_std=[0.229, 0.224, 0.225],
+        image_mean=[0.0, 0.0, 0.0],
+        image_std=[1.0, 1.0, 1.0],
         rpn_anchor_generator=AnchorGenerator(
             ((32,), (64,), (128,), (256,), (512,)),
             ((0.5, 1.0, 2.0),) * 5
@@ -365,7 +365,7 @@ class _LocalDETR(nn.Module):
         )
         self.query_embed = nn.Embedding(self.NUM_QUERIES, H)
         self.tgt_label_embed = nn.Embedding(NUM_CLASSES + 1, H)
-        self.level_embed = nn.Parameter(torch.Tensor(3, H)) # 3 scales
+        self.level_embed = nn.Parameter(torch.Tensor(2, H)) # 2 scales (Stride 16, 32)
         self._init_weights()
 
     def _init_weights(self):
@@ -470,11 +470,12 @@ def _build_dino(pretrained: bool = True, freeze_backbone: bool = True) -> nn.Mod
             backbone.load_state_dict(torch.load(weights_path, map_location="cpu"))
     
     # Wrap backbone with FPN for MS-DINO
-    return_layers = {"layer2": "0", "layer3": "1", "layer4": "2"} # Strides 8, 16, 32
+    # Season 2: Remove Stride-8 (layer2) to mitigate attention dilution in global transformer
+    return_layers = {"layer3": "0", "layer4": "1"} # Strides 16, 32
     from torchvision.models._utils import IntermediateLayerGetter
     backbone_ms = IntermediateLayerGetter(backbone, return_layers=return_layers)
     
-    in_channels_list = [512, 1024, 2048]
+    in_channels_list = [1024, 2048]
     fpn = FeaturePyramidNetwork(in_channels_list, 256)
     
     # Force transformer logic to FP32 for stability
@@ -638,9 +639,8 @@ class _DETRLossWrapper(nn.Module):
             probs = F.softmax(logits, dim=-1)
             scores, target_labels = probs[..., :-1].max(-1)
             
-            # Step 1: Confidence threshold gate for cluster safety
-            # Season 2: Lowered to 0.01 for pilot diagnostic visibility
-            keep = scores > 0.01
+            # Season 2: Lowered to 0.005 for pilot diagnostic visibility (Mandate)
+            keep = scores > 0.005
             
             res_list = []
             for i in range(batch_size):
@@ -732,15 +732,26 @@ class _DETRLossWrapper(nn.Module):
 
     def _hungarian_matching(self, outputs, targets, size):
         from scipy.optimize import linear_sum_assignment
-        out_prob = F.softmax(outputs["pred_logits"], dim=-1); out_bbox = outputs["pred_boxes"]; bs = out_prob.shape[0]
+        # Season 2: Mathematically align matcher with Sigmoid Focal Loss
+        out_prob = outputs["pred_logits"][:, :, :-1].sigmoid() 
+        out_bbox = outputs["pred_boxes"]
+        bs = out_prob.shape[0]
         indices = []
         for i in range(bs):
-            tgt_ids = targets[i]["labels"] - 1; tgt_bbox = self._normalize_boxes(targets[i]["boxes"], size)
-            if len(tgt_ids) == 0: indices.append((torch.empty(0, dtype=torch.long), torch.empty(0, dtype=torch.long))); continue
-            cost_class = -out_prob[i][:, tgt_ids]; cost_bbox = torch.cdist(out_bbox[i], tgt_bbox, p=1)
+            tgt_ids = targets[i]["labels"] - 1
+            tgt_bbox = self._normalize_boxes(targets[i]["boxes"], size)
+            if len(tgt_ids) == 0: 
+                indices.append((torch.empty(0, dtype=torch.long), torch.empty(0, dtype=torch.long)))
+                continue
+            
+            # Focal Loss Cost Matrix Standard: -prob for positive samples
+            cost_class = -out_prob[i][:, tgt_ids]
+            cost_bbox = torch.cdist(out_bbox[i], tgt_bbox, p=1)
+            
             # Ensure GIoU consistency between training cost and evaluation
             cost_giou = -self._calculate_giou(self._box_cxcywh_to_xyxy(out_bbox[i]), self._box_cxcywh_to_xyxy(tgt_bbox))
-            # Season 2: Standard DINO coefficients (Class weight increased to 2.0 for faster convergence)
+            
+            # Season 2: Standard DINO coefficients (Class weight 2.0, BBox 5.0, GIoU 2.0)
             C = (2.0 * cost_class + 5.0 * cost_bbox + 2.0 * cost_giou).detach().cpu().numpy()
             src_idx, tgt_idx = linear_sum_assignment(C)
             indices.append((torch.as_tensor(src_idx, dtype=torch.long), torch.as_tensor(tgt_idx, dtype=torch.long)))
@@ -800,12 +811,16 @@ class _DETRLossWrapper(nn.Module):
         target_classes_onehot.scatter_(2, target_classes.unsqueeze(-1), 1)
         target_classes_onehot = target_classes_onehot[:, :, :-1] # Remove background class from one-hot for focal
         
-        # Focal weights (gamma=2.0, alpha=0.25)
-        prob = src_logits.sigmoid()
-        ce_loss = F.binary_cross_entropy_with_logits(src_logits[:, :, :-1], target_classes_onehot, reduction="none")
+        # Season 2 Stability: Force 3-channel slice for Focal Loss consistency (4 pred vs 3 target)
+        src_logits_foreground = src_logits[:, :, :-1]
+        prob = src_logits_foreground.sigmoid()
+        ce_loss = F.binary_cross_entropy_with_logits(src_logits_foreground, target_classes_onehot, reduction="none")
+        
+        # Focal weights (gamma=2.0)
         p_t = prob * target_classes_onehot + (1 - prob) * (1 - target_classes_onehot)
         loss_ce = ce_loss * ((1 - p_t) ** 2.0)
         
+        # Alpha weights
         alpha = 0.25
         alpha_t = alpha * target_classes_onehot + (1 - alpha) * (1 - target_classes_onehot)
         loss_ce = alpha_t * loss_ce

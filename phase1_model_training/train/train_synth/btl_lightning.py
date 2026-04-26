@@ -9,6 +9,7 @@ Stable framework for distributed DDP training. Implements:
   4. Precise HPC Checkpointing
 """
 
+import os
 import json
 import logging
 from pathlib import Path
@@ -23,10 +24,10 @@ import lightning as L
 from lightning.pytorch.callbacks import ModelCheckpoint, LearningRateMonitor, Callback
 from lightning.pytorch.loggers import TensorBoardLogger
 
-from dataset import make_loader
+from dataset import make_loader, RealValDataset, _collate_real
 from model_factory import build_model, DomainDiscriminator, NUM_CLASSES, nested_tensor_from_tensor_list
 from metrics import BTLMetrics
-from augment import DINOMultiCrop
+from augment import DetectionAugment
 
 log = logging.getLogger("lightning.pytorch")
 
@@ -37,6 +38,9 @@ log = logging.getLogger("lightning.pytorch")
 class BTLLightningModule(L.LightningModule):
     def __init__(self, cfg: dict, arch: str, level: str):
         super().__init__()
+        # Season 2 HPC Stability: Use Tensor Cores for medium precision
+        torch.set_float32_matmul_precision('medium')
+        
         self.save_hyperparameters()
         self.cfg = cfg
         self.arch = arch
@@ -69,6 +73,16 @@ class BTLLightningModule(L.LightningModule):
         # Season 2 Detection Audit buffers
         self.audit_counts = []
         self.audit_scores = []
+        self.audit_giou = []
+        self.val_predictions = []
+        
+        # Zero-shot Testing Buffers
+        self.test_metrics_kitti = None
+        self.test_metrics_cityscapes = None
+        self.test_metrics_bdd100k = None
+        self.test_predictions_kitti = []
+        self.test_predictions_cityscapes = []
+        self.test_predictions_bdd100k = []
 
     def forward(self, x):
         return self.model(x)
@@ -77,6 +91,16 @@ class BTLLightningModule(L.LightningModule):
         # Unpack Modernized Collate: (List[Tensors], List[Dicts])
         images, targets = batch
         
+        # Empty batch guard: prevent IndexError on images[0]
+        if not images or not targets:
+            return None
+            
+        for t in targets:
+            if "boxes" in t and len(t["boxes"]) > 0:
+                valid_idx = (t["boxes"][:, 2] > t["boxes"][:, 0]) & (t["boxes"][:, 3] > t["boxes"][:, 1])
+                t["boxes"] = t["boxes"][valid_idx]
+                t["labels"] = t["labels"][valid_idx]
+        
         # Manual Optimization Loop
         opts = self.optimizers()
         opt_detector = opts[0]
@@ -84,7 +108,7 @@ class BTLLightningModule(L.LightningModule):
         
         # Ensure metrics are initialized on the correct device
         if self.metrics is None:
-            self.metrics = BTLMetrics(self.device)
+            self.metrics = BTLMetrics(num_gpus=self.trainer.world_size).to(self.device)
         
         # 1. Main Detector Pass (with NaN protection)
         try:
@@ -105,9 +129,12 @@ class BTLLightningModule(L.LightningModule):
         # 2. Safety: Skip NaNs (Lightning handles non-finite loss natively, but we track skips)
         if not torch.isfinite(loss):
             self.stability_counter += 1
-            return None
+            # DDP Safety: Create a dummy loss connected to the graph to prevent ALLREDUCE deadlocks
+            loss = sum(p.sum() for p in self.model.parameters() if p.requires_grad) * 0.0
 
         # 4. Detector Update (Manual Accumulation Logic)
+        accum_steps = self.cfg.get("training", {}).get("grad_accum_steps", 1)
+        loss = loss / accum_steps
         self.manual_backward(loss)
         
         # Season 2 Hardening: Only step when we reach the accumulation threshold
@@ -116,6 +143,11 @@ class BTLLightningModule(L.LightningModule):
             self.clip_gradients(opt_detector, gradient_clip_val=1.0, gradient_clip_algorithm="norm")
             opt_detector.step()
             opt_detector.zero_grad()
+            # Manual optimization requires explicit scheduler stepping
+            sch = self.lr_schedulers()
+            if sch is not None:
+                if isinstance(sch, list): sch = sch[0]
+                sch.step()
 
         # 5. Domain Adaptation (UDA) Pass - Structural Implementation
         if opt_discriminator:
@@ -141,17 +173,19 @@ class BTLLightningModule(L.LightningModule):
                     category = "regression" if any(x in k for x in ["box", "giou", "iou"]) else "classification"
                     self.log(f"train/{category}/{k}", v, on_step=False, on_epoch=True, sync_dist=True, batch_size=b_size)
         
-        if batch_idx % 10 == 0:
+        # [HEARTBEAT] Execution Mandate
+        if self.trainer.is_global_zero and batch_idx % 10 == 0:
+            avg_loss = loss.item() if loss is not None else 0.0
+            print(f"[HEARTBEAT] Batch {batch_idx}/{self.trainer.num_training_batches} - Loss: {avg_loss:.4f}")
             sys.stdout.flush()
 
         return loss
 
     def on_train_epoch_end(self):
-        """Step scheduler and print readable telemetry summary."""
+        """Print readable telemetry summary."""
         sch = self.lr_schedulers()
         if sch is not None:
             if isinstance(sch, list): sch = sch[0]
-            sch.step()
             curr_lr = sch.get_last_lr()[0]
         else:
             curr_lr = self.cfg["training"]["lr"]
@@ -166,12 +200,19 @@ class BTLLightningModule(L.LightningModule):
 
     def validation_step(self, batch, batch_idx):
         if self.metrics is None:
-            self.metrics = BTLMetrics(self.device)
+            # Fix: Pass world_size (int) and move to device
+            self.metrics = BTLMetrics(num_gpus=self.trainer.world_size).to(self.device)
         images, targets = batch
         
         # 1. Validation Shield (Empty batch skip)
         if images is None or len(images) == 0:
             return None
+            
+        for t in targets:
+            if "boxes" in t and len(t["boxes"]) > 0:
+                valid_idx = (t["boxes"][:, 2] > t["boxes"][:, 0]) & (t["boxes"][:, 3] > t["boxes"][:, 1])
+                t["boxes"] = t["boxes"][valid_idx]
+                t["labels"] = t["labels"][valid_idx]
 
         # Validation uses global images only
         if isinstance(images[0], (list, tuple)):
@@ -186,19 +227,61 @@ class BTLLightningModule(L.LightningModule):
 
         outputs = self.model(val_images)
         
+        # Season 2: DINO Coordinate Hardening (normalized [cx,cy,w,h] to absolute [x1,y1,x2,y2])
+        if self.arch == "dino" and outputs:
+            if hasattr(val_images, "tensors"):
+                H, W = val_images.tensors.shape[-2:]
+            else:
+                H, W = val_images[0].shape[-2:]
+            for out in outputs:
+                if "boxes" in out and len(out["boxes"]) > 0:
+                    cx, cy, w, h = out["boxes"].unbind(-1)
+                    out["boxes"] = torch.stack([
+                        (cx - 0.5 * w) * W,
+                        (cy - 0.5 * h) * H,
+                        (cx + 0.5 * w) * W,
+                        (cy + 0.5 * h) * H
+                    ], dim=-1)
+
+        if len(outputs) > 0 and "scores" in outputs[0]:
+            max_score = outputs[0]["scores"].max().item() if len(outputs[0]["scores"]) > 0 else 0.0
+            num_boxes = len(outputs[0]["scores"])
+            print(f"[X-RAY TRACKER] Val Batch | Max Confidence: {max_score:.4f} | Boxes Predicted: {num_boxes}")
+
         # [DETECTION_AUDIT] Raw Data Collection (Season 2)
         if outputs:
             import sys
             # outputs is List[Dict]
-            for out in outputs:
+            for i, out in enumerate(outputs):
                 boxes = out.get("boxes", torch.zeros((0,4)))
                 scores = out.get("scores", torch.zeros(0))
+                labels = out.get("labels", torch.zeros(0))
                 
                 self.audit_counts.append(float(len(boxes)))
                 if len(scores) > 0:
                     self.audit_scores.append(float(scores[:10].mean()))
                 else:
                     self.audit_scores.append(0.0)
+                    
+                # GIoU tracking (approximate for top boxes)
+                target_boxes = targets[i]["boxes"]
+                if len(boxes) > 0 and len(target_boxes) > 0:
+                    # simplistic IoU/GIoU proxy for monitoring
+                    from torchvision.ops import box_iou
+                    ious = box_iou(boxes[:len(target_boxes)], target_boxes)
+                    if ious.numel() > 0:
+                        self.audit_giou.append(float(ious.max(dim=1)[0].mean()))
+                
+                # JSON Export prep
+                img_id = targets[i].get("meta", {}).get("image_id", f"img_{batch_idx}_{i}")
+                self.val_predictions.append({
+                    "image_id": str(img_id),
+                    "pred_boxes": boxes.detach().cpu().numpy().tolist(),
+                    "pred_scores": scores.detach().cpu().numpy().tolist(),
+                    "pred_labels": labels.detach().cpu().numpy().tolist(),
+                    "gt_boxes": target_boxes.detach().cpu().numpy().tolist(),
+                    "gt_labels": targets[i]["labels"].detach().cpu().numpy().tolist()
+                })
 
             # Intermediate Pilot Feedback (Every 10 batches)
             if self.cfg.get("pilot_mode", False) and self.trainer.is_global_zero and batch_idx % 10 == 0:
@@ -207,6 +290,28 @@ class BTLLightningModule(L.LightningModule):
                 print(f"  [PILOT_LIVE] Step {batch_idx}: Boxes={int(recent_cnt)}, Top-10 Conf={recent_conf:.3f}")
                 sys.stdout.flush()
 
+            # [DINO_PIXEL_DEBUG] Execution Mandate
+            if outputs and self.trainer.is_global_zero and batch_idx % 10 == 0:
+                for i, out in enumerate(outputs):
+                    h, w = val_images.tensors.shape[-2:] if hasattr(val_images, "tensors") else val_images[i].shape[-2:]
+                    top_box = out["boxes"][0].tolist() if len(out["boxes"]) > 0 else [0,0,0,0]
+                    print(f"  [DINO_PIXEL_DEBUG] Img {i} ({w}x{h}): Top Box {top_box}")
+                sys.stdout.flush()
+
+            preds = outputs
+            if batch_idx == 0:
+                print("\n=== RUNTIME TENSOR AUDIT ===")
+                img_tensor = images[0] if isinstance(images, list) else images.tensors[0] if hasattr(images, 'tensors') else images[0]
+                print(f"IMAGE STATE  | Shape: {img_tensor.shape}, Min Pixel: {img_tensor.min().item():.3f}, Max Pixel: {img_tensor.max().item():.3f}")
+                print(f"TARGET BOXES | Shape: {targets[0]['boxes'].shape}, Min: {targets[0]['boxes'].min().item():.3f}, Max: {targets[0]['boxes'].max().item():.3f}")
+                print(f"TARGET LABELS| {targets[0]['labels'].unique().tolist()}")
+                if "orig_size" in targets[0]:
+                    print(f"TARGET META  | orig_size: {targets[0]['orig_size'].tolist()}")
+                print(f"PRED BOXES   | Shape: {preds[0]['boxes'].shape}, Min: {preds[0]['boxes'].min().item():.3f}, Max: {preds[0]['boxes'].max().item():.3f}")
+                print(f"PRED LABELS  | {preds[0]['labels'].unique().tolist()}")
+                if "scores" in preds[0]:
+                    print(f"PRED SCORES  | Min: {preds[0]['scores'].min().item():.3f}, Max: {preds[0]['scores'].max().item():.3f}")
+                print("============================\n")
             self.metrics.update(outputs, targets)
 
     def on_validation_epoch_end(self):
@@ -228,6 +333,7 @@ class BTLLightningModule(L.LightningModule):
             # Calculate Audit Stats
             avg_det = sum(self.audit_counts) / len(self.audit_counts) if self.audit_counts else 0
             avg_conf = sum(self.audit_scores) / len(self.audit_scores) if self.audit_scores else 0
+            avg_giou = sum(self.audit_giou) / len(self.audit_giou) if getattr(self, "audit_giou", []) else 0.0
 
             print("\n" + "="*50)
             print(f" PERFORMANCE LEADERBOARD (Epoch {self.current_epoch})")
@@ -235,6 +341,7 @@ class BTLLightningModule(L.LightningModule):
             
             print("\n [CLASSIFICATION HEAD]")
             cls = summary.get("classification", {})
+            print(f"  - mAP@50:95 (COCO)   : {cls.get('mAP_50_95', 0.0):.4f}")
             print(f"  - mAP@50 (Global)    : {cls.get('mAP50', 0.0):.4f}")
             print(f"  - Car AP@50        : {cls.get('AP50_car', 0.0):.4f}")
             print(f"  - Pedestrian AP@50 : {cls.get('AP50_pedestrian', 0.0):.4f}")
@@ -247,28 +354,188 @@ class BTLLightningModule(L.LightningModule):
             print("\n [DETECTION_AUDIT]")
             print(f"  - Avg Detections/Img: {avg_det:.2f}")
             print(f"  - Top-10 Confidence : {avg_conf:.4f}")
-            print("="*50 + "\n")
+            print(f"  - Top-10 GIoU Proxy : {avg_giou:.4f}")
+            
+            # JSON Export
+            import json, os
+            export_dir = "/data/users/zartm001/results/val_predictions"
+            os.makedirs(export_dir, exist_ok=True)
+            export_path = os.path.join(export_dir, f"epoch_{self.current_epoch}.json")
+            os.makedirs(os.path.dirname(export_path), exist_ok=True)
+            with open(export_path, "w") as f:
+                json.dump(self.val_predictions, f)
+            print(f"\n[EXPORT] Saved predictions for epoch {self.current_epoch} to {export_path}")
+            
+        # 3. HPC Sync Shield: Prevent rank desynchronization crash
+        self.trainer.strategy.barrier()
+        print("="*50 + "\n")
 
         # Stability telemetry
         self.log("hw/stability_skips", float(self.stability_counter), on_epoch=True, sync_dist=True)
+        # HPC Sync Shield (Execution Mandate): Force consensus before epoch transition
+        if dist.is_initialized():
+            dist.barrier()
+            
         self.metrics.reset()
         self.audit_counts = []
         self.audit_scores = []
+        self.audit_giou = []
+        self.val_predictions = []
+
+    def test_step(self, batch, batch_idx, dataloader_idx=0):
+        metrics_list = [self.test_metrics_kitti, self.test_metrics_cityscapes, self.test_metrics_bdd100k]
+        if metrics_list[dataloader_idx] is None:
+            metrics_list[dataloader_idx] = BTLMetrics(num_gpus=self.trainer.world_size).to(self.device)
+            if dataloader_idx == 0: self.test_metrics_kitti = metrics_list[dataloader_idx]
+            elif dataloader_idx == 1: self.test_metrics_cityscapes = metrics_list[dataloader_idx]
+            elif dataloader_idx == 2: self.test_metrics_bdd100k = metrics_list[dataloader_idx]
+        current_metrics = metrics_list[dataloader_idx]
+
+            
+        images, targets = batch
+        if images is None or len(images) == 0:
+            return None
+            
+        for t in targets:
+            if "boxes" in t and len(t["boxes"]) > 0:
+                valid_idx = (t["boxes"][:, 2] > t["boxes"][:, 0]) & (t["boxes"][:, 3] > t["boxes"][:, 1])
+                t["boxes"] = t["boxes"][valid_idx]
+                t["labels"] = t["labels"][valid_idx]
+
+        if isinstance(images[0], (list, tuple)):
+            test_images = [img[0] for img in images]
+        else:
+            test_images = images
+            
+        if self.arch == "dino":
+            test_images = nested_tensor_from_tensor_list(test_images)
+
+        outputs = self.model(test_images)
+        
+        # Season 2: DINO Coordinate Hardening (normalized [cx,cy,w,h] to absolute [x1,y1,x2,y2])
+        if self.arch == "dino" and outputs:
+            if hasattr(test_images, "tensors"):
+                H, W = test_images.tensors.shape[-2:]
+            else:
+                H, W = test_images[0].shape[-2:]
+            for out in outputs:
+                if "boxes" in out and len(out["boxes"]) > 0:
+                    cx, cy, w, h = out["boxes"].unbind(-1)
+                    out["boxes"] = torch.stack([
+                        (cx - 0.5 * w) * W,
+                        (cy - 0.5 * h) * H,
+                        (cx + 0.5 * w) * W,
+                        (cy + 0.5 * h) * H
+                    ], dim=-1)
+        preds = outputs
+        if batch_idx == 0:
+            print("\n=== RUNTIME TENSOR AUDIT ===")
+            img_tensor = images[0] if isinstance(images, list) else images.tensors[0] if hasattr(images, 'tensors') else images[0]
+            print(f"IMAGE STATE  | Shape: {img_tensor.shape}, Min Pixel: {img_tensor.min().item():.3f}, Max Pixel: {img_tensor.max().item():.3f}")
+            print(f"TARGET BOXES | Shape: {targets[0]['boxes'].shape}, Min: {targets[0]['boxes'].min().item():.3f}, Max: {targets[0]['boxes'].max().item():.3f}")
+            print(f"TARGET LABELS| {targets[0]['labels'].unique().tolist()}")
+            if "orig_size" in targets[0]:
+                print(f"TARGET META  | orig_size: {targets[0]['orig_size'].tolist()}")
+            print(f"PRED BOXES   | Shape: {preds[0]['boxes'].shape}, Min: {preds[0]['boxes'].min().item():.3f}, Max: {preds[0]['boxes'].max().item():.3f}")
+            print(f"PRED LABELS  | {preds[0]['labels'].unique().tolist()}")
+            if "scores" in preds[0]:
+                print(f"PRED SCORES  | Min: {preds[0]['scores'].min().item():.3f}, Max: {preds[0]['scores'].max().item():.3f}")
+            print("============================\n")
+
+        current_metrics.update(outputs, targets)
+        
+        if outputs:
+            for i, out in enumerate(outputs):
+                boxes = out.get("boxes", torch.zeros((0,4)))
+                scores = out.get("scores", torch.zeros(0))
+                labels = out.get("labels", torch.zeros(0))
+                target_boxes = targets[i]["boxes"]
+                
+                img_id = targets[i].get("meta", {}).get("image_id", f"img_{batch_idx}_{i}")
+                
+                dataset_name = ["KITTI", "Cityscapes", "BDD100K"][dataloader_idx]
+                pred_dict = {
+                    "image_id": str(img_id),
+                    "dataset": dataset_name,
+                    "pred_boxes": boxes.detach().cpu().numpy().tolist(),
+                    "pred_scores": scores.detach().cpu().numpy().tolist(),
+                    "pred_labels": labels.detach().cpu().numpy().tolist(),
+                    "gt_boxes": target_boxes.detach().cpu().numpy().tolist(),
+                    "gt_labels": targets[i]["labels"].detach().cpu().numpy().tolist()
+                }
+                
+                if dataloader_idx == 0:
+                    self.test_predictions_kitti.append(pred_dict)
+                elif dataloader_idx == 1:
+                    self.test_predictions_cityscapes.append(pred_dict)
+                elif dataloader_idx == 2:
+                    self.test_predictions_bdd100k.append(pred_dict)
+
+    def on_test_epoch_end(self):
+        metrics_list = [
+            ("KITTI", self.test_metrics_kitti, self.test_predictions_kitti),
+            ("Cityscapes", self.test_metrics_cityscapes, self.test_predictions_cityscapes),
+            ("BDD100K", self.test_metrics_bdd100k, self.test_predictions_bdd100k)
+        ]
+        
+        for dataset_name, metrics, predictions in metrics_list:
+            if metrics is None: continue
+            summary = metrics.compute()
+            
+            if self.trainer.is_global_zero:
+                print("\n" + "="*50)
+                print(f" {dataset_name.upper()} ZERO-SHOT TEST RESULTS ")
+                print("="*50)
+                cls = summary.get("classification", {})
+                print(f"  - mAP@50:95 (COCO)   : {cls.get('mAP_50_95', 0.0):.4f}")
+                print(f"  - mAP@50 (Global)    : {cls.get('mAP50', 0.0):.4f}")
+                print(f"  - Car AP@50          : {cls.get('AP50_car', 0.0):.4f}")
+                print(f"  - Pedestrian AP@50   : {cls.get('AP50_pedestrian', 0.0):.4f}")
+                print(f"  - STRICT mAP         : {summary.get('overall', {}).get('mAP_KITTI_STRICT', 0.0):.4f}")
+                
+                import json, os
+                export_dir = "/data/users/zartm001/results/test_predictions"
+                os.makedirs(export_dir, exist_ok=True)
+                export_path = os.path.join(export_dir, f"{self.arch}_{self.level}_{dataset_name.lower()}_predictions.json")
+                os.makedirs(os.path.dirname(export_path), exist_ok=True)
+                with open(export_path, "w") as f:
+                    json.dump(predictions, f)
+                print(f"\n[EXPORT] Saved {dataset_name} test predictions to {export_path}")
+                
+                history_path = os.path.join("/data/users/zartm001/results", "btl_history.json")
+                if os.path.exists(history_path):
+                    try:
+                        with open(history_path, "r") as f:
+                            history = json.load(f)
+                        if "test_results" not in history:
+                            history["test_results"] = {}
+                        history["test_results"][dataset_name.lower()] = summary
+                        os.makedirs(os.path.dirname(history_path), exist_ok=True)
+                        with open(history_path, "w") as f:
+                            json.dump(history, f, indent=2)
+                    except Exception as e:
+                        print(f"Failed to append to history json: {e}")
+                
+            metrics.reset()
+            
+        self.test_predictions_kitti = []
+        self.test_predictions_cityscapes = []
+        self.test_predictions_bdd100k = []
 
     def on_train_end(self):
-        """Clean shutdown: Save final pilot check weights."""
+        """Clean shutdown: Save final weights to persistent storage."""
         if self.trainer.is_global_zero:
-            save_path = "weights/pilot_final_check.pth"
-            os.makedirs("weights", exist_ok=True)
+            save_path = "/data/users/zartm001/weights/pilot_final_check.pth"
+            os.makedirs("/data/users/zartm001/weights", exist_ok=True)
             # Save underlying model weights (Faster R-CNN or DINO)
-            torch.save(self.model.state_dict(), save_path)
-            print(f"\n[CLEAN SHUTDOWN] Micro-Pilot complete. Final weights saved to {save_path}\n")
+            try:
+                torch.save(self.model.state_dict(), save_path)
+                print(f"\n[CLEAN SHUTDOWN] Final weights saved to {save_path}\n")
+            except Exception as e:
+                print(f"\n[WARNING] Failed to save final weights to {save_path}. Error: {e}\n")
 
     def configure_optimizers(self):
-        # Linear Scaling Rule
-        world_size = self.trainer.world_size
-        eff_batch_size = self.cfg["training"]["base_batch_size"] * world_size * self.cfg["training"]["grad_accum_steps"]
-        scaled_lr = self.cfg["training"]["lr"] * (eff_batch_size / 64.0)
+        base_lr = self.cfg["training"]["lr"]
         
         # Season 2: Specialized LR for Backbone (0.1x) vs Head (1.0x)
         # This is critical for DINO/Faster R-CNN stability on synthetic data
@@ -282,10 +549,10 @@ class BTLLightningModule(L.LightningModule):
             else:
                 head_params.append(param)
         
-        opt_detector = torch.optim.SGD([
-            {"params": backbone_params, "lr": scaled_lr * 0.1},
-            {"params": head_params, "lr": scaled_lr}
-        ], momentum=self.cfg["training"]["momentum"], weight_decay=self.cfg["training"]["weight_decay"])
+        opt_detector = torch.optim.AdamW([
+            {"params": backbone_params, "lr": base_lr * 0.1},
+            {"params": head_params, "lr": base_lr}
+        ], weight_decay=1e-4)
         
         opt_discriminator = torch.optim.Adam(
             self.domain_discriminator.parameters(),
@@ -293,25 +560,30 @@ class BTLLightningModule(L.LightningModule):
         )
         
         # Schedulers
-        total_epochs = self.cfg["experiment"]["epochs"]
-        warmup_epochs = 5 # Standard BTL Warmup
-        
+        warmup_steps = 500
+        # Manual total_steps: IterableDataset has no __len__, so we compute from known volume
+        images_per_epoch = self.cfg.get("data", {}).get("volume", 7539)
+        batch_size = self.cfg.get("training", {}).get("base_batch_size", 2)
+        accum_steps = self.cfg.get("training", {}).get("grad_accum_steps", 1)
+        epochs = self.cfg.get("experiment", {}).get("epochs", 100)
+        total_steps = (images_per_epoch // batch_size // accum_steps) * epochs
+
         # 1. Linear Warmup (protects transformer heads from early explosion)
         warmup_sch = torch.optim.lr_scheduler.LinearLR(
-            opt_detector, start_factor=0.1, end_factor=1.0, total_iters=warmup_epochs
+            opt_detector, start_factor=0.001, end_factor=1.0, total_iters=warmup_steps
         )
         # 2. Main Decay
         main_sch = torch.optim.lr_scheduler.CosineAnnealingLR(
-            opt_detector, T_max=total_epochs - warmup_epochs
+            opt_detector, T_max=max(1, total_steps - warmup_steps)
         )
         
         combined_sch = torch.optim.lr_scheduler.SequentialLR(
-            opt_detector, schedulers=[warmup_sch, main_sch], milestones=[warmup_epochs]
+            opt_detector, schedulers=[warmup_sch, main_sch], milestones=[warmup_steps]
         )
         
         sched = {
             "scheduler": combined_sch,
-            "interval": "epoch",
+            "interval": "step",
             "frequency": 1,
             "name": "lr_detector"
         }
@@ -329,41 +601,44 @@ class BTLLightningDataModule(L.LightningDataModule):
         self.arch = arch
         self.level = level
         
+        # Sort for determinism
+        sorted_tars = sorted(tar_paths)
+        
         # Season 2: Subset sampling for faster pilots
         if subset_ratio < 1.0:
             import random
-            n = max(1, int(len(tar_paths) * subset_ratio))
-            self.tar_paths = random.sample(tar_paths, n)
-        else:
-            self.tar_paths = tar_paths
+            n = max(1, int(len(sorted_tars) * subset_ratio))
+            sorted_tars = random.sample(sorted_tars, n)
+            sorted_tars.sort()
+            
+        # 90/10 Split
+        split_idx = max(1, int(len(sorted_tars) * 0.9))
+        self.train_tars = sorted_tars[:split_idx]
+        self.val_tars = sorted_tars[split_idx:]
         
-        # Relocated DINO Multi-Crop
-        self.multi_crop = None
-        if arch == "dino":
-            mc_cfg = cfg["augmentation"]["dino_multicrop"]
-            self.multi_crop = DINOMultiCrop(
-                global_scale=tuple(mc_cfg["global_scale"]),
-                local_scale=tuple(mc_cfg["local_scale"]),
-                n_local=mc_cfg["local_crops"]
-            )
+        # Fallback if too few shards
+        if len(self.val_tars) == 0:
+            self.val_tars = self.train_tars
+        
+        
+        # Season 2: Box-safe general augmentation (Strict Photometric-Only)
+        self.augmenter = DetectionAugment()
 
     def train_dataloader(self):
         # Season 2: Production-grade data scaling
-        # Use a safe shuffle buffer (500) to prevent OOM on shared nodes
+        # Resource Starvation Fix: Force num_workers=2 in pilot, 4 in production
         s_buf = 500 if not self.cfg.get("pilot_mode", False) else 0
-        
-        # Production (8 CPUs per task) -> 4 workers per GPU (2 GPUs total)
         n_work = 4 if not self.cfg.get("pilot_mode", False) else 2
         
         return make_loader(
-            self.tar_paths,
+            self.train_tars,
             target_size=tuple(self.cfg["data"]["image_size"]),
             level=self.level,
             batch_size=self.cfg["training"]["base_batch_size"],
             num_workers=n_work,
-            multi_crop=self.multi_crop,
+            augmenter=self.augmenter,
             shuffle_buffer=s_buf,
-            steps_per_epoch=self.cfg["training"].get("steps_per_epoch", 100 if not self.cfg.get("pilot_mode", False) else 50)
+            persistent_workers=False,
         )
 
     def val_dataloader(self):
@@ -371,14 +646,52 @@ class BTLLightningDataModule(L.LightningDataModule):
         n_work = 4 if not self.cfg.get("pilot_mode", False) else 2
         
         return make_loader(
-            self.tar_paths,
+            self.val_tars,
             target_size=tuple(self.cfg["data"]["image_size"]),
             level=self.level,
             batch_size=self.cfg["training"]["base_batch_size"],
             num_workers=n_work,
             shuffle_buffer=100,
-            steps_per_epoch=50 # User Directive: Hardened 50-step validation
+            persistent_workers=False,
         )
+
+    def test_dataloader(self):
+        from torch.utils.data import DataLoader
+        
+        # KITTI
+        kitti_dataset = RealValDataset(
+            coco_json=Path("/data/users/peter337/Datasets/real/kitti/val_coco.json"),
+            image_root=Path("/data/users/peter337/Datasets/real/kitti/images"),
+            target_size=tuple(self.cfg["data"]["image_size"])
+        )
+        loader_kitti = DataLoader(
+            kitti_dataset, batch_size=self.cfg["training"]["base_batch_size"], 
+            num_workers=2, collate_fn=_collate_real, shuffle=False
+        )
+        
+        # Cityscapes
+        cityscapes_dataset = RealValDataset(
+            coco_json=Path("/data/users/peter337/Datasets/real/Cityscapes/leftImg8bit/val_coco.json"),
+            image_root=Path("/data/users/peter337/Datasets/real/Cityscapes/leftImg8bit/val"),
+            target_size=tuple(self.cfg["data"]["image_size"])
+        )
+        loader_cityscapes = DataLoader(
+            cityscapes_dataset, batch_size=self.cfg["training"]["base_batch_size"], 
+            num_workers=2, collate_fn=_collate_real, shuffle=False
+        )
+        
+        # BDD100K
+        bdd100k_dataset = RealValDataset(
+            coco_json=Path("/data/users/peter337/Datasets/real/bdd100k/val_coco.json"),
+            image_root=Path("/data/users/peter337/Datasets/real/bdd100k/images"),
+            target_size=tuple(self.cfg["data"]["image_size"])
+        )
+        loader_bdd100k = DataLoader(
+            bdd100k_dataset, batch_size=self.cfg["training"]["base_batch_size"], 
+            num_workers=2, collate_fn=_collate_real, shuffle=False
+        )
+        
+        return [loader_kitti, loader_cityscapes, loader_bdd100k]
 
 # ---------------------------------------------------------------------------
 # Main Launcher
@@ -418,31 +731,23 @@ def main():
     model = BTLLightningModule(cfg, args.arch, args.level)
     datamodule = BTLLightningDataModule(cfg, args.arch, args.level, tar_paths, subset_ratio=args.subset_ratio)
     
-    # Precise Checkpointing Callback (Season 2 HPC standard)
-    checkpoint_callback = ModelCheckpoint(
-        dirpath="weights",
-        filename=f"{args.arch}_{args.level}_pilot-{{epoch:02d}}-{{val/classification/mAP50:.2f}}",
-        monitor="val/classification/mAP50",
-        mode="max",
-        save_top_k=3,
-        auto_insert_metric_name=False
-    )
-    
     lr_monitor = LearningRateMonitor(logging_interval="step")
-    logger = TensorBoardLogger("tb_logs", name=f"{args.arch}_{args.level}")
+    logger = TensorBoardLogger("tb_logs", name=f"pilot_{args.arch}_{args.level}")
 
-    # Trainer Factory (Season 2: Turbo-Pilot Engine Defaults)
+    # Trainer Factory (Sprint Pilot - 200 Training Steps for mAP > 0.0)
     trainer = L.Trainer(
         max_epochs=1,
-        limit_train_batches=20,
-        limit_val_batches=20,
+        limit_train_batches=200,
+        limit_val_batches=50,
+        num_sanity_val_steps=0,
         accelerator="gpu",
         devices=torch.cuda.device_count(),
         strategy="ddp_find_unused_parameters_true",
         precision="16-mixed" if cfg["training"]["amp"] else "32",
-        callbacks=[checkpoint_callback, lr_monitor, BTLLoggerCallback(results_dir="results")],
+        enable_checkpointing=False, # Season 2: Bypass .pth saves for micro-pilots
+        callbacks=[lr_monitor, BTLLoggerCallback(results_dir="results")],
         logger=logger,
-        num_sanity_val_steps=0, # Straight to training as requested
+        val_check_interval=1.0, 
         log_every_n_steps=10
     )
 
@@ -454,67 +759,82 @@ def main():
 
 class BTLLoggerCallback(Callback):
     """
-    Restores Phase 1 JSON reporting and epoch history.
-    Saves to 'results/' folder.
+    Season 2 Production Telemetry:
+    Saves a comprehensive JSON summary of accuracy history.
     """
-    def __init__(self, results_dir: str = "results"):
+    def __init__(self, results_dir="results"):
         super().__init__()
         self.results_dir = Path(results_dir)
-        self.history = []
+        self.results_dir.mkdir(parents=True, exist_ok=True)
+        self.epoch_history = []
 
     def on_train_start(self, trainer, pl_module):
-        if trainer.is_global_zero:
-            self.results_dir.mkdir(parents=True, exist_ok=True)
+        import time
+        self.start_time = time.time()
 
-    def on_validation_epoch_end(self, trainer, pl_module):
+    def on_train_epoch_end(self, trainer, pl_module):
         if not trainer.is_global_zero:
             return
 
-        # Collect metrics from the module
+        # Capture specific accuracy metrics for history
         metrics = trainer.callback_metrics
-        epoch_data = {
-            "epoch": trainer.current_epoch,
-            "step": trainer.global_step,
-            "classification": {},
-            "regression": {},
-            "overall": {}
-        }
-
-        for k, v in metrics.items():
-            val = float(v)
-            if "classification" in k:
-                epoch_data["classification"][k.split("/")[-1]] = val
-            elif "regression" in k:
-                epoch_data["regression"][k.split("/")[-1]] = val
-            else:
-                epoch_data["overall"][k.split("/")[-1]] = val
         
-        self.history.append(epoch_data)
-
-        # Periodic save of history
-        history_path = self.results_dir / f"{pl_module.arch}_{pl_module.level}_history.json"
-        with open(history_path, "w") as f:
-            json.dump(self.history, f, indent=2)
+        # Season 2: Aggressive field extraction for leaderboard
+        epoch_entry = {
+            "epoch": trainer.current_epoch,
+            "train_loss": float(metrics.get("train/loss_epoch", 0.0)),
+            "val_mAP_50_95": float(metrics.get("val/classification/mAP_50_95", 0.0)),
+            "val_mAP50": float(metrics.get("val/classification/mAP50", 0.0)),
+            "val_loss_giou": float(metrics.get("val/regression/loss_giou", 0.0)),
+            "per_class": {
+                "car": float(metrics.get("val/classification/AP50_car", 0.0)),
+                "pedestrian": float(metrics.get("val/classification/AP50_pedestrian", 0.0)),
+                "truck": float(metrics.get("val/classification/AP50_truck", 0.0))
+            }
+        }
+        self.epoch_history.append(epoch_entry)
+        
+        # Save incremental history
+        tag = f"{pl_module.arch}_{pl_module.level}"
+        hist_path = self.results_dir / f"{tag}_history.json"
+        hist_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(hist_path, "w") as f:
+            json.dump(self.epoch_history, f, indent=2)
 
     def on_train_end(self, trainer, pl_module):
-        if not trainer.is_global_zero:
-            return
-
-        # Final Summary Report
-        summary = {
-            "run_tag": f"{pl_module.arch}_{pl_module.level}",
-            "arch": pl_module.arch,
-            "level": pl_module.level,
-            "epochs": trainer.current_epoch + 1,
-            "final_metrics": self.history[-1] if self.history else {},
-            "config": pl_module.cfg
-        }
-
-        summary_path = self.results_dir / f"{pl_module.arch}_{pl_module.level}_summary.json"
-        with open(summary_path, "w") as f:
-            json.dump(summary, f, indent=2)
+        if trainer.is_global_zero:
+            tag = f"{pl_module.arch}_{pl_module.level}"
+            
+            import time
+            total_seconds = time.time() - getattr(self, "start_time", time.time())
+            gpu_hours = (total_seconds / 3600.0) * trainer.world_size
+            
+            # Final accuracy summary
+            summary = {
+                "run_tag": tag,
+                "arch": pl_module.arch,
+                "level": pl_module.level,
+                "status": "COMPLETED",
+                "training_time_seconds": total_seconds,
+                "gpu_hours": gpu_hours,
+                "best_mAP50": max([h["val_mAP50"] for h in self.epoch_history]) if self.epoch_history else 0.0,
+                "epoch_history": self.epoch_history,
+                "config": {
+                    "lr": pl_module.cfg["training"].get("lr", 1e-4),
+                    "batch_size": pl_module.cfg["training"].get("base_batch_size", 4),
+                    "pilot_mode": pl_module.cfg.get("pilot_mode", False)
+                }
+            }
+            
+            sum_path = self.results_dir / f"{tag}_summary.json"
+            sum_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(sum_path, "w") as f:
+                json.dump(summary, f, indent=2)
+                
+            print(f"\n[REPORT] Final accuracy telemetry saved to {sum_path}")
         
-        print(f"\n[REPORT] Final results saved to {summary_path}")
+        # 4. Final Sync Shield: Ensure all ranks wait for the IO master
+        trainer.strategy.barrier()
 
 if __name__ == "__main__":
     main()

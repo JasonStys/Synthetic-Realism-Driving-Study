@@ -6,8 +6,8 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
-#SBATCH --gres=gpu:2
-#SBATCH --time=48:00:00
+#SBATCH --gres=gpu:1
+#SBATCH --time=14-00:00:00
 
 # Force terminal output to print in real-time
 export PYTHONUNBUFFERED=1
@@ -37,7 +37,7 @@ LEVEL=${2:-L1}
 echo "=========================================================="
 echo "Starting FULL TRAINING Run on compute node: $HOSTNAME"
 echo "Architecture: $ARCH | Synthesis Level: $LEVEL"
-echo "Using 2 GPUs via torchrun"
+echo "Using 1 GPUs via torchrun"
 echo "=========================================================="
 
 # Calculate a unique port for DDP to avoid collisions on shared nodes
@@ -45,11 +45,10 @@ export MASTER_PORT=$(expr 10000 + $SLURM_JOBID % 20000)
 echo "Using MASTER_PORT: $MASTER_PORT"
 
 # Run the full training script bridging your code with the shared data folder
-torchrun --nproc_per_node=2 --rdzv_endpoint=localhost:$MASTER_PORT phase1_model_training/train/train_synth/synth_train.py \
+python phase1_model_training/train/train_synth/synth_train.py \
     --arch $ARCH \
     --level $LEVEL \
     --config phase1_model_training/configs/protocol.yaml \
-    --epochs 100 \
     --data_dir /data/users/peter337/Datasets
 
 echo "Job Finished!"
