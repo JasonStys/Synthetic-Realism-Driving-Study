@@ -71,8 +71,8 @@ def main():
         limit_val_batches=50,
         num_sanity_val_steps=0,
         accelerator="gpu",
-        devices=torch.cuda.device_count(),
-        strategy="ddp_find_unused_parameters_true",
+        devices=1,
+        strategy="auto",
         precision="16-mixed" if cfg["training"]["amp"] else "32",
         enable_checkpointing=False, # Season 2: Bypass .pth saves for micro-pilots
         callbacks=[lr_monitor, BTLLoggerCallback(results_dir="results")],

@@ -21,6 +21,8 @@ from torchvision.models.detection.roi_heads import RoIHeads, fastrcnn_loss
 log = logging.getLogger(__name__)
 
 NUM_CLASSES = 3   # car, pedestrian, truck
+IMG_MEAN = [0.485, 0.456, 0.406]
+IMG_STD  = [0.229, 0.224, 0.225]
 
 # ---------------------------------------------------------------------------
 # DETR / DINO Standard Utilities (NestedTensor)
@@ -182,22 +184,39 @@ def get_dn_attn_mask(num_queries: int, num_dn_queries: int, m_groups: int, max_g
 # General Utilities
 # ---------------------------------------------------------------------------
 
-def _freeze_bn(model: nn.Module) -> None:
+def _count_parameters(model):
+    """Helper for Scientific Parity Audit"""
+    return sum(p.numel() for p in model.parameters() if p.requires_grad)
+
+
+def _unfreeze_all(model):
+    """BTL++ Protocol Lock: All parameters must learn from synthetic data."""
+    for p in model.parameters():
+        p.requires_grad = True
+    # Ensure Batchnorm layers are in train mode and trainable
     for m in model.modules():
-        if isinstance(m, (nn.BatchNorm1d, nn.BatchNorm2d, nn.BatchNorm3d)):
-            m.eval()
-            m.weight.requires_grad = False
-            m.bias.requires_grad   = False
+        if isinstance(m, nn.BatchNorm2d):
+            m.train()
+            if m.weight is not None: m.weight.requires_grad = True
+            if m.bias is not None: m.bias.requires_grad = True
 
 
-def build_model(arch: str, pretrained: bool = True, freeze_backbone: bool = True) -> nn.Module:
+def build_model(arch: str, pretrained: bool = True, freeze_backbone: bool = False) -> nn.Module:
     arch = arch.lower().strip()
     if arch in ("faster_rcnn", "fasterrcnn"):
-        return _build_faster_rcnn(pretrained, freeze_backbone=freeze_backbone)
+        model = _build_faster_rcnn(pretrained, freeze_backbone=freeze_backbone)
     elif arch == "dino":
-        return _build_dino(pretrained, freeze_backbone=freeze_backbone)
+        model = _build_dino(pretrained, freeze_backbone=freeze_backbone)
     else:
-        raise ValueError(f"Unknown architecture: '{arch}'")
+        raise ValueError(f"Unknown architecture: {arch}")
+
+    # PARITY AUDIT: Verify 'No-Freeze' protocol compliance
+    trainable_params = _count_parameters(model)
+    print(f"\n[PARITY AUDIT] Architecture: {arch.upper()}")
+    print(f"[PARITY AUDIT] All layers UNFROZEN (Parity with YOLO baseline)")
+    print(f"[PARITY AUDIT] Total Trainable Parameters: {trainable_params:,}\n")
+    
+    return model
 
 
 # ---------------------------------------------------------------------------
@@ -272,12 +291,22 @@ def _build_faster_rcnn(pretrained: bool = True, cascade_refine: bool = False, fr
         trainable_layers=5
     )
     
+    # VRAM OPTIMIZATION: Activation Checkpointing on ResNet Backbone
+    from torch.utils.checkpoint import checkpoint as _checkpoint
+    orig_body_forward = backbone.body.forward
+    def checkpointed_body_forward(x):
+        return _checkpoint(orig_body_forward, x, use_reentrant=False)
+    backbone.body.forward = checkpointed_body_forward
+    
     if pretrained:
         # Load local ImageNet weights for the backbone to ensure air-gapped stability
         backbone_weights_path = Path(__file__).parent / "weights" / "resnet50_imagenet.pth"
         if backbone_weights_path.exists():
+            print(f"[WEIGHT AUDIT] Initializing BACKBONE with Pre-trained ImageNet: {backbone_weights_path}")
             # resnet_fpn_backbone structure: ResNet is within .body
             backbone.body.load_state_dict(torch.load(backbone_weights_path, map_location="cpu"), strict=False)
+        else:
+            print("[WEIGHT AUDIT] WARNING: Backbone starting from SCRATCH (resnet50_imagenet.pth not found)")
     
     # 2. Modern Native Multi-Scale Jitter (400-1000px min_size)
     # Let GeneralizedRCNNTransform handle all batch padding dynamically.
@@ -285,9 +314,9 @@ def _build_faster_rcnn(pretrained: bool = True, cascade_refine: bool = False, fr
         backbone,
         num_classes=NUM_CLASSES + 1,
         min_size=(400, 500, 600, 700, 800, 900, 1000),
-        max_size=1920,
-        image_mean=[0.0, 0.0, 0.0],
-        image_std=[1.0, 1.0, 1.0],
+        max_size=1024, # VRAM OPTIMIZATION: Reduced from 1920
+        image_mean=[0.485, 0.456, 0.406], # YOLO Parity (ImageNet)
+        image_std=[0.229, 0.224, 0.225],  # YOLO Parity (ImageNet)
         rpn_anchor_generator=AnchorGenerator(
             ((32,), (64,), (128,), (256,), (512,)),
             ((0.5, 1.0, 2.0),) * 5
@@ -316,6 +345,7 @@ def _build_faster_rcnn(pretrained: bool = True, cascade_refine: bool = False, fr
         # Load Phase 1 head weights if they exist (Surgical weight filtering)
         weights_path = Path(__file__).parent / "weights" / "fasterrcnn_resnet50_fpn_v2.pth"
         if weights_path.exists():
+            print(f"[WEIGHT AUDIT] Initializing DETECTION HEADS with Pre-trained COCO: {weights_path}")
             checkpoint = torch.load(weights_path, map_location="cpu")
             model_state = model.state_dict()
             
@@ -327,13 +357,12 @@ def _build_faster_rcnn(pretrained: bool = True, cascade_refine: bool = False, fr
                         filtered_state[k] = v
             
             model.load_state_dict(filtered_state, strict=False)
+        else:
+            print("[WEIGHT AUDIT] WARNING: Detection Heads starting from SCRATCH (fasterrcnn_resnet50_fpn_v2.pth not found)")
 
-    # Gradient Control
-    for param in model.backbone.parameters():
-        param.requires_grad = not freeze_backbone
-    
-    _freeze_bn(model)
-    return _DETRLossWrapper(model, arch="faster_rcnn")
+    # Gradient Control: BTL++ Protocol Lock (All Trainable)
+    _unfreeze_all(model)
+    return model
 
 
 # ---------------------------------------------------------------------------
@@ -403,6 +432,15 @@ class _LocalDETR(nn.Module):
             mask = torch.zeros((x.shape[0], x.shape[2], x.shape[3]), dtype=torch.bool, device=x.device)
         else:
             mask = torch.zeros((x.shape[0], x.shape[2], x.shape[3]), dtype=torch.bool, device=x.device)
+            
+        # [STRICT HYGIENE] Apply ImageNet normalization inside the model
+        # This prevents the 'Double Normalization' bug when datasets are clean [0,1].
+        # We handle both Tensor and NestedTensor cases.
+        if isinstance(x, torch.Tensor):
+            # Normalize 4D tensor: [B, C, H, W]
+            mean = torch.tensor(IMG_MEAN, device=x.device).view(1, 3, 1, 1)
+            std  = torch.tensor(IMG_STD,  device=x.device).view(1, 3, 1, 1)
+            x = (x - mean) / std
             
         ms_feats = self.backbone(x); ms_feats = self.fpn(ms_feats) # OrderedDict layer2,3,4
         
@@ -482,14 +520,10 @@ def _build_dino(pretrained: bool = True, freeze_backbone: bool = True) -> nn.Mod
     detr = _LocalDETR(backbone_ms.to(torch.float32), fpn.to(torch.float32))
     detr.to(torch.float32)
     
-    # Season 2: Freeze backbone to preserve ImageNet features
-    for param in detr.backbone.parameters():
-        param.requires_grad = False
+    detr.to(torch.float32)
     
-    # Freeze FPN as well? User said 'isolate learning to heads'. 
-    # Usually FPN is fine-tuned, but I'll stick to 'backbone frozen' as requested.
-    
-    _freeze_bn(detr)
+    # SCIENTIFIC PARITY: Unfreeze all layers to match YOLO protocol
+    _unfreeze_all(detr)
     return _DETRLossWrapper(detr, arch="dino")
 
 
@@ -581,6 +615,7 @@ class _DETRLossWrapper(nn.Module):
             orig_sizes = [(images.shape[-2], images.shape[-1])] * images.shape[0]
 
         # Nitro Speed Override: Downscale models early to save VRAM/Time (Turbo-Pilot)
+        self.max_size = 1024 # VRAM OPTIMIZATION: Reduced from 1920
         if self.max_size:
             # Season 2: Scale targets to match the Nitro-downscaled image pixels
             # This is critical for mAP > 0.0 and preventing DINO_NAN_DETECTED
@@ -639,8 +674,8 @@ class _DETRLossWrapper(nn.Module):
             probs = F.softmax(logits, dim=-1)
             scores, target_labels = probs[..., :-1].max(-1)
             
-            # Season 2: Lowered to 0.005 for pilot diagnostic visibility (Mandate)
-            keep = scores > 0.005
+            # YOLO Parity Confidence Floor (0.001)
+            keep = scores > 0.001
             
             res_list = []
             for i in range(batch_size):
@@ -685,9 +720,9 @@ class _DETRLossWrapper(nn.Module):
                         log.info(f"  - Original Res (ow, oh): {orig_sizes[i][1]}x{orig_sizes[i][0]}")
                         log.info("!"*50 + "\n")
                 
-                # Season 2: Apply NMS to resolve DINO query duplication in early training
+                # YOLO Parity NMS Alignment
                 from torchvision.ops import nms
-                keep_idx = nms(res, img_scores, iou_threshold=0.5) 
+                keep_idx = nms(res, img_scores, iou_threshold=0.45) 
                 res, img_scores, img_labels = res[keep_idx], img_scores[keep_idx], img_labels[keep_idx]
 
                 # Sort by confidence

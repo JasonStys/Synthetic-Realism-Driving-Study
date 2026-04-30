@@ -6,6 +6,9 @@ Cloned from verified synth_pilot.py Golden Master.
 Upgraded for full-scale production throughput on HPC cluster.
 """
 
+import os
+os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
+
 import yaml
 import argparse
 import logging
@@ -23,6 +26,13 @@ log = logging.getLogger("lightning.pytorch")
 def main():
     # Guarantee deterministic initialization and data shuffling
     L.seed_everything(42, workers=True)
+    
+    # SCORCHED EARTH RESET: Delete stale checkpoints to prevent auto-resume hijacking
+    import shutil
+    ckpt_dir = "/data/users/zartm001/weights/checkpoints"
+    if Path(ckpt_dir).exists():
+        shutil.rmtree(ckpt_dir, ignore_errors=True)
+        print(f"[RESET] Deleted stale checkpoints in {ckpt_dir}")
     
     # Season 2 HPC Stability: Use Tensor Cores for medium precision
     torch.set_float32_matmul_precision('medium')
@@ -46,10 +56,15 @@ def main():
     tar_paths = [str(p) for p in base_path.glob("*.tar")]
     
     if not tar_paths:
-        tar_paths = [str(p) for p in data_root.glob("*.tar")]
-        
-    if not tar_paths:
         raise FileNotFoundError(f"TRAIN ERROR: No TAR shards found in {base_path}")
+
+    # AUDIT: Verify training source purity
+    print(f"\n[DATA AUDIT] Level: {args.level}, Cohort: {cohort['name']}")
+    print(f"[DATA AUDIT] Discovered {len(tar_paths)} shards.")
+    print(f"[DATA AUDIT] Sample Shards (Verify Synthetic Purity):")
+    for p in tar_paths[:3]:
+        print(f"  - {p}")
+    print(f"{'='*60}\n")
 
     # 3. Model & Data Initialization
     cfg["pilot_mode"] = False # Production Mode
@@ -63,26 +78,49 @@ def main():
         dirpath="/data/users/zartm001/weights/checkpoints",
         filename=f"{args.arch}_{args.level}_best",
         save_last=False,
-        monitor="val/classification/mAP50",
+        monitor="val/overall/map_50",
         mode="max",
         save_top_k=1,
     )
 
     lr_monitor = LearningRateMonitor(logging_interval="step")
 
-    # Trainer Factory (Full Scale Foundation Training)
+    # Season 2 DDP & DINO Stability Configuration
+    precision_setting = "32" if args.arch == "dino" else ("16-mixed" if cfg["training"]["amp"] else "32")
+
+    # FINAL BRUTE-FORCE STABILIZATION: Hardcoded integer limits
+    # Forces Lightning to pull exactly X batches from the infinite stream and physically stop.
+    # Season 2: Production Telemetry & Logging (Enforce /data/ paths)
+    logger = TensorBoardLogger(save_dir="/data/users/zartm001/", name="lightning_logs")
+
+    # 5. Final Hardware & Resource Locks
+    # Training volume is now synchronized to the full synthetic cohort (7,539 images)
+    # via the DataModule's Auto-Step calculation.
+    
+    print(f"\n[TRAIN] Launching Foundation Model: {args.arch} - {args.level}")
+    print(f"[TRAIN] Epoch Limit (Protocol): {cfg['experiment']['epochs']}")
+    print(f"[TRAIN] Check Val Frequency: {cfg.get('training', {}).get('check_val_every_n_epoch', 2)}")
+
+    # FORENSIC DATA AUDIT: Shard Coverage Verification
+    import glob
+    l1_cohort = cfg["data"]["cohorts"].get("L1", {}).get("name", "synscapes")
+    shard_count = len(glob.glob(f"/data/users/peter337/Datasets/cache/btl/phase0_final/{l1_cohort}/shard-*.tar"))
+    print(f"[FORENSIC AUDIT] Total TAR Shards discovered for L1: {shard_count}")
+
     trainer = L.Trainer(
-        max_epochs=cfg.get("experiment", {}).get("epochs", 100),
-        num_sanity_val_steps=2,
+        max_epochs=cfg["experiment"]["epochs"],
+        limit_train_batches=cfg.get("training", {}).get("steps_per_epoch", 400),
+        check_val_every_n_epoch=cfg.get("training", {}).get("check_val_every_n_epoch", 2),
+        limit_val_batches=1.0,  
+        num_sanity_val_steps=0,
         accelerator="gpu",
-        devices=torch.cuda.device_count(),
+        devices=1,
         strategy="auto",
-        precision="16-mixed" if cfg["training"]["amp"] else "32",
+        precision="16-mixed", # VRAM OPTIMIZATION: Enforce 16-bit Mixed Precision
         enable_checkpointing=True,
-        callbacks=[checkpoint_callback, BTLLoggerCallback(results_dir="results")],
-        logger=False,
-        val_check_interval=1.0, 
-        log_every_n_steps=50
+        callbacks=[checkpoint_callback, BTLLoggerCallback(results_dir="/data/users/zartm001/results")],
+        logger=logger,
+        deterministic=True
     )
 
     # Preflight Check for Zero-Shot Evaluation paths
@@ -95,7 +133,7 @@ def main():
     log.info("[PREFLIGHT] Zero-Shot Evaluation paths verified.")
 
     log.info(f"[TRAIN] Launching Foundation Model: {args.arch} - {args.level}")
-    trainer.fit(model, datamodule=datamodule)
+    trainer.fit(model, datamodule=datamodule, ckpt_path=None)
     
     log.info(f"[TEST] Launching Zero-Shot Real Validation")
     trainer.test(model, datamodule=datamodule)

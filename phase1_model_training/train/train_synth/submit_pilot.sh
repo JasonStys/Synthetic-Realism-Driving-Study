@@ -6,7 +6,7 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=32G
-#SBATCH --gres=gpu:2
+#SBATCH --gres=gpu:1
 #SBATCH --time=01:00:00
 
 # Force terminal output to print in real-time
@@ -41,13 +41,9 @@ echo "Starting PILOT Run on compute node: $HOSTNAME"
 echo "Architecture: $ARCH | Synthesis Level: $LEVEL"
 echo "=========================================================="
 
-# Calculate a unique port for DDP to avoid collisions on shared nodes
-export MASTER_PORT=$(expr 10000 + $SLURM_JOBID % 20000)
-echo "Using MASTER_PORT: $MASTER_PORT"
-
 # Run the pilot script bridging your code with the shared data folder
-# Season 2: Use torchrun to verify DDP/multi-GPU logic in pilot mode
-torchrun --nproc_per_node=2 --rdzv_endpoint=localhost:$MASTER_PORT phase1_model_training/train/train_synth/synth_pilot.py \
+# Season 2: Verify logic in pilot mode (Single GPU)
+python phase1_model_training/train/train_synth/synth_pilot.py \
     --arch $ARCH \
     --level $LEVEL \
     --config phase1_model_training/configs/protocol.yaml \

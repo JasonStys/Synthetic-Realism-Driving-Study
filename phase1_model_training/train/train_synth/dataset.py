@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import io
 import json
+from pathlib import Path
 from typing import Optional
 
 import numpy as np
@@ -24,6 +25,7 @@ import torchvision.transforms.functional as TF
 import webdataset as wds
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
+
 from pathlib import Path
 from collections import defaultdict
 import logging
@@ -38,42 +40,23 @@ _CLASS_IDS = {
 
 _HAS_LOGGED_SAMPLE = False
 
-IMG_MEAN = [0.485, 0.456, 0.406]
-IMG_STD  = [0.229, 0.224, 0.225]
-
-IMG_MEAN = [0.485, 0.456, 0.406]
-IMG_STD  = [0.229, 0.224, 0.225]
-
-LUMINANCE_TARGET = 0.45 # Standard KITTI Mean
-
 
 # ---------------------------------------------------------------------------
 # Level-specific simulation physics
 # ---------------------------------------------------------------------------
 
-def _linear_exposure(img_np: np.ndarray) -> np.ndarray:
-    """
-    L1 (Synscapes): Strict linear exposure — clamp [0,1], no curve.
-    PBR renders are already in linear light; we just enforce the range.
-    """
-    return np.clip(img_np, 0.0, 1.0)
-
-
 def _drago_tonemap(img_np: np.ndarray, bias: float = 0.85) -> np.ndarray:
     """
-    L2 (UrbanSyn): Drago logarithmic tonemapper.
+    Drago logarithmic tonemapper.
     Preserves semantic detail in overexposed foggy/hazy synthetic scenes.
-
     Formula (Drago 2003):
         L_d = L_max / (log10(L_max + 1)) * log(L + 1) / log(2 + 8*(L/L_max)^(log(b)/log(0.5)))
-
-    Applied per-channel after converting to luminance-relative float.
     """
     img_np = img_np.astype(np.float32)
     L_max  = max(img_np.max(), 1e-6)
-    L_w    = img_np / L_max                              # normalize to [0,1]
-
-    log_b  = np.log(bias) / np.log(0.5)                 # bias exponent
+    L_w    = img_np / L_max
+    
+    log_b  = np.log(bias) / np.log(0.5)
     denom  = np.log10(L_max + 1)
     numer  = np.log(L_w + 1)
     adapt  = np.log(2.0 + 8.0 * (L_w ** log_b))
@@ -83,26 +66,15 @@ def _drago_tonemap(img_np: np.ndarray, bias: float = 0.85) -> np.ndarray:
     return np.clip(L_d, 0.0, 1.0)
 
 
-def _adjust_luminance(img_np: np.ndarray, target: float = 0.45) -> np.ndarray:
-    """Closes the statistical gap via multiplicative scaling (Contrast Preserving)."""
-    curr_mean = np.maximum(np.mean(img_np), 1e-6)
-    # Multiplicative scaling preserves local contrast ratios better than additive shifts.
-    scale = target / curr_mean
-    return np.clip(img_np * scale, 0.0, 1.0)
-
-
 def _apply_level_physics(img_np: np.ndarray, level: str) -> np.ndarray:
     """Route to the correct physics pipeline based on BTL level."""
     if level == "L1":
-        # Season 2: Mild tonemapping for L1 to handle PBR specular spikes
-        img_np = _drago_tonemap(img_np, bias=0.90)
+        # Final Parity Update: Pull tonemapped/sRGB (Drago) instead of Linear
+        return _drago_tonemap(img_np, bias=0.85)
     elif level == "L2":
-        img_np = _drago_tonemap(img_np, bias=0.85)
+        return _drago_tonemap(img_np, bias=0.85)
     else:   # L3 — adverse weather, no additional tonemapping (preserve raw appearance)
-        img_np = np.clip(img_np, 0.0, 1.0)
-    
-    # Season 2: Normalize global mean to KITTI baseline (~0.45)
-    return _adjust_luminance(img_np, target=LUMINANCE_TARGET)
+        return np.clip(img_np, 0.0, 1.0)
 
 
 # ---------------------------------------------------------------------------
@@ -130,9 +102,13 @@ def _decode_sample(
     # --- RGB ---
     img = Image.open(io.BytesIO(sample["rgb.png"])).convert("RGB")
     
-    # Season 2: Remove Custom Letterboxing (Handled by Model Transform)
-    img_final = img
-    sx = sy = 1.0 # identity
+    # Season 2: Standardize image resolution to target_size
+    orig_w, orig_h = img.size
+    H, W = target_size
+    img_final = img.resize((W, H), Image.BILINEAR)
+    
+    sx = W / orig_w
+    sy = H / orig_h
     dx = dy = 0 
 
     img_np = np.array(img_final, dtype=np.float32) / 255.0
@@ -171,16 +147,25 @@ def _decode_sample(
         if cat not in _CLASS_IDS:
             continue
         
-        # Synthetic box format is typically [x, y, w, h] in standardized BTL shards
+        # Synthetic box format is typically [x, y, w, h] in standardized BTL shards,
+        # but some older or YOLO-formatted shards might use [cx, cy, w, h] normalized.
         bbox = a.get("bbox", [])
         if len(bbox) < 4: continue
         x, y, w, h = bbox
         
-        # Season 2: Standardize to XYXY [x1, y1, x2, y2] for Metric & Torchvision Parity
-        x1, y1 = x, y
-        x2, y2 = x + w, y + h
+        # ROOT-CAUSE GEOMETRY FIX: Detect and convert YOLO-style vs COCO-style
+        if x < 1.0 and y < 1.0 and w < 1.0 and h < 1.0:
+            # Case A: Normalized [cx, cy, w, h]
+            x1 = (x - w/2) * orig_w
+            y1 = (y - h/2) * orig_h
+            x2 = (x + w/2) * orig_w
+            y2 = (y + h/2) * orig_h
+        else:
+            # Case B: Pixel-space [x, y, w, h]
+            x1, y1 = float(x), float(y)
+            x2, y2 = float(x + w), float(y + h)
 
-        # Apply scaling and padding offsets (Standardized at 1.0/0.0 for Pilots)
+        # Apply scaling and padding offsets (Standardized at target_size)
         x1_p, y1_p = x1 * sx + dx, y1 * sy + dy
         x2_p, y2_p = x2 * sx + dx, y2 * sy + dy
         
@@ -188,21 +173,30 @@ def _decode_sample(
             continue
             
         boxes.append([x1_p, y1_p, x2_p, y2_p])
-        labels.append(_CLASS_IDS[cat])
+        
+        # ROOT-CAUSE LABEL FIX: Standardize to 1-indexing (Car=1, Ped=2, Truck=3)
+        # Shift 0-indexed categories (+1) to reserve 0 for Faster R-CNN background
+        label = _CLASS_IDS.get(cat, 1)
+        if cat == 0: label = 1 # Force shift
+        labels.append(label)
+
         meta_occ.append(a.get("occlusion", 0))
         meta_trunc.append(a.get("truncation", 0.0))
 
+    # STAMP: Faster R-CNN Strict Tensor Compliance
     target = {
-        "boxes":  torch.tensor(boxes,  dtype=torch.float32) if boxes  else torch.zeros((0, 4)),
+        "boxes":  torch.tensor(boxes,  dtype=torch.float32) if boxes  else torch.zeros((0, 4), dtype=torch.float32),
         "labels": torch.tensor(labels, dtype=torch.long)    if labels else torch.zeros(0, dtype=torch.long),
-        "occlusions": torch.tensor(meta_occ, dtype=torch.long) if meta_occ else torch.zeros(0, dtype=torch.long),
-        "truncations": torch.tensor(meta_trunc, dtype=torch.float32) if meta_trunc else torch.zeros(0, dtype=torch.float32)
+        "occlusions": torch.tensor(meta_occ,   dtype=torch.float32) if meta_occ else torch.zeros(0, dtype=torch.float32),
+        "truncations": torch.tensor(meta_trunc, dtype=torch.float32) if meta_trunc else torch.zeros(0, dtype=torch.long)
     }
 
     if augmenter is not None:
         img_t, target["boxes"] = augmenter(img_t, target["boxes"])
         
-    img_t = TF.normalize(img_t, IMG_MEAN, IMG_STD)
+    # [STRICT HYGIENE] No ImageNet normalization in dataset. 
+    # Outputs raw [0, 1] FloatTensor. Model handles normalization internally.
+    # img_t = TF.normalize(img_t, IMG_MEAN, IMG_STD)
 
     # --- LiDAR (L3 only) ---
     lidar_t = None
@@ -227,11 +221,11 @@ def _decode_sample(
     meta["level"] = level
 
     return {
-        "image":  img_t,
-        "boxes":  target["boxes"],
-        "labels": target["labels"],
-        "occlusions": target["occlusions"],
-        "truncations": target["truncations"],
+        "image":  img_t.clone(),
+        "boxes":  target["boxes"].clone(),
+        "labels": target["labels"].clone(),
+        "occlusions": target["occlusions"].clone() if isinstance(target["occlusions"], torch.Tensor) else target["occlusions"],
+        "truncations": target["truncations"].clone() if isinstance(target["truncations"], torch.Tensor) else target["truncations"],
         "lidar":  lidar_t,
         "meta":   meta,
     }
@@ -246,18 +240,29 @@ def _collate(batch: list[dict]) -> tuple[list[torch.Tensor], list[dict]]:
     if not batch:
         return [], []
 
-    images = [b["image"] for b in batch]
+    images = [b["image"].clone() for b in batch]
     targets = []
     
     for b in batch:
+        # ROOT-CAUSE RESET: Force clean memory allocation to prevent pin_memory overlap crashes
         t = {
-            "boxes":  b["boxes"], 
-            "labels": b["labels"],
-            "occlusions": b["occlusions"],
-            "truncations": b["truncations"],
+            "boxes":  b["boxes"].clone(), 
+            "labels": b["labels"].clone(),
+            "occlusions": b[ "occlusions"].clone() if isinstance(b["occlusions"], torch.Tensor) else b["occlusions"],
+            "truncations": b["truncations"].clone() if isinstance(b["truncations"], torch.Tensor) else b["truncations"],
             "meta": b["meta"]
         }
         targets.append(t)
+
+    # BTL Pixel Telemetry: Verify signal distribution
+    global _HAS_LOGGED_SAMPLE
+    if not _HAS_LOGGED_SAMPLE:
+        try:
+            imgs_stacked = torch.stack(images)
+            print(f"\n[SIGNAL AUDIT] Synthetic Batch Mean: {imgs_stacked.mean():.4f}, Max: {imgs_stacked.max():.4f}")
+            _HAS_LOGGED_SAMPLE = True
+        except Exception:
+            pass
 
     return images, targets
 
@@ -277,6 +282,7 @@ def make_loader(
     persistent_workers: bool = True,
     steps_per_epoch: Optional[int] = None,
     augmenter:      Optional[object] = None,
+    force_resampled: Optional[bool] = None,
 ) -> DataLoader:
     """
     Build a WebDataset streaming DataLoader with DDP node-splitting.
@@ -290,7 +296,6 @@ def make_loader(
     verified_ids = None
     if level == "L3" and tar_paths:
         try:
-            from pathlib import Path
             # Assume verified_annotations.json is sibling to the TAR shard folder
             shard_dir = Path(tar_paths[0]).parent
             va_path   = shard_dir / "verified_annotations.json"
@@ -308,22 +313,31 @@ def make_loader(
         except Exception:
             pass
 
-    # Season 2 Stability: Switch to resampled=True if in DDP or steps_per_epoch is set
-    # This ensures an infinite stream that we can then precisely slice.
-    import torch.distributed as dist
-    is_ddp = dist.is_initialized()
-    rs = True if (steps_per_epoch is not None or is_ddp) else False
+    # FINAL BRUTE-FORCE STABILIZATION: Set resampled=True universally by default.
+    # The dataset MUST be infinite to prevent PyTorch from emptying the iterator and returning -1.0 metrics.
+    # HOWEVER, we must allow overriding this for Validation to prevent infinite loops.
+    rs = True if force_resampled is None else force_resampled
 
     dataset = (
-        wds.WebDataset(tar_paths, resampled=rs, nodesplitter=wds.split_by_node, empty_check=False)
+        wds.WebDataset(tar_paths, resampled=rs, shardshuffle=True, empty_check=False)
         .compose(wds.split_by_worker)
-        .shuffle(shuffle_buffer)
+        .shuffle(1000)
         .map(lambda s: _decode_sample(s, target_size, level, verified_ids=verified_ids, augmenter=augmenter))
     )
 
-    if steps_per_epoch is not None:
-        # Season 2: with_epoch expects SAMPLE count. To get N batches, we need N * batch_size samples.
-        dataset = dataset.with_epoch(steps_per_epoch * batch_size)
+    # DATA PROVENANCE AUDIT
+    print(f"\n[DATASET LOAD] Initializing Streaming Loader")
+    print(f"[DATASET LOAD] Source Shards: {tar_paths[:3]} ... (+{len(tar_paths)-3} more)")
+    print(f"[DATASET LOAD] Resampled (Infinite): {rs}\n")
+
+    if rs:
+        # Training (Infinite): Natively signal StopIteration after X steps
+        if steps_per_epoch is not None:
+            dataset = dataset.with_epoch(steps_per_epoch * batch_size)
+    else:
+        # Validation/Test (Finite): Uncap and override shard-count reporting.
+        # This ensures Lightning reads the entire dataset until physical StopIteration.
+        dataset = dataset.with_length(100000) 
 
     return DataLoader(
         dataset,
@@ -352,6 +366,11 @@ class RealValDataset(Dataset):
         self.image_root  = image_root
         self.augmenter   = augmenter
 
+        # DATA PROVENANCE AUDIT
+        print(f"\n[DATASET LOAD] Initializing Real-World Test Set")
+        print(f"[DATASET LOAD] Annotation Path: {coco_json}")
+        print(f"[DATASET LOAD] Image Root Path: {image_root}\n")
+
         with open(coco_json) as f:
             coco = json.load(f)
 
@@ -372,11 +391,21 @@ class RealValDataset(Dataset):
     def __getitem__(self, idx: int) -> dict:
         info = self.images[idx]
         img_path = self.image_root / info["file_name"]
+        
+        if not img_path.exists():
+            # Fallback for COCO json requesting jpg when disk has png
+            alt_path = Path(str(img_path).replace('.jpg', '.png').replace('.JPG', '.png'))
+            if alt_path.exists():
+                img_path = alt_path
 
-        img = Image.open(img_path).convert("RGB")
-        orig_w, orig_h = img.size
-        H, W = self.target_size
-        img = img.resize((W, H), Image.BILINEAR)
+        try:
+            img = Image.open(img_path).convert("RGB")
+            orig_w, orig_h = img.size
+            H, W = self.target_size
+            img = img.resize((W, H), Image.BILINEAR)
+        except (FileNotFoundError, Exception) as e:
+            print(f"WARNING: Skipping missing or corrupted image: {img_path} ({e})")
+            return self.__getitem__((idx + 1) % len(self.images))
 
         sx = W / orig_w
         sy = H / orig_h
@@ -389,38 +418,55 @@ class RealValDataset(Dataset):
 
         boxes, labels = [], []
         for ann in self.ann_map.get(info["id"], []):
+            # ROOT-CAUSE FIX: Explicit XYXY Conversion
+            # COCO format is [x, y, w, h]
             x, y, w, h = ann["bbox"]
-            x1, y1 = x * sx, y * sy
-            x2, y2 = (x + w) * sx, (y + h) * sy
+            
+            # 1. Convert to XYXY in original coordinate space
+            x1, y1 = float(x), float(y)
+            x2, y2 = float(x + w), float(y + h)
+            
+            # 2. Scale to target resolution
+            x1, y1 = x1 * sx, y1 * sy
+            x2, y2 = x2 * sx, y2 * sy
+            
             if x2 - x1 < 2 or y2 - y1 < 2:
                 continue
+                
             boxes.append([x1, y1, x2, y2])
-            labels.append(_CLASS_IDS[ann["category_id"]])
+            
+            # ROOT-CAUSE LABEL FIX: Real-world COCO JSONs are natively 1-indexed (1=Car).
+            # Remove double-shift to ensure alignment with model expectations.
+            label = ann["category_id"]
+            labels.append(label)
 
-        boxes_t  = torch.tensor(boxes,  dtype=torch.float32) if boxes  else torch.zeros((0, 4))
+        boxes_t  = torch.tensor(boxes,  dtype=torch.float32) if boxes  else torch.zeros((0, 4), dtype=torch.float32)
         labels_t = torch.tensor(labels, dtype=torch.long)    if labels else torch.zeros(0, dtype=torch.long)
 
         if self.augmenter is not None:
             img_t, boxes_t = self.augmenter(img_t, boxes_t)
 
-        img_t = TF.normalize(img_t, IMG_MEAN, IMG_STD)
+        # [STRICT HYGIENE] No ImageNet normalization in dataset.
+        # Outputs raw [0, 1] FloatTensor. Model handles normalization internally.
+        # img_t = TF.normalize(img_t, IMG_MEAN, IMG_STD)
 
         return {
-            "image":    img_t,
-            "boxes":    boxes_t,
-            "labels":   labels_t,
+            "image":    img_t.clone(),
+            "boxes":    boxes_t.clone(),
+            "labels":   labels_t.clone(),
             "image_id": info["id"],
             "file_name": info["file_name"],
         }
 
 
 def _collate_real(batch: list[dict]) -> tuple[list[torch.Tensor], list[dict]]:
-    images = [b["image"] for b in batch]
+    images = [b["image"].clone() for b in batch]
     targets = []
     for b in batch:
+        # ROOT-CAUSE RESET: Force clean memory allocation for pin_memory safety
         targets.append({
-            "boxes": b["boxes"],
-            "labels": b["labels"],
+            "boxes": b["boxes"].clone(),
+            "labels": b["labels"].clone(),
             "meta": {"image_id": b["image_id"], "file_name": b["file_name"]}
         })
     return images, targets

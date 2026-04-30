@@ -4,7 +4,7 @@
 #SBATCH --output=train_%j.out
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
-#SBATCH --cpus-per-task=8
+#SBATCH --cpus-per-task=16
 #SBATCH --mem=64G
 #SBATCH --gres=gpu:1
 #SBATCH --time=14-00:00:00
@@ -17,9 +17,8 @@ export NCCL_P2P_DISABLE=1
 export NCCL_IB_DISABLE=1
 export NCCL_TIMEOUT=1800 # 30 minutes (Safe buffer for production mAP aggregation)
 export NCCL_DEBUG=INFO
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
-# ---------------------------------------------------------
-# Environment Setup (Uncomment and adjust for your HPC)
 # ---------------------------------------------------------
 # Ensure environment starts clean
 module purge
@@ -37,14 +36,18 @@ LEVEL=${2:-L1}
 echo "=========================================================="
 echo "Starting FULL TRAINING Run on compute node: $HOSTNAME"
 echo "Architecture: $ARCH | Synthesis Level: $LEVEL"
-echo "Using 1 GPUs via torchrun"
+echo "Using 1 GPU (Single-Node)"
 echo "=========================================================="
 
-# Calculate a unique port for DDP to avoid collisions on shared nodes
-export MASTER_PORT=$(expr 10000 + $SLURM_JOBID % 20000)
-echo "Using MASTER_PORT: $MASTER_PORT"
+# # Calculate a unique port for DDP to avoid collisions on shared nodes
+# export MASTER_PORT=$(expr 10000 + $SLURM_JOBID % 20000)
+# echo "Using MASTER_PORT: $MASTER_PORT"
 
-# Run the full training script bridging your code with the shared data folder
+# unset SLURM_JOB_ID
+# unset SLURM_JOBID
+# unset SLURM_NTASKS
+
+# Run the full training script 
 python phase1_model_training/train/train_synth/synth_train.py \
     --arch $ARCH \
     --level $LEVEL \

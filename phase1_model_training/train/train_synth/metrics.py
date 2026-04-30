@@ -28,8 +28,9 @@ class BTLMetrics(nn.Module):
 
         CommonArgs = {
             "iou_type": "bbox", 
-            "rec_thresholds": kitti_rec_thresholds, 
-            "class_metrics": True
+            "rec_thresholds": None, # YOLO Parity: Use COCO 101-point interpolation
+            "class_metrics": True,
+            "max_detection_thresholds": [1, 10, 300] # YOLO Parity: 300 detection cap
         }
 
         # Track A: Full KITTI (Standard) + COCO (0.50:0.95)
@@ -37,16 +38,12 @@ class BTLMetrics(nn.Module):
         self.standard_tracks = nn.ModuleDict({
             "map_coco": MeanAveragePrecision(**CommonArgs), # COCO Default 0.5:0.05:0.95
             "map_070": MeanAveragePrecision(iou_thresholds=[0.70], **CommonArgs),
-            "map_060": MeanAveragePrecision(iou_thresholds=[0.60], **CommonArgs),
             "map_050": MeanAveragePrecision(iou_thresholds=[0.50], **CommonArgs),
+            "map_075": MeanAveragePrecision(iou_thresholds=[0.75], **CommonArgs),
         })
 
-        # Track B: Moderate-Only
-        self.moderate_tracks = nn.ModuleDict({
-            "mod_070": MeanAveragePrecision(iou_thresholds=[0.70], **CommonArgs),
-            "mod_060": MeanAveragePrecision(iou_thresholds=[0.60], **CommonArgs),
-            "mod_050": MeanAveragePrecision(iou_thresholds=[0.50], **CommonArgs),
-        })
+        # Track B: Moderate-Only (DISABLED for YOLO Parity Alignment)
+        self.moderate_tracks = nn.ModuleDict({})
 
         self._start_time = None
         self._logged_classes = False
@@ -75,86 +72,37 @@ class BTLMetrics(nn.Module):
     def compute(self) -> dict[str, float]:
         m_coco = self.standard_tracks["map_coco"].compute()
         m70 = self.standard_tracks["map_070"].compute()
-        m60 = self.standard_tracks["map_060"].compute()
+        m75 = self.standard_tracks["map_075"].compute()
         m50 = self.standard_tracks["map_050"].compute()
+        
+        # [METRIC_DIAGNOSTIC] Transparent Debugging
+        # print(f"\n[DEBUG] raw_out keys for map_50: {m50.keys()}")
 
-        if not self._logged_classes:
-            self._logged_classes = True
-            log.info(f"[METRIC_DIAGNOSTIC] TorchMetrics saw classes: {m70.get('classes', 'N/A')}")
-
-        def _get_class_stich(raw_out, idx):
+        def _get_class_ap50(raw_out, idx):
             if "classes" not in raw_out: return 0.0
             cls_t = raw_out["classes"]
             for i, c in enumerate(cls_t):
                 if int(c) == idx: return float(raw_out["map_per_class"][i])
             return 0.0
 
-        def _get_ar_stich(raw_out, idx):
-            if "classes" not in raw_out: return 0.0
-            cls_t = raw_out["classes"]
-            for i, c in enumerate(cls_t):
-                if int(c) == idx: return float(raw_out["mar_100_per_class"][i])
-            return 0.0
-
-        result: dict[str, float] = {}
-        valid_aps = []
-
-        for idx, name in enumerate(CLASS_NAMES, start=1):
-            ap = _get_class_stich(m50, idx)
-            ar = _get_ar_stich(m50, idx)
-            ap70 = _get_class_stich(m70, idx)
-            f1 = 2 * ap * ar / (ap + ar + 1e-6)
-            result[f"AP50_{name}"] = ap
-            result[f"AP70_{name}"] = ap70
-            result[f"F1_{name}"] = f1
-            valid_aps.append(ap)
-
-        result["mAP_50_95"] = max(0.0, float(m_coco["map"]))
-        result["mAP50"] = max(0.0, float(m50["map"]))
-        result["mAP60"] = max(0.0, float(m60["map"]))
-        result["mAP70"] = max(0.0, float(m70["map"]))
-        result["mAP_75"] = max(0.0, float(m_coco.get("map_75", 0.0)))
-        result["mAP_small"] = max(0.0, float(m_coco.get("map_small", -1.0)))
-        result["mAP_medium"] = max(0.0, float(m_coco.get("map_medium", -1.0)))
-        result["mAP_large"] = max(0.0, float(m_coco.get("map_large", -1.0)))
-        result["mAP_KITTI_STRICT"] = max(0.0, sum(valid_aps) / len(valid_aps)) if valid_aps else 0.0
-
-        # Moderate Track
-        mod70 = self.moderate_tracks["mod_070"].compute()
-        mod60 = self.moderate_tracks["mod_060"].compute()
-        mod50 = self.moderate_tracks["mod_050"].compute()
-
-        result["mAP50_moderate"] = max(0.0, float(mod50["map"]))
-        result["mAP70_moderate"] = max(0.0, float(mod70["map"]))
+    def compute(self) -> dict[str, float]:
+        m_coco = self.standard_tracks["map_coco"].compute()
+        m50 = self.standard_tracks["map_050"].compute()
+        m75 = self.standard_tracks["map_075"].compute()
         
-        valid_aps_mod = []
-        for idx, name in enumerate(CLASS_NAMES, start=1):
-            ap = _get_class_stich(mod50, idx)
-            valid_aps_mod.append(ap)
-        result["mAP_KITTI_MODERATE_STRICT"] = max(0.0, sum(valid_aps_mod) / len(valid_aps_mod)) if valid_aps_mod else 0.0
-
-        # Group metrics into categories
+        # ROOT-CAUSE EXTRACTION FIX: Use native torchmetrics keys
         summary = {
             "classification": {
-                "mAP_50_95": result["mAP_50_95"],
-                "mAP50": result["mAP50"],
-                "mAP50_moderate": result["mAP50_moderate"],
-                "mAP_75": result["mAP_75"],
-                "mAP_small": result["mAP_small"],
-                "mAP_medium": result["mAP_medium"],
-                "mAP_large": result["mAP_large"],
-                **{f"AP50_{name}": result[f"AP50_{name}"] for name in CLASS_NAMES},
-                **{f"AP70_{name}": result[f"AP70_{name}"] for name in CLASS_NAMES},
-                **{f"F1_{name}": result[f"F1_{name}"] for name in CLASS_NAMES},
+                "map": float(m_coco.get("map", -1.0)),
+                "map_50": float(m50.get("map", -1.0)),
+                "map_per_class": m50.get("map_per_class", torch.tensor([])).tolist()
             },
             "regression": {
-                "mAP70": result["mAP70"],
-                "mAP70_moderate": result["mAP70_moderate"],
-                "mAP60": result["mAP60"],
+                "map_75": float(m75.get("map", -1.0)),
             },
             "overall": {
-                "mAP_KITTI_STRICT": result["mAP_KITTI_STRICT"],
-                "mAP_KITTI_MODERATE_STRICT": result["mAP_KITTI_MODERATE_STRICT"],
+                "map": float(m_coco.get("map", -1.0)),
+                "map_50": float(m50.get("map", -1.0)),
             }
         }
 

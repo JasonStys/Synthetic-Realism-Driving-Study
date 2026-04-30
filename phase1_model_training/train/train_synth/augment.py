@@ -75,7 +75,7 @@ class DetectionAugment:
 
         # Color jitter (image only)
         image = self.color(image)
-        
+
         # Random Grayscale to force shape reliance
         image = self.gray(image)
         
